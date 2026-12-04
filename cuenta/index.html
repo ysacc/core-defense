@@ -1,1 +1,56 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Mi cuenta | Arcade Nexus</title><link rel="stylesheet" href="/portal.css"><style>main{max-width:960px;margin:auto;padding:24px}.account-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}.account-panel{border:1px solid #39435b;background:#192237;padding:24px;border-radius:16px;color:#f2f5ff}.account-panel p{color:#bfc9dd}.account-panel button:disabled{opacity:.55;cursor:not-allowed}.balance{font-size:2.5rem;font-weight:800;color:#ffda81}.account-panel h2{margin-top:0}</style></head><body><header><a class="brand" href="/">◈ <span>ARCADE</span> NEXUS</a><a href="/">Volver a juegos</a></header><main><h1>Mi espacio Nexus</h1><p>Tu cuenta, tus récords y tus recompensas en un solo lugar.</p><div class="account-grid"><section class="account-panel"><h2>Perfil del jugador</h2><p>Estás jugando como invitado. El acceso a cuentas todavía no está disponible.</p><button disabled>Iniciar sesión · Próximamente</button></section><section class="account-panel"><h2>Nexus Wallet</h2><div class="balance">— NC</div><p>El saldo se consultará desde tu cuenta cuando la conexión esté habilitada.</p><button disabled>Historial de movimientos</button></section><section class="account-panel"><h2>Recompensas</h2><p>Los anuncios recompensados están desactivados. Puedes seguir jugando gratis.</p><button id="reward" disabled>Ver anuncio · +25 NC</button><p id="reward-status" role="status"></p></section><section class="account-panel"><h2>Mis récords</h2><p>La sincronización de puntuaciones está en preparación.</p><a href="/">Explorar juegos →</a></section><section class="account-panel"><h2>Nexus Store</h2><p>Personalizaciones y ayudas para partidas casuales. Próximamente.</p><button disabled>Explorar tienda</button></section></div></main><script type="module">import {ads} from '/ad-manager.mjs';const b=document.querySelector('#reward');b.disabled=!ads.available('rewarded-game');b.onclick=async()=>{b.disabled=true;const r=await ads.rewarded();document.querySelector('#reward-status').textContent=r.status==='awaiting-verification'?'Pendiente de validación. No se han acreditado monedas.':'No hay recompensa disponible.';b.disabled=!ads.available('rewarded-game');};</script></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Mi cuenta | Arcade Nexus</title>
+  <link rel="stylesheet" href="/portal.css">
+  <style>
+    .account-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+    .account-panel{border:1px solid #39435b;background:#192237;padding:20px;border-radius:16px}
+    .account-panel fieldset{border:0;padding:0}.account-panel label{display:grid;gap:4px;margin:8px 0}
+    .account-panel input{color:inherit;background:#10192d;border:1px solid #67748e;padding:8px;border-radius:6px}
+    .account-panel button{margin:4px}.balance{font-size:2rem;font-weight:800;color:#ffda81}
+  </style>
+</head>
+<body>
+  <header><a class="brand" href="/">◈ <span>ARCADE</span> NEXUS</a><a href="/">Volver a juegos</a></header>
+  <main class="page">
+    <h1>Mi espacio Nexus</h1>
+    <p id="status" role="status"></p>
+    <form id="session-form" method="post" class="account-panel">
+      <h2>Accede a tu cuenta</h2>
+      <fieldset id="credentials" disabled>
+      <label>Correo electrónico <input name="email" type="email" autocomplete="email" required></label>
+      <label>Contraseña <input name="password" type="password" autocomplete="current-password" minlength="8" required></label>
+      <button type="submit" value="login">Iniciar sesión</button>
+      <button type="submit" value="register">Crear cuenta</button>
+      </fieldset>
+    </form>
+    <form id="verification-form" method="post" class="account-panel" hidden>
+      <h2>Confirma tu correo</h2>
+      <label>Correo electrónico <input name="email" type="email" autocomplete="email" required></label>
+      <label>Código <input name="otp" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" required></label>
+      <button type="submit">Verificar código</button>
+      <button id="resend-code" type="button">Reenviar código</button>
+    </form>
+    <section id="signed-in" hidden>
+      <div class="account-grid">
+        <section class="account-panel">
+          <h2>Perfil</h2>
+          <form id="profile-form">
+            <label>Nombre visible <input id="display-name" maxlength="80" required></label>
+            <button type="submit">Guardar nombre</button>
+          </form>
+          <button id="sign-out" type="button">Cerrar sesión</button>
+        </section>
+        <section class="account-panel"><h2>Nexus Wallet</h2><p id="balance" class="balance">— NC</p><h3>Movimientos</h3><ul id="history"></ul></section>
+        <section class="account-panel"><h2>Mis puntuaciones y recompensas</h2><ul id="scores"></ul></section>
+        <section class="account-panel"><h2>Nexus Store</h2><ul id="items"></ul></section>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/nexus-account.mjs"></script>
+</body>
+</html>

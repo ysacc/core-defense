@@ -1,0 +1,27 @@
+# Backend de Arcade Nexus
+
+La API pública de producción está en [Neon Functions](https://br-square-recipe-bbd2biyf-arcadenexus.compute.c-15.us-east-1.aws.neon.tech/health). El portal utiliza el prefijo `/api`. Las operaciones privadas esperan un JWT de Neon Auth en `Authorization: Bearer <token>`. La API crea el perfil al primer acceso válido y deriva el rol de la tabla `admin_users`. Para crear el primer administrador, esa persona inicia sesión y visita la cuenta. Un operador de base inserta su ID de perfil previamente verificado en `admin_users(profile_id)`. La API devuelve `401` por identidad ausente o inválida y `403` cuando una cuenta válida carece del rol requerido.
+
+| Operación | Rutas |
+| --- | --- |
+| Catálogo público | `GET /api/categories`, `GET /api/games`, `GET /api/games/:game` |
+| Perfil propio | `GET /api/me`, `PATCH /api/me` con `{ "displayName": "Nombre" }` |
+| Favoritos propios | `GET /api/me/favorites`, `PUT` y `DELETE /api/me/favorites/:game` |
+| Progreso propio | `GET` y `PUT /api/me/progress/:game`. Guarda `{ "state": {}, "version": 0 }` para crear. Para actualizar, envía la última versión leída. Un conflicto responde `409`. |
+| Puntuaciones | `POST /api/games/:game/scores` con `{ "score": 123 }`. `GET /api/me/scores` lista las puntuaciones propias. `GET /api/games/:game/scores` muestra los 50 mejores resultados verificados, uno por jugador. |
+| Nexus Wallet | `GET /api/me/wallet`, `GET /api/me/wallet/transactions` |
+| Tienda | `GET /api/shop`, `POST /api/shop/:item/purchase`, `GET /api/me/purchases` |
+| Recompensas | `GET /api/rewards`, `POST /api/rewards/:rule/claim` con `{ "scoreId": "123" }` |
+| Administración | `GET /api/admin/games`, `PUT /api/admin/games/:game`, `GET /api/admin/scores/pending`, `PUT /api/admin/scores/:score`, `PUT /api/admin/shop/:item`, `PUT /api/admin/rewards/:rule` |
+
+Los cuerpos de administración para juegos, puntuaciones, tienda y recompensas aceptan, respectivamente, `{ title, description, category, url, published }`, `{ verified }`, `{ title, price, published }` y `{ game, credits, dailyLimit, enabled }`. Usa `null` en `game` para una regla aplicable a todos los juegos. Las monedas, puntuaciones e identificadores bigint se envían como cadenas cuando podrían superar la precisión de JavaScript. El estado de progreso es específico de cada juego.
+
+Una puntuación enviada por el jugador queda pendiente hasta que un administrador la revise. La regla inicial otorga 25 NC por una puntuación propia verificada, con un máximo de tres por día UTC. El saldo y su movimiento se guardan en una única transacción. Los reintentos de una compra o del mismo canje devuelven el identificador de la transacción existente. La tienda comienza con una insignia de 25 NC. La moderación de puntuaciones es manual y el diseño conserva los movimientos históricos cuando cambia el estado de una puntuación. La publicidad y las recompensas vinculadas a anuncios quedaron desactivadas.
+
+## Verificación
+
+- Neon `main` recibió `db/003-backend.sql` en una transacción. La comprobación posterior encontró 15 juegos publicados con los mismos slugs y rutas, cero ubicaciones publicitarias activas y cero reglas de anuncios habilitadas.
+- Pasaron tres pruebas unitarias de JWT y cuatro pruebas de integración que usan el motor PostgreSQL de PGlite. La suite de integración también pasó usando un servidor HTTP real en loopback con `TEST_HTTP=1`. Cubre aislamiento, roles, catálogo, favoritos, conflictos de progreso, moderación, límites de recompensa, reintentos concurrentes y compras sin saldo.
+- Neon Functions publicó la versión 1. En HTTPS, salud, catálogo, clasificación, tienda y recompensas respondieron `200`. Perfil y administración sin token respondieron `401`. El JWKS público respondió `200`.
+- El OTP de una cuenta real requiere un buzón que pueda recibir el código. La suite firma JWT con claves de prueba. La verificación de la API de producción cubre las rutas públicas y las denegaciones anónimas.
+- Los 15 juegos mantienen sus manejadores de partida y guardado local. Los endpoints de puntuación y progreso están disponibles para los clientes que envíen esos datos. La página de cuenta muestra las puntuaciones registradas en el backend.

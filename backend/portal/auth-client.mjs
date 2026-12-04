@@ -1,0 +1,33 @@
+import { createAuthClient } from '@neon/auth';
+
+export const auth = createAuthClient(
+  'https://ep-nameless-fire-bbx8jn10.neonauth.c-15.us-east-1.aws.neon.tech/neondb/auth',
+);
+
+export async function session() {
+  const { data, error } = await auth.getSession();
+  if (error) throw new Error('No se pudo consultar la sesión.');
+  return data?.user ?? null;
+}
+
+export async function api(path, { method = 'GET', body, authenticated = true } = {}) {
+  const headers = {};
+  if (authenticated) {
+    const { data, error } = await auth.token();
+    if (error || !data?.token) throw new Error('Inicia sesión para continuar.');
+    headers.Authorization = 'Bearer ' + data.token;
+  }
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const response = await fetch('/api' + path, { method, headers, body: JSON.stringify(body) });
+  if (response.status === 204) return;
+  const data = await response.json();
+  if (!response.ok) {
+    const errors = {
+      insufficient_credits: 'Tu saldo no alcanza para esta compra.',
+      daily_reward_limit: 'Alcanzaste el límite diario de recompensas.',
+      reward_not_eligible: 'Esta puntuación aún no cumple los requisitos de la recompensa.',
+    };
+    throw new Error(errors[data.error] ?? 'No se pudo completar la solicitud.');
+  }
+  return data;
+}

@@ -1,1 +1,13 @@
-{"framework":null,"cleanUrls":true}
+{
+  "framework": null,
+  "cleanUrls": true,
+  "installCommand": "npm --prefix backend ci",
+  "buildCommand": "npm --prefix backend run build:portal",
+  "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://br-square-recipe-bbd2biyf-arcadenexus.compute.c-15.us-east-1.aws.neon.tech/api/:path*"
+    }
+  ]
+}

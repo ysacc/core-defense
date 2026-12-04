@@ -1,0 +1,33 @@
+{
+  "name": "arcade-nexus",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "test": "node --test",
+    "start": "node --env-file-if-exists=.env server.mjs",
+    "migrate": "node --env-file-if-exists=.env migrate.mjs",
+    "build": "node bundle.mjs",
+    "build:portal": "node build-portal.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "fastify": "^5.12.8",
+    "jose": "^6.2.19",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@neon/auth": "^0.8.2",
+    "esbuild": "^0.28.2"
+  }
+}

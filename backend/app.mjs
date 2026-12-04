@@ -1,0 +1,268 @@
+import Fastify from 'fastify';
+import { one, rows, transaction } from './db.mjs';
+
+const slug = { type: 'string', pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$', maxLength: 80 };
+const scoreId = { type: 'string', pattern: '^[1-9][0-9]{0,18}$' };
+const boolean = { type: 'boolean' };
+const text = maxLength => ({ type: 'string', minLength: 1, maxLength, pattern: '\\S' });
+const integer = (minimum, maximum) => ({ type: 'integer', minimum, maximum });
+const object = (properties, required = Object.keys(properties)) => ({
+  type: 'object', additionalProperties: false, properties, required,
+});
+
+function fail(statusCode, message) {
+  throw Object.assign(new Error(message), { statusCode });
+}
+
+async function activeGame(db, game) {
+  if (!await one(db, 'SELECT slug FROM games WHERE slug=$1 AND published', [game])) {
+    fail(404, 'game_not_found');
+  }
+}
+
+async function moveCredits(db, profile, amount, reason) {
+  const wallet = await one(db, `UPDATE wallets SET balance=balance+$2::bigint, updated_at=now()
+    WHERE profile_id=$1 AND balance+$2::bigint >= 0 RETURNING balance::text`, [profile, amount]);
+  if (!wallet) fail(409, 'insufficient_credits');
+  const entry = await one(db, `INSERT INTO wallet_transactions(profile_id,amount,reason)
+    VALUES ($1,$2,$3) RETURNING id,amount::text,reason,created_at`, [profile, amount, reason]);
+  return entry;
+}
+
+export function createApp(pool, verify, { origin } = {}) {
+  const app = Fastify({
+    bodyLimit: 32768,
+    ajv: { customOptions: { coerceTypes: false, removeAdditional: false } },
+  });
+  app.setErrorHandler((error, request, reply) => {
+    const status = error.validation ? 400
+      : error.code === '23503' ? 409
+        : error.code === '22003' ? 400 : error.statusCode ?? 500;
+    reply.code(status).send({ error: status >= 500 ? 'service_error'
+      : error.validation ? 'invalid_input'
+        : error.code === '23503' ? 'invalid_reference'
+          : error.code === '22003' ? 'invalid_input' : error.message });
+  });
+  app.addHook('onRequest', async (req, reply) => {
+    reply.header('cache-control', 'no-store');
+    reply.header('vary', 'Origin');
+    if (origin && req.headers.origin === origin) {
+      reply.header('access-control-allow-origin', origin);
+      reply.header('access-control-allow-methods', 'GET,POST,PATCH,PUT,DELETE,OPTIONS');
+      reply.header('access-control-allow-headers', 'authorization,content-type');
+    }
+    if (req.method === 'OPTIONS') return reply.code(204).send();
+  });
+  app.options('/*', async (req, reply) => reply.code(204).send());
+
+  async function authenticate(req) {
+    const token = /^Bearer ([\w.-]+)$/i.exec(req.headers.authorization ?? '')?.[1];
+    if (!token) fail(401, 'authentication_required');
+    try {
+      req.subject = await verify(token);
+    } catch (error) {
+      if (['ERR_JWKS_TIMEOUT', 'ERR_JWKS_FETCH_FAILED'].includes(error.code) ||
+          error instanceof TypeError) fail(503, 'identity_provider_unavailable');
+      fail(401, 'invalid_token');
+    }
+    let profile = await one(pool, 'SELECT id FROM profiles WHERE auth_subject=$1', [req.subject]);
+    if (!profile) {
+      await pool.query('INSERT INTO profiles(auth_subject) VALUES ($1) ON CONFLICT DO NOTHING', [req.subject]);
+      profile = await one(pool, 'SELECT id FROM profiles WHERE auth_subject=$1', [req.subject]);
+    }
+    req.profile = profile.id;
+  }
+
+  async function admin(req) {
+    await authenticate(req);
+    if (!await one(pool, 'SELECT 1 FROM admin_users WHERE profile_id=$1', [req.profile])) {
+      fail(403, 'admin_required');
+    }
+  }
+
+  async function walletOperation(profile, operation) {
+    return transaction(pool, async db => {
+      await db.query('INSERT INTO wallets(profile_id) VALUES ($1) ON CONFLICT DO NOTHING', [profile]);
+      await db.query('SELECT 1 FROM wallets WHERE profile_id=$1 FOR UPDATE', [profile]);
+      return operation(db);
+    });
+  }
+
+  function route(method, url, access, params, body, handler) {
+    app.route({
+      method, url, handler, ...(access && { onRequest: access }),
+      schema: {
+        ...(params && { params: object(params) }),
+        ...(body && { body }),
+      },
+    });
+  }
+
+  const game = { game: slug };
+  const item = { item: slug };
+  const score = { score: scoreId };
+  const games = 'slug,title,description,category,url,published';
+  const rules = 'slug,game_slug,credits,enabled,daily_limit';
+  route('GET', '/health', null, null, null, async () => {
+    await pool.query('SELECT 1 FROM shop_items LIMIT 1');
+    return { status: 'ok' };
+  });
+  route('GET', '/api/categories', null, null, null,
+    () => rows(pool, 'SELECT slug,name FROM categories ORDER BY name,slug'));
+  route('GET', '/api/games', null, null, null,
+    () => rows(pool, `SELECT ${games} FROM games WHERE published ORDER BY title,slug`));
+  route('GET', '/api/games/:game', null, game, null, async req => {
+    const result = await one(pool, `SELECT ${games} FROM games WHERE slug=$1 AND published`, [req.params.game]);
+    return result ?? fail(404, 'game_not_found');
+  });
+  route('GET', '/api/games/:game/scores', null, game, null, async req => {
+    await activeGame(pool, req.params.game);
+    return rows(pool, `SELECT best.display_name, best.score::text AS score, best.created_at
+      FROM (
+        SELECT DISTINCT ON (l.profile_id) p.display_name,l.score,l.created_at,l.id
+        FROM leaderboards l JOIN profiles p ON p.id=l.profile_id
+        WHERE l.game_slug=$1 AND l.verified
+        ORDER BY l.profile_id,l.score DESC,l.id
+      ) best ORDER BY best.score DESC,best.id LIMIT 50`, [req.params.game]);
+  });
+
+  route('GET', '/api/me', authenticate, null, null, req =>
+    one(pool, `SELECT p.id,p.display_name,p.created_at,
+      CASE WHEN a.profile_id IS NULL THEN 'player' ELSE 'admin' END AS role
+      FROM profiles p LEFT JOIN admin_users a ON a.profile_id=p.id WHERE p.id=$1`, [req.profile]));
+  route('PATCH', '/api/me', authenticate, null, object({ displayName: text(80) }), req =>
+    one(pool, 'UPDATE profiles SET display_name=$2 WHERE id=$1 RETURNING id,display_name',
+      [req.profile, req.body.displayName.trim()]));
+
+  route('GET', '/api/me/favorites', authenticate, null, null, req =>
+    rows(pool, `SELECT g.slug,g.title,g.category,g.url FROM favorites f JOIN games g
+      ON g.slug=f.game_slug WHERE f.profile_id=$1 AND g.published ORDER BY g.slug`, [req.profile]));
+  route('PUT', '/api/me/favorites/:game', authenticate, game, null, async req => {
+    await activeGame(pool, req.params.game);
+    await pool.query('INSERT INTO favorites(profile_id,game_slug) VALUES ($1,$2) ON CONFLICT DO NOTHING',
+      [req.profile, req.params.game]);
+    return { favorite: true };
+  });
+  route('DELETE', '/api/me/favorites/:game', authenticate, game, null, async (req, reply) => {
+    await pool.query('DELETE FROM favorites WHERE profile_id=$1 AND game_slug=$2', [req.profile, req.params.game]);
+    return reply.code(204).send();
+  });
+
+  route('GET', '/api/me/progress/:game', authenticate, game, null, async req => {
+    const progress = await one(pool, `SELECT state,version,updated_at FROM game_progress
+      WHERE profile_id=$1 AND game_slug=$2`, [req.profile, req.params.game]);
+    return progress ?? fail(404, 'progress_not_found');
+  });
+  route('PUT', '/api/me/progress/:game', authenticate, game,
+    object({ state: { type: 'object', additionalProperties: true }, version: integer(0, 2147483646) }),
+    async req => {
+      await activeGame(pool, req.params.game);
+      const params = [req.profile, req.params.game, req.body.state];
+      const progress = req.body.version === 0
+        ? await one(pool, `INSERT INTO game_progress(profile_id,game_slug,state) VALUES ($1,$2,$3)
+          ON CONFLICT DO NOTHING RETURNING state,version,updated_at`, params)
+        : await one(pool, `UPDATE game_progress SET state=$3,version=version+1,updated_at=now()
+          WHERE profile_id=$1 AND game_slug=$2 AND version=$4 RETURNING state,version,updated_at`,
+          [...params, req.body.version]);
+      return progress ?? fail(409, 'progress_version_conflict');
+    });
+
+  route('POST', '/api/games/:game/scores', authenticate, game,
+    object({ score: integer(0, Number.MAX_SAFE_INTEGER) }), async (req, reply) => {
+      await activeGame(pool, req.params.game);
+      const submitted = await one(pool, `INSERT INTO leaderboards(game_slug,profile_id,score)
+        VALUES ($1,$2,$3) RETURNING id::text,score::text,verified,created_at`,
+        [req.params.game, req.profile, req.body.score]);
+      return reply.code(201).send(submitted);
+    });
+  route('GET', '/api/me/scores', authenticate, null, null, req =>
+    rows(pool, `SELECT id::text,game_slug,score::text,verified,created_at FROM leaderboards
+      WHERE profile_id=$1 ORDER BY id DESC LIMIT 100`, [req.profile]));
+
+  route('GET', '/api/me/wallet', authenticate, null, null, async req => {
+    const wallet = await one(pool, 'SELECT balance::text FROM wallets WHERE profile_id=$1', [req.profile]);
+    return wallet ?? { balance: '0' };
+  });
+  route('GET', '/api/me/wallet/transactions', authenticate, null, null, req =>
+    rows(pool, `SELECT id,amount::text,reason,created_at FROM wallet_transactions
+      WHERE profile_id=$1 ORDER BY created_at DESC,id DESC LIMIT 100`, [req.profile]));
+  route('GET', '/api/shop', null, null, null,
+    () => rows(pool, 'SELECT slug,title,price FROM shop_items WHERE published ORDER BY slug'));
+  route('GET', '/api/me/purchases', authenticate, null, null, req =>
+    rows(pool, 'SELECT item_slug,transaction_id FROM shop_purchases WHERE profile_id=$1 ORDER BY item_slug', [req.profile]));
+  route('POST', '/api/shop/:item/purchase', authenticate, item, null, req =>
+    walletOperation(req.profile, async db => {
+      const args = [req.profile, req.params.item];
+      const existing = await one(db, 'SELECT transaction_id FROM shop_purchases WHERE profile_id=$1 AND item_slug=$2', args);
+      if (existing) return existing;
+      const product = await one(db, 'SELECT price FROM shop_items WHERE slug=$1 AND published FOR SHARE', [req.params.item]);
+      if (!product) fail(404, 'item_not_found');
+      const entry = await moveCredits(db, req.profile, -product.price, 'shop:' + req.params.item);
+      return one(db, `INSERT INTO shop_purchases(profile_id,item_slug,transaction_id)
+        VALUES ($1,$2,$3) RETURNING transaction_id`, [...args, entry.id]);
+    }));
+
+  route('GET', '/api/rewards', null, null, null, () =>
+    rows(pool, `SELECT ${rules} FROM reward_rules WHERE enabled AND source='verified_score' ORDER BY slug`));
+  route('POST', '/api/rewards/:rule/claim', authenticate, { rule: slug }, object({ scoreId }), req =>
+    walletOperation(req.profile, async db => {
+      const args = [req.profile, req.params.rule, req.body.scoreId];
+      const existing = await one(db, `SELECT transaction_id FROM score_reward_claims
+        WHERE profile_id=$1 AND rule_slug=$2 AND score_id=$3`, args);
+      if (existing) return existing;
+      const rule = await one(db, `SELECT r.credits,r.daily_limit FROM reward_rules r
+        JOIN leaderboards l ON (r.game_slug IS NULL OR l.game_slug=r.game_slug)
+        JOIN games g ON g.slug=l.game_slug AND g.published
+        WHERE l.profile_id=$1 AND r.slug=$2 AND l.id=$3 AND l.verified
+          AND r.enabled AND r.source='verified_score' FOR SHARE OF r,l,g`, args);
+      if (!rule) fail(404, 'reward_not_eligible');
+      const { day, count } = await one(db, `SELECT (now() AT TIME ZONE 'UTC')::date::text AS day,
+        count(*)::integer AS count FROM score_reward_claims WHERE profile_id=$1 AND rule_slug=$2
+        AND claimed_day=(now() AT TIME ZONE 'UTC')::date`, args.slice(0, 2));
+      if (count >= rule.daily_limit) fail(409, 'daily_reward_limit');
+      const entry = await moveCredits(db, req.profile, rule.credits, 'reward:' + req.params.rule);
+      return one(db, `INSERT INTO score_reward_claims(profile_id,rule_slug,score_id,claimed_day,transaction_id)
+        VALUES ($1,$2,$3,$4,$5) RETURNING transaction_id`, [...args, day, entry.id]);
+    }));
+
+  route('GET', '/api/admin/games', admin, null, null,
+    () => rows(pool, `SELECT ${games} FROM games ORDER BY slug`));
+  route('PUT', '/api/admin/games/:game', admin, game, object({
+    title: text(120), description: text(4000), category: slug, published: boolean,
+    url: { type: 'string', pattern: '^/juegos/[a-z0-9-]+/$', maxLength: 100 },
+  }), req => {
+    const { title, description, category, url, published } = req.body;
+    return one(pool, `INSERT INTO games(slug,title,description,category,url,published)
+      VALUES ($1,$2,$3,$4,$5,$6) ON CONFLICT(slug) DO UPDATE SET title=EXCLUDED.title,
+      description=EXCLUDED.description,category=EXCLUDED.category,url=EXCLUDED.url,
+      published=EXCLUDED.published RETURNING ${games}`,
+    [req.params.game, title, description, category, url, published]);
+  });
+  route('GET', '/api/admin/scores/pending', admin, null, null, () =>
+    rows(pool, `SELECT id::text,game_slug,profile_id,score::text,created_at FROM leaderboards
+      WHERE NOT verified ORDER BY id DESC LIMIT 100`));
+  route('PUT', '/api/admin/scores/:score', admin, score, object({ verified: boolean }), async req => {
+    const entry = await one(pool, `UPDATE leaderboards SET verified=$2 WHERE id=$1
+      RETURNING id::text,verified`, [req.params.score, req.body.verified]);
+    return entry ?? fail(404, 'score_not_found');
+  });
+  route('PUT', '/api/admin/shop/:item', admin, item,
+    object({ title: text(120), price: integer(1, 1000000), published: boolean }), req =>
+      one(pool, `INSERT INTO shop_items(slug,title,price,published) VALUES ($1,$2,$3,$4)
+        ON CONFLICT(slug) DO UPDATE SET title=EXCLUDED.title,price=EXCLUDED.price,published=EXCLUDED.published
+        RETURNING slug,title,price,published`,
+      [req.params.item, req.body.title, req.body.price, req.body.published]));
+  route('PUT', '/api/admin/rewards/:rule', admin, { rule: slug }, object({
+    game: { anyOf: [slug, { type: 'null' }] }, credits: integer(1, 10000),
+    dailyLimit: integer(1, 20), enabled: boolean,
+  }), async req => {
+    const { game: gameSlug, credits, dailyLimit, enabled } = req.body;
+    const rule = await one(pool, `INSERT INTO reward_rules(slug,game_slug,credits,daily_limit,enabled,source)
+      VALUES ($1,$2,$3,$4,$5,'verified_score') ON CONFLICT(slug) DO UPDATE SET
+      game_slug=EXCLUDED.game_slug,credits=EXCLUDED.credits,daily_limit=EXCLUDED.daily_limit,enabled=EXCLUDED.enabled
+      WHERE reward_rules.source='verified_score' RETURNING ${rules}`,
+    [req.params.rule, gameSlug, credits, dailyLimit, enabled]);
+    return rule ?? fail(409, 'reserved_reward_rule');
+  });
+  return app;
+}
