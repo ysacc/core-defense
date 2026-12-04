@@ -1,6 +1,10 @@
 # Arcade Nexus
 
-Portal de 15 juegos de navegador y API con Neon Postgres y Neon Auth. El frontend se publica en Vercel y reenvía `/api/*` a Neon Functions. Las partidas siguen disponibles sin cuenta.
+Arcade Nexus reúne 15 videojuegos de navegador. Vercel sirve el portal, el Service Worker y los archivos de juego. Neon Functions ejecuta la API Fastify, Neon Auth emite las credenciales de sesión y Postgres guarda el catálogo, los perfiles y la economía. Puedes jugar sin una cuenta.
+
+- [Portal de producción](https://core-defense-pied.vercel.app/)
+- [Contrato HTTP y operación](backend/README.md)
+- [Informe final de QA](docs/QA-final.md)
 
 ## Desarrollo
 
@@ -10,10 +14,23 @@ npm ci
 npm test
 npm run build
 npm run build:portal
+npx playwright install chromium
+npm run test:e2e
 ```
 
-El bundle de Neon se genera en `backend/dist/index.mjs` y el portal listo para Vercel en `public/`. Se necesita Node.js 22 o posterior para desarrollo y Node.js 24 en Neon Functions.
+Usa Node.js 22 o posterior para desarrollo. Neon Functions ejecuta el bundle en Node.js 24. `npm run build` genera `backend/dist/index.mjs`. `npm run build:portal` genera `public/` con los módulos del navegador, las páginas de juego, los archivos SEO y la caché versionada. Puedes usar Chromium ya instalado con `CHROMIUM_PATH=/ruta/a/chromium npm run test:e2e`. Las pruebas de navegador arrancan un servidor estático local y sustituyen algunas respuestas con fixtures. Para comprobar una instalación publicada, usa `NEXUS_TEST_URL=https://tu-portal`.
 
-Para usar la API local con la base correspondiente, configura `DATABASE_URL` y `NEON_AUTH_URL` siguiendo [backend/.env.example](backend/.env.example). Para un frontend en otro origen, configura `APP_ORIGIN`. Aplica las migraciones desde `backend/` con `npm run migrate` y arranca con `npm start`. En Neon Functions, Neon inyecta Postgres y el URL de Auth como variables de entorno. Las migraciones se ejecutan antes de publicar la API.
+| Variable | Ámbito | Uso |
+| --- | --- | --- |
+| `DATABASE_URL` | API local, servidor y migraciones | Credencial de conexión a Postgres. Guarda el valor fuera del repositorio. |
+| `NEON_AUTH_URL` | API local | URL base pública de Neon Auth para validar el JWT. |
+| `APP_ORIGIN` | API local o Neon Functions | Origen permitido para llamadas directas desde navegador. El portal usa el proxy de Vercel. |
+| `PORT` | API local | Puerto de escucha. Predeterminado: 3000. |
+| `DATABASE_URL_UNPOOLED`, `NEON_AUTH_BASE_URL` | Neon Functions | Valores que Neon inyecta de forma automática. |
+| `PUBLIC_SITE_ORIGIN` | Compilación de Vercel | Origen HTTPS de canonicals, Open Graph, sitemap y robots. |
+| `PUBLIC_NEON_AUTH_URL` | Compilación de Vercel | URL pública del proveedor de autenticación. El bundle del navegador incluye este valor. |
+| `TEST_HTTP`, `CHROMIUM_PATH`, `NEXUS_TEST_URL` | QA | HTTP real en integración, navegador local opcional y destino de verificación E2E. |
 
-Consulta [la documentación del backend](backend/README.md) para ver el contrato HTTP, la configuración del primer administrador y el alcance de las pruebas.
+Para apuntar a un nuevo dominio, configura el origen de compilación, agrégalo a los orígenes de confianza de Neon Auth y revisa `APP_ORIGIN` y el destino de `/api/*` en `vercel.json`. Ejecuta las migraciones con `npm run migrate` antes de publicar una API que dependa de cambios de esquema. El servicio necesita los registros del catálogo en la base correspondiente. El portal mantiene un catálogo local de respaldo para jugar sin conexión.
+
+La publicidad permanece desactivada. Consulta la lista de dependencias y verificaciones para el lanzamiento comercial en el informe.

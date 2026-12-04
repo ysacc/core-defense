@@ -27,3 +27,28 @@ Una puntuación enviada por el jugador queda pendiente hasta que un administrado
 - Una rama temporal de Neon, con caducidad automática, permitió probar JWT reales. Pasaron registro, restauración, inicio y cierre de sesión, denegación `403` al jugador, acceso `200` del administrador, favoritos, aislamiento de progreso, clasificación, canjes y compras concurrentes, historial y conciliación del saldo a cero. La prueba desactivó el envío de correo en esa rama.
 - La entrega y validación del OTP en producción queda pendiente de un buzón de prueba. El rol de administrador de producción queda pendiente de seleccionar un perfil real autorizado.
 - Los 15 juegos mantienen sus manejadores de partida y guardado local. Los endpoints de puntuación y progreso están disponibles para los clientes que envíen esos datos. La página de cuenta muestra las puntuaciones registradas en el backend.
+
+## Fase final
+
+### Esquema
+
+- `004-portal-experience.sql` incorpora sesiones, avatares, tipos de producto, canjes diarios, auditoría, errores y visitas con consentimiento. Reutiliza tablas anteriores cuando ya existen y deja las configuraciones publicitarias desactivadas.
+- `005-casual-help.sql` añade la ayuda de Sudoku a la tienda por 30 NC. Resolver un tablero con pista no actualiza su récord personal.
+- Los cambios se aplicaron de forma aditiva en `main`. Los registros previos de juegos y cartera se conservaron. El runner permite reaplicar el SQL idempotente con una bitácora y un bloqueo de migraciones.
+
+### Rutas nuevas
+
+| Uso | Rutas |
+| --- | --- |
+| Partidas | `POST /api/games/:game/sessions` con un UUID asignado por el cliente, `PUT /api/me/sessions/:id` y `GET /api/me/sessions` |
+| Métricas públicas y personales | `GET /api/activity/popular`, `POST /api/activity/visit`, `POST /api/me/activity/conversion`, `GET /api/me/activity` |
+| Misión y personalización | `GET /api/me/daily`, `POST /api/me/daily/claim`, `GET /api/me/wallet/totals`, `PUT /api/me/avatar` |
+| Directorio público | `GET /api/partners` |
+| Gestión | `PUT /api/admin/categories/:category`, `GET/POST /api/admin/providers`, `PUT /api/admin/providers/:id`, `GET /api/admin/players`, `PUT /api/admin/players/:id/role`, `GET /api/admin/shop`, `GET /api/admin/rewards` |
+| Operación | `GET /api/admin/{statistics,audit,errors,fraud,ads,affiliates}`, `GET /api/admin/wallet/transactions`, `PUT /api/admin/ads/:slot`, `POST /api/admin/affiliates`, `PUT /api/admin/affiliates/:id` |
+
+La sesión pertenece al perfil autenticado. Repetir el inicio con el mismo UUID y juego devuelve el mismo registro. El cierre conserva la primera hora registrada. La misión diaria concede 10 NC por UTC cuando existe una sesión cerrada de entre 10 segundos y 4 horas. La transacción de la cartera serializa reclamos concurrentes. El servidor calcula logros y experiencia a partir de sesiones registradas. Las puntuaciones del navegador siguen pendientes hasta revisión.
+
+Las mutaciones administrativas registran actor, acción y objetivo en la misma transacción. Las rutas de administración validan el rol en el servidor. Los errores de aplicación guardan nombres de rutas y códigos acotados. Las alertas de fraude indican grupos de puntuaciones pendientes y requieren revisión humana.
+
+El panel de anuncios permite preparar metadatos de una ubicación. El adaptador exige proveedor habilitado, ubicación configurada y consentimiento. Los callbacks del navegador jamás validan créditos. La activación futura requiere una integración comercial compatible, consentimiento válido y una verificación autenticada del proveedor para conceder recompensas.
