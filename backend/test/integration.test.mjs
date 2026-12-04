@@ -19,6 +19,7 @@ before(async () => {
   await db.exec(migration);
   await db.exec(migration);
   await db.exec(await readFile(new URL('../../db/004-portal-experience.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../../db/005-casual-help.sql',import.meta.url),'utf8'));
   // PGlite has one underlying connection. Hold its transaction lock until release.
   const pool = {
     query: (...args) => db.query(...args),

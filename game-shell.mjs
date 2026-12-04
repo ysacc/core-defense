@@ -133,6 +133,13 @@ function install() {
     if(!await client.session())return;
     api=client.api;canTrack=Boolean(crypto.randomUUID);
     if(canTrack)button('Registrar sesión',start);
+    if(slug==='sudoku'){
+      const purchases=await api('/me/purchases').catch(()=>[]);
+      if(purchases.some(item=>item.item_slug==='sudoku-hint')){
+        const hint=button('Usar pista casual',()=>document.dispatchEvent(new Event('nexus-sudoku-hint')));
+        hint.title='Una pista por tablero. Marcará la partida como asistida.';
+      }
+    }
     if(!key)return;
     let remote;
     try { remote=await api('/me/progress/'+slug); version=remote.version; }

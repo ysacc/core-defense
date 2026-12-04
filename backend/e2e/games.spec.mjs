@@ -44,3 +44,34 @@ for (const [slug,[control,target,expected]] of Object.entries(controls)) {
     expect(errors).toEqual([]);
   });
 }
+
+test('Sudoku optional casual help applies one clue to an owned item',async({page})=>{
+  await page.route('**/nexus-auth.mjs',route=>route.fulfill({
+    contentType:'text/javascript',
+    body:`export async function session(){return {id:'fixture'};}
+      export async function api(path){
+        if(path==='/me/purchases')return [{item_slug:'sudoku-hint'}];
+        if(path.includes('/progress/'))throw Object.assign(new Error('not found'),{status:404});
+        return {};
+      }`,
+  }));
+  await page.goto('/juegos/sudoku/');
+  const help=page.getByRole('button',{name:'Usar pista casual'});
+  await expect(help).toBeVisible();
+  const board=page.locator('#board button');
+  const before=(await board.allTextContents()).filter(Boolean).length;
+  await help.click();
+  await expect(page.locator('#status')).toContainText('Pista aplicada');
+  expect((await board.allTextContents()).filter(Boolean)).toHaveLength(before+1);
+  await help.click();
+  await expect(page.locator('#status')).toContainText('ya no está disponible');
+  expect((await board.allTextContents()).filter(Boolean)).toHaveLength(before+1);
+});
+
+test('Buscaminas changes the mine count in expert mode',async({page})=>{
+  await page.goto('/juegos/buscaminas/');
+  await page.getByLabel('Dificultad').selectOption('18');
+  await expect(page.locator('#status')).toContainText('18 minas');
+  await page.locator('#play .mine').first().click();
+  await expect(page.locator('#status')).toContainText('/63');
+});
