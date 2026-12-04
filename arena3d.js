@@ -1,7 +1,9 @@
-import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import * as T from './vendor/three.module.js';
 import {route,pads,point} from './map.js';
 export function createArena(canvas,types){
-const renderer=new T.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.35;
+const gl=canvas.getContext('webgl2',{antialias:true});
+if(!gl) return createCanvasArena(canvas,types);
+const renderer=new T.WebGLRenderer({canvas,context:gl,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.35;
 const scene=new T.Scene();scene.background=new T.Color(0x101d2d);scene.fog=new T.Fog(0x101d2d,25,65);
 const camera=new T.OrthographicCamera(-9,9,5,-5,.1,100);camera.position.set(4,22,19);camera.lookAt(0,0,0);
 scene.add(new T.HemisphereLight(0xb8e4ff,0x202035,2.1));const sun=new T.DirectionalLight(0xffe1bc,3);sun.position.set(-7,14,6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-13,right:13,top:11,bottom:-11,near:.1,far:40});sun.shadow.bias=-.0004;scene.add(sun);
@@ -47,4 +49,39 @@ sync(towerMap,s.towers,tower,(g,t)=>{if(g.userData.level!==t.level){if(g.userDat
 sync(enemyMap,s.enemies,enemy,(g,e)=>{const [x,z,angle]=point(e.progress);g.position.set(x,.08,z);g.rotation.y=Math.PI-angle;g.userData.hp.scale.x=.65*Math.max(0,e.hp/e.max);});
 let i=0;for(const a of s.shots){let o=beams[i++];if(!o){o=box(scene,beam.clone(),0,0,0,1,1,1);o.castShadow=false;beams.push(o)}o.visible=true;o.material.color.set(a.color);o.position.set((a.x+a.to)/2,.95,(a.z+a.tz)/2);o.rotation.y=-Math.atan2(a.tz-a.z,a.to-a.x);o.scale.set(Math.hypot(a.to-a.x,a.tz-a.z),.045,.045);}for(;i<beams.length;i++)beams[i].visible=false;
 reactor.scale.y=.65+.35*Math.max(0,s.life)/100;renderer.render(scene,camera);}};
+}
+
+function createCanvasArena(canvas,types) {
+  const ctx=canvas.getContext('2d');
+  function position(x,z) {
+    return [(x+7)/14*canvas.width,(z+4.5)/9*canvas.height];
+  }
+  function circle(x,z,radius,color) {
+    const [a,b]=position(x,z);
+    ctx.beginPath();ctx.fillStyle=color;ctx.arc(a,b,radius,0,Math.PI*2);ctx.fill();
+  }
+  return {
+    pick(event) {
+      const box=canvas.getBoundingClientRect();
+      const x=(event.clientX-box.left)/box.width*14-7;
+      const z=(event.clientY-box.top)/box.height*9-4.5;
+      const col=pads.findIndex(([a,b])=>Math.hypot(a-x,b-z)<.66);
+      return col<0?null:{lane:0,col};
+    },
+    draw(state,first) {
+      const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
+      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+      ctx.fillStyle='#14322d';ctx.fillRect(0,0,w,h);
+      const scale=Math.min(w/14,h/9);
+      ctx.beginPath();route.forEach(([x,z],i)=>{const p=position(x,z);if(i)ctx.lineTo(...p);else ctx.moveTo(...p);});
+      ctx.strokeStyle='#9f9168';ctx.lineWidth=scale*.6;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
+      for(const [x,z] of pads)circle(x,z,scale*.38,'#317e82');
+      for(const tower of state.towers)circle(...pads[tower.col],scale*.36,tower===first?'#fff':types[tower.type].color);
+      for(const enemy of state.enemies){const [x,z]=point(enemy.progress);circle(x,z,scale*.24,enemy.kind===3?'#ff3f66':'#ffb282');}
+      circle(6,-1.95,scale*.42,'#63ebff');
+      for(const shot of state.shots){
+        ctx.beginPath();ctx.moveTo(...position(shot.x,shot.z));ctx.lineTo(...position(shot.to,shot.tz));ctx.strokeStyle=shot.color;ctx.lineWidth=2;ctx.stroke();
+      }
+    },
+  };
 }

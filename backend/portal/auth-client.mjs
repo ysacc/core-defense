@@ -1,7 +1,7 @@
 import { createAuthClient } from '@neon/auth';
 
 export const auth = createAuthClient(
-  'https://ep-nameless-fire-bbx8jn10.neonauth.c-15.us-east-1.aws.neon.tech/neondb/auth',
+  process.env.PUBLIC_NEON_AUTH_URL || 'https://ep-nameless-fire-bbx8jn10.neonauth.c-15.us-east-1.aws.neon.tech/neondb/auth',
 );
 
 export async function session() {
@@ -27,7 +27,14 @@ export async function api(path, { method = 'GET', body, authenticated = true } =
       daily_reward_limit: 'Alcanzaste el límite diario de recompensas.',
       reward_not_eligible: 'Esta puntuación aún no cumple los requisitos de la recompensa.',
     };
-    throw new Error(errors[data.error] ?? 'No se pudo completar la solicitud.');
+    const error = new Error(errors[data.error] ?? ({
+      progress_version_conflict:'El progreso cambió en otro dispositivo. Recarga antes de guardar.',
+      daily_not_eligible:'Termina una sesión antes de reclamar tu recompensa.',
+      session_limit:'Espera un momento antes de registrar otra partida.',
+    }[data.error] ?? 'No se pudo completar la solicitud.'));
+    error.status = response.status;
+    error.code = data.error;
+    throw error;
   }
   return data;
 }

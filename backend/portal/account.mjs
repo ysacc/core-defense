@@ -41,12 +41,28 @@ async function refresh() {
   $('signed-in').hidden = !user;
   if (!user) return;
   $('verification-form').hidden = true;
-  const [profile, wallet, history, scores, shop, purchases, rules] = await Promise.all([
+  $('reset-form').hidden = true;
+  const [profile, wallet, history, scores, shop, purchases, rules, totals, activity, sessions, mission] = await Promise.all([
     api('/me'), api('/me/wallet'), api('/me/wallet/transactions'), api('/me/scores'),
     api('/shop', { authenticated: false }), api('/me/purchases'), api('/rewards', { authenticated: false }),
+    api('/me/wallet/totals'), api('/me/activity'), api('/me/sessions'), api('/me/daily'),
   ]);
   $('display-name').value = profile.display_name ?? '';
   $('balance').textContent = wallet.balance + ' NC';
+  $('admin-link').hidden = profile.role !== 'admin';
+  $('avatar').textContent = profile.avatar === 'orbit' ? '◉ Avatar Órbita' : '✦ Avatar Nova';
+  $('credit-totals').textContent = totals.earned + ' NC obtenidos · ' + totals.spent + ' NC utilizados';
+  $('activity').textContent = 'Nivel ' + activity.level + ' · ' + activity.xp + ' XP · ' + activity.finished + ' sesiones finalizadas';
+  list('achievements',activity.achievements,(li,achievement)=>{li.textContent=achievement;});
+  list('sessions',sessions,(li,entry)=>{
+    li.textContent=entry.game_slug+' · '+new Date(entry.started_at).toLocaleDateString('es')+
+      (entry.ended_at ? ' · Finalizada' : ' · Sin cierre');
+  });
+  $('mission').textContent = mission.claimed ? 'Recompensa de hoy reclamada.' : 'Finaliza una sesión de al menos 10 segundos para recibir '+mission.credits+' NC.';
+  $('mission-actions').replaceChildren();
+  if(mission.eligible && !mission.claimed)$('mission-actions').append(action('Reclamar recompensa diaria',async()=>{
+    await api('/me/daily/claim',{method:'POST'});await refresh();$('status').textContent='Recompensa diaria registrada.';
+  }));
   list('history', history, (li, entry) => {
     li.textContent = new Date(entry.created_at).toLocaleDateString('es') + ' · ' +
       (entry.amount.startsWith('-') ? entry.amount : '+' + entry.amount) + ' NC';
@@ -62,8 +78,18 @@ async function refresh() {
     }
   });
   const owned = new Set(purchases.map(entry => entry.item_slug));
+  $('appearance').replaceChildren(action('Usar Nova',async()=>{
+    await api('/me/avatar',{method:'PUT',body:{avatar:'nova'}});await refresh();
+  }));
+  if(owned.has('avatar-orbit'))$('appearance').append(action('Usar Órbita',async()=>{
+    await api('/me/avatar',{method:'PUT',body:{avatar:'orbit'}});await refresh();
+  }));
+  if(owned.has('theme-violet'))$('appearance').append(action('Usar tema Ultravioleta',()=>{
+    localStorage.setItem('nexus-theme',JSON.stringify('violet'));$('status').textContent='Tema aplicado al portal en este dispositivo.';
+  }));
+  list('inventory',purchases,(li,item)=>{li.textContent=shop.find(product=>product.slug===item.item_slug)?.title ?? item.item_slug;});
   list('items', shop, (li, item) => {
-    li.textContent = item.title + ' · ' + item.price + ' NC';
+    li.textContent = item.title + ' · ' + item.price + ' NC' + (item.description?' · '+item.description:'');
     if (owned.has(item.slug)) li.append(' · Adquirido');
     else li.append(' ', action('Comprar', async () => {
       await api('/shop/' + item.slug + '/purchase', { method: 'POST' });
@@ -114,6 +140,28 @@ $('resend-code').onclick = () => run($('resend-code'), async () => {
   if (result.error) throw new Error('No se pudo reenviar el código.');
   $('status').textContent = 'Código reenviado.';
 });
+$('show-reset').onclick=()=>{
+  const form=$('reset-form');
+  form.hidden=!form.hidden;
+  if(!form.hidden){form.elements.email.value=$('session-form').elements.email.value;form.elements.email.focus();}
+};
+$('request-reset').onclick=()=>run($('request-reset'),async()=>{
+  const email=$('reset-form').elements.email;
+  if(!email.reportValidity())return;
+  const result=await auth.emailOtp.sendVerificationOtp({email:email.value,type:'forget-password'});
+  if(result.error && Number(result.error.status)>=500)throw new Error('El servicio de recuperación no está disponible.');
+  $('status').textContent='Si existe una cuenta para ese correo, recibirás un código.';
+});
+$('reset-form').onsubmit=event=>{
+  event.preventDefault();
+  const values=new FormData(event.currentTarget);
+  run(event.submitter,async()=>{
+    const result=await auth.emailOtp.resetPassword({email:values.get('email'),otp:values.get('otp'),password:values.get('password')});
+    if(result.error)throw new Error('No se pudo cambiar la contraseña. Comprueba el código.');
+    $('reset-form').reset();$('reset-form').hidden=true;
+    $('status').textContent='Contraseña actualizada. Ya puedes iniciar sesión.';
+  });
+};
 $('profile-form').onsubmit = event => {
   event.preventDefault();
   const displayName = $('display-name').value.trim();
@@ -125,6 +173,7 @@ $('profile-form').onsubmit = event => {
 };
 $('sign-out').onclick = () => run($('sign-out'), async () => {
   if ((await auth.signOut()).error) throw new Error('No se pudo cerrar la sesión.');
+  try { if(JSON.parse(localStorage.getItem('nexus-theme'))==='violet')localStorage.removeItem('nexus-theme'); } catch {}
   await refresh();
 });
 refresh().catch(() => { $('status').textContent = 'No se pudo cargar tu cuenta.'; })

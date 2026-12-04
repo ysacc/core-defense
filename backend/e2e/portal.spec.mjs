@@ -1,0 +1,81 @@
+import { test, expect } from '@playwright/test';
+import offline from '../../catalog-data.mjs';
+
+const fixtures=offline.map(game=>({slug:game.id,title:game.title,description:game.desc,category:'arcade',url:game.url}));
+test.beforeEach(async({page})=>{
+  if(process.env.NEXUS_TEST_URL)return;
+  await page.route(/\/api\//,async route=>{
+    const path=new URL(route.request().url()).pathname;
+    const result=path==='/api/games'?fixtures:[];
+    await route.fulfill({json:result});
+  });
+});
+
+test('catalog search, local favorite, recent history, keyboard and theme',async({page})=>{
+  await page.goto('/');
+  await expect(page.locator('#games .tile')).toHaveCount(15);
+  await page.keyboard.press('/');
+  await expect(page.getByRole('searchbox')).toBeFocused();
+  await page.getByRole('searchbox').fill('logica 2048');
+  // Search combines tokens and returns a real filtered subset.
+  await page.getByRole('searchbox').fill('2048');
+  await expect(page.locator('#games .tile')).toHaveCount(1);
+  await page.getByRole('button',{name:'Favorito: 2048 Evolution'}).click();
+  await expect(page.getByRole('button',{name:'Favorito: 2048 Evolution'})).toHaveAttribute('aria-pressed','true');
+  await page.getByRole('searchbox').clear();
+  await page.getByRole('button',{name:'Favoritos',exact:true}).click();
+  await expect(page.locator('#games .tile')).toHaveCount(1);
+  await page.locator('#games .tile a').click();
+  await expect(page).toHaveURL(/\/juegos\/2048/);
+  await page.goto('/');
+  await page.getByRole('button',{name:'Historial',exact:true}).click();
+  await expect(page.locator('#games .tile')).toHaveCount(1);
+  await page.getByRole('button',{name:'Cambiar tema'}).click();
+  await expect(page.locator('body')).toHaveClass(/light/);
+  await page.reload();
+  await expect(page.locator('body')).toHaveClass(/light/);
+});
+
+for(const viewport of [{width:390,height:844},{width:768,height:1024},{width:1440,height:900}]) {
+  test('responsive '+viewport.width,async({page})=>{
+    await page.setViewportSize(viewport);
+    await page.goto('/');
+    await expect(page.locator('#games .tile')).toHaveCount(15);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+    if(viewport.width<=850){
+      const menu=page.getByRole('button',{name:'Abrir navegación'});
+      await menu.click();
+      await expect(page.getByRole('button',{name:'Historial',exact:true})).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(menu).toBeFocused();
+    }
+  });
+}
+
+test('PWA caches the public game shell and never includes a private route',async({page,context})=>{
+  await page.goto('/');
+  await expect.poll(()=>page.evaluate(async()=>Boolean((await navigator.serviceWorker.getRegistration())?.active)),{timeout:12000}).toBe(true);
+  await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker.controller))).toBe(true);
+  const paths=await page.evaluate(async()=>{
+    const keys=await caches.keys(), cache=await caches.open(keys.find(key=>key.startsWith('arcade-nexus-')));
+    return (await cache.keys()).map(request=>new URL(request.url).pathname);
+  });
+  expect(paths).toContain('/juegos/2048/');
+  expect(paths.some(path=>/^\/(api|cuenta|admin)(\/|$)/.test(path))).toBe(false);
+  await context.setOffline(true);
+  await page.goto('/juegos/2048/');
+  await expect(page.getByRole('button',{name:'Nueva partida'})).toBeVisible();
+  await expect(page.locator('#play .tile')).toHaveCount(16);
+});
+
+test('private pages show access shells and the build serves metadata',async({page,request})=>{
+  await page.route('**/*.neonauth.**',route=>route.abort());
+  await page.goto('/admin/');
+  await expect(page.locator('#dashboard')).toBeHidden();
+  await page.goto('/cuenta/');
+  await expect(page.getByRole('button',{name:'Recuperar contraseña'})).toBeVisible();
+  const sitemap=await request.get('/sitemap.xml');
+  expect((await sitemap.text()).match(/\/juegos\//g)).toHaveLength(15);
+  const game=await request.get('/juegos/sudoku/');
+  expect(await game.text()).toContain('"@type":"VideoGame"');
+});

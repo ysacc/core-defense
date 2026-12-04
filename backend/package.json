@@ -11,7 +11,8 @@
     "start": "node --env-file-if-exists=.env server.mjs",
     "migrate": "node --env-file-if-exists=.env migrate.mjs",
     "build": "node bundle.mjs",
-    "build:portal": "node build-portal.mjs"
+    "build:portal": "node build-portal.mjs",
+    "test:e2e": "playwright test"
   },
   "keywords": [],
   "author": "",
@@ -28,6 +29,8 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
     "@neon/auth": "^0.8.2",
-    "esbuild": "^0.28.2"
+    "@playwright/test": "^1.65.2",
+    "esbuild": "^0.28.2",
+    "three": "^0.170.0"
   }
 }

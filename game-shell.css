@@ -1,0 +1,8 @@
+.nexus-game-tools{margin:14px 0;background:#1c1b30;border:1px solid #53506e;border-radius:14px;padding:12px;color:#fffaf4}
+.nexus-game-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.nexus-game-tools button{padding:7px 11px;border-radius:8px}
+.nexus-game-tools button:focus-visible,.nexus-game-tools summary:focus-visible{outline:3px solid #c9ff68;outline-offset:3px}
+.nexus-game-tools details{margin:8px 0}.nexus-game-tools ol{padding-left:25px}.nexus-game-tools p{margin:5px 0}
+.nexus-game-tools [role=status]:empty{display:none}.page:fullscreen{overflow:auto;background:#141A2A;max-width:none;margin:0}
+body:has(.nexus-game-tools) .page h1{border-left:5px solid var(--game-accent,#bc9dff);padding-left:10px}
+body:has(.nexus-game-tools) .daily{border-top:2px solid var(--game-accent,#bc9dff)}
+@media(max-width:480px){.nexus-game-actions button{font-size:12px}.nexus-game-tools{padding:8px}}

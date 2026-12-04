@@ -1,8 +1,13 @@
-import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import * as T from '/vendor/three.module.js';
 const $=x=>document.getElementById(x),canvas=$('board');
 const defs=[['Barricada',10,0,1,0,0x94633d,'block'],['Mina',15,95,1,.6,0xe4ad44,'mine'],['Púas',20,5,.5,.65,0x9caebc,'spike'],['Cañón',35,30,1.1,3.3,0xffb45b,'gun'],['Ametralladora',45,8,.23,2.8,0x52d8ff,'rapid'],['Lanzagranadas',55,24,1.35,3.2,0xc8ed65,'area'],['Lanzallamas',65,9,.3,1.65,0xff713e,'flame'],['Francotirador',70,72,2.1,5,0xd4e5ff,'sniper'],['Tesla',85,28,.85,3,0xb38aff,'chain'],['Lanzacohetes',95,65,2.1,4,0xff7488,'area'],['Bombardeo',120,180,1,2.5,0xffdc76,'bomb']];
 const names=['Tú','Atlas · BOT','Nova · BOT'],colors=[0x4ba9ff,0xf2ba57,0xbe90ff],zlane=i=>(i-1)*3.65;
-const renderer=new T.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.3;
+const gl=canvas.getContext('webgl2',{antialias:true});
+const renderer=gl?new T.WebGLRenderer({canvas,context:gl,antialias:true}):createFlatRenderer(canvas);
+if(gl){
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.3;
+}
 const scene=new T.Scene();scene.background=new T.Color(0x9ab7b5);const cam=new T.OrthographicCamera(-11,11,7,-7,.1,100);cam.position.set(0,23,17);cam.lookAt(0,0,0);scene.add(new T.HemisphereLight(0xe3f3ff,0x34452d,2));const sun=new T.DirectionalLight(0xffe0ae,3);sun.position.set(-9,16,7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:1,far:45});sun.shadow.bias=-.0005;scene.add(sun);
 const materials=new Map();function mat(c){if(!materials.has(c))materials.set(c,new T.MeshStandardMaterial({color:c,roughness:.65,metalness:.12}));return materials.get(c)}
 const cube=new T.BoxGeometry(1,1,1),cylinder=new T.CylinderGeometry(1,1,1,14),ball=new T.SphereGeometry(1,12,8);function mesh(p,geo,c,x,y,z,a,b,d){const m=new T.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(a,b,d);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
@@ -18,11 +23,34 @@ function bot(p){let options=slots.filter(s=>s.lane===p.id&&!s.path&&!p.towers.so
 function ui(){$('wave').textContent='OLEADA '+wave;$('phase').textContent={prep:'PREPARACIÓN',fight:'COMBATE',bonus:'DESAFÍO',end:'FIN'}[phase];$('players').innerHTML=players.map(p=>'<div class="player"><b style="color:#'+colors[p.id].toString(16)+'">'+names[p.id]+'</b><strong>'+Math.floor(p.coins)+' 🪙</strong> · '+Math.max(0,Math.ceil(p.hp))+' HP<br><small>'+p.score+' puntos '+(!p.alive?'· ELIMINADO':'')+'</small></div>').join('');$('start').disabled=phase!=='prep';$('pause').disabled=phase!=='fight';$('pause').textContent=paused?'Reanudar':'Pausa';for(let i=1;i<=2;i++)$('send'+i).disabled=phase!=='fight'||wave<3||!players[i].alive||players[0].coins<20||!players[0].alive;[...$('shop').children].forEach((b,i)=>{b.disabled=players[0].coins<defs[i][1]||!players[0].alive||!['prep','fight'].includes(phase);b.classList.toggle('selected',selected===i)})}
 defs.forEach((d,i)=>{let b=document.createElement('button');b.innerHTML='<b>'+d[0]+'</b><small>'+d[1]+' 🪙</small>';b.onclick=()=>{selected=i;$('notice').textContent=['block','mine','spike','bomb'].includes(d[6])?'Coloca en el camino azul.':'Coloca en un punto lateral azul.';ui()};$('shop').append(b)});
 function reset(){token++;clearTimeout(bonusTimer);world.clear();fx=[];wave=1;phase='prep';paused=false;selected=3;players=names.map((_,id)=>({id,coins:100,hp:100,score:0,alive:true,towers:[],enemies:[],left:0,spawn:0,startHP:100}));$('bonus').hidden=true;$('notice').textContent='Cada jugador empieza con 100 monedas. Construye tus defensas.';ui()}
-canvas.onclick=e=>{if(paused||!['prep','fight'].includes(phase))return;let r=canvas.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mouse,cam);let slot=ray.intersectObjects(pickables)[0]?.object.userData.slot;if(slot){$('notice').textContent=build(players[0],slot,selected)?'Defensa desplegada.':'Posición ocupada, tipo incorrecto o monedas insuficientes.';ui()}};
+canvas.onclick=e=>{if(paused||!['prep','fight'].includes(phase))return;let r=canvas.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mouse,cam);let slot=gl?ray.intersectObjects(pickables)[0]?.object.userData.slot:
+slots.find(s=>s.lane===0&&Math.hypot(s.x-mouse.x*9,s.z+mouse.y*6)<.55);if(slot){$('notice').textContent=build(players[0],slot,selected)?'Defensa desplegada.':'Posición ocupada, tipo incorrecto o monedas insuficientes.';ui()}};
 $('reset').onclick=reset;$('pause').onclick=()=>{paused=!paused;ui()};$('start').onclick=()=>{if(phase!=='prep')return;for(let p of players.filter(p=>p.alive)){if(p.id)bot(p);p.left=7+wave*2;p.spawn=0;p.startHP=p.hp}phase='fight';ui()};for(let i=1;i<=2;i++)$('send'+i).onclick=()=>{if(phase==='fight'&&wave>=3&&players[0].alive&&players[i].alive&&players[0].coins>=20){players[0].coins-=20;players[i].left+=5;ui()}};
 function bonus(){phase='bonus';let mine=++token;let p=players[0];if(!p.alive){next();return}$('bonus').hidden=false;$('bonusTitle').textContent='Tiro al blanco · 15 segundos';let hits=0,active=0,grid=document.createElement('div');grid.className='targets';$('mini').replaceChildren(grid);for(let i=0;i<12;i++){let b=document.createElement('button');b.textContent='◎';b.onclick=()=>{if(token!==mine||phase!=='bonus'||active!==i)return;hits++;choose();$('message').textContent=hits+' aciertos'};grid.append(b)}function choose(){grid.children[active].classList.remove('active');active=(active+1+Math.floor(Math.random()*11))%12;grid.children[active].classList.add('active')}choose();$('message').textContent='Pulsa los blancos iluminados.';bonusTimer=setTimeout(()=>{if(token!==mine)return;let ranking=players.filter(q=>q.alive).map(q=>({q,h:q.id===0?hits:5+Math.floor(Math.random()*16)})).sort((a,b)=>b.h-a.h);ranking.forEach((x,i)=>{x.q.coins+=[50,30,15][i];x.q.score+=x.h});$('message').textContent='Resultados: '+ranking.map((x,i)=>names[x.q.id]+' +'+[50,30,15][i]).join(' · ');let b=document.createElement('button');b.textContent='Siguiente oleada';b.onclick=next;$('mini').replaceChildren(b);ui()},15000);ui()}
 function next(){token++;wave++;phase='prep';$('bonus').hidden=true;ui()}
 function tick(dt){for(let f of fx)if((f.ttl-=dt)<=0)world.remove(f.m);fx=fx.filter(f=>f.ttl>0);if(phase!=='fight'||paused)return;clock+=dt;for(let p of players.filter(p=>p.alive)){p.spawn-=dt;if(p.left>0&&p.spawn<=0){let k=wave%5===0&&p.left===1?2:(p.left%5===0?2:p.left%3===0?1:wave>3&&p.left%4===0?3:0);p.enemies.push(zombie(p,k));p.left--;p.spawn=Math.max(.42,1.1-wave*.04)}for(let t of p.towers){let d=defs[t.type];t.cd-=dt;if(t.cd>0||d[6]==='block')continue;let targets=p.enemies.filter(e=>e.hp>0&&Math.hypot(e.x-t.slot.x,zlane(p.id)-t.slot.z)<=d[4]).sort((a,b)=>a.x-b.x);if(!targets.length)continue;let first=targets[0],hit=d[6]==='area'?targets.filter(e=>Math.abs(e.x-first.x)<1.2):d[6]==='chain'?targets.slice(0,3):d[6]==='flame'||d[6]==='mine'?targets:targets.slice(0,1);for(let e of hit){e.hp-=d[2];if(d[6]==='spike')e.slow=1;effect(t.slot.x,t.slot.z,e.x,zlane(p.id),d[5])}t.cd=d[3];if(d[6]==='mine')t.hp=0}
 for(let e of p.enemies){if(e.hp<=0){p.coins+=[3,4,10,7][e.k];p.score+=10;world.remove(e.g);continue}let block=p.towers.find(t=>defs[t.type][6]==='block'&&t.hp>0&&Math.abs(t.slot.x-e.x)<.42);if(block){block.hp-=dt*(e.k===2?45:18)}else e.x-=dt*[.8,1.5,.45,.72][e.k]*(e.slow>0?.5:1);e.slow-=dt;e.g.position.set(e.x,.1+Math.abs(Math.sin(clock*10+e.x))*.04,zlane(p.id));if(e.x< -7.7){p.hp-=e.k===2?20:8;e.hp=0;world.remove(e.g)}}p.enemies=p.enemies.filter(e=>e.hp>0);for(let t of p.towers)if(t.hp<=0)world.remove(t.g);p.towers=p.towers.filter(t=>t.hp>0);if(p.hp<=0){p.alive=false;for(let e of p.enemies)world.remove(e.g);p.enemies=[];p.left=0}}
-let live=players.filter(p=>p.alive);if(live.length<=1){phase='end';$('notice').textContent=live.length?'Ganador: '+names[live[0].id]:'Todos eliminados';ui();return}if(live.every(p=>!p.left&&!p.enemies.length)){for(let p of live)p.coins+=25+(p.hp===p.startHP?15:0);bonus()}}
+let live=players.filter(p=>p.alive);if(live.length<=1){phase='end';$('notice').textContent=live.length?'Ganador: '+names[live[0].id]:'Todos eliminados';document.dispatchEvent(new Event('nexus-game-finished'));ui();return}if(live.every(p=>!p.left&&!p.enemies.length)){for(let p of live)p.coins+=25+(p.hp===p.startHP?15:0);bonus()}}
 let w=0,h=0,lastUI=0;function frame(t){let dt=Math.min(.05,(t-last)/1000||0);last=t;tick(dt);if(t-lastUI>200){ui();lastUI=t}if(canvas.clientWidth!==w||canvas.clientHeight!==h){w=canvas.clientWidth;h=canvas.clientHeight;renderer.setSize(w,h,false);let a=w/Math.max(1,h),v=Math.max(6.5,10/a);Object.assign(cam,{left:-v*a,right:v*a,top:v,bottom:-v});cam.updateProjectionMatrix()}renderer.render(scene,cam);requestAnimationFrame(frame)}reset();requestAnimationFrame(frame);
+
+function createFlatRenderer(surface) {
+  const ctx=surface.getContext('2d');
+  const color=value=>'#'+value.toString(16).padStart(6,'0');
+  function pos(x,z){return[(x+9)/18*surface.width,(z+6)/12*surface.height];}
+  function mark(x,z,r,paint){ctx.beginPath();ctx.fillStyle=paint;ctx.arc(...pos(x,z),r,0,Math.PI*2);ctx.fill();}
+  return {
+    setSize(width,height){surface.width=Math.max(1,width);surface.height=Math.max(1,height);},
+    render(){
+      const w=surface.width,h=surface.height,unit=Math.min(w/18,h/12);
+      ctx.fillStyle='#233728';ctx.fillRect(0,0,w,h);
+      for(const p of players){
+        const z=zlane(p.id),y=pos(0,z)[1];
+        ctx.fillStyle='#988568';ctx.fillRect(w*.03,y-unit*.55,w*.94,unit*1.1);
+        mark(-8,z,unit*.5,color(colors[p.id]));
+        for(const slot of slots.filter(slot=>slot.lane===p.id))mark(slot.x,slot.z,unit*.29,slot.path?'#c1a779':p.id?'#526d53':'#78a9b7');
+        for(const t of p.towers)mark(t.slot.x,t.slot.z,unit*.4,color(defs[t.type][5]));
+        for(const e of p.enemies)mark(e.x,z,unit*(e.k===2?.38:.23),'#a8db77');
+      }
+    },
+  };
+}

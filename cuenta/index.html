@@ -27,6 +27,7 @@
       <button type="submit" value="login">Iniciar sesión</button>
       <button type="submit" value="register">Crear cuenta</button>
       </fieldset>
+      <button id="show-reset" type="button">Recuperar contraseña</button>
     </form>
     <form id="verification-form" method="post" class="account-panel" hidden>
       <h2>Confirma tu correo</h2>
@@ -34,6 +35,14 @@
       <label>Código <input name="otp" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" required></label>
       <button type="submit">Verificar código</button>
       <button id="resend-code" type="button">Reenviar código</button>
+    </form>
+    <form id="reset-form" method="post" class="account-panel" hidden>
+      <h2>Recuperar contraseña</h2>
+      <label>Correo electrónico <input name="email" type="email" autocomplete="email" required></label>
+      <button id="request-reset" type="button">Enviar código de recuperación</button>
+      <label>Código <input name="otp" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" required></label>
+      <label>Contraseña nueva <input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+      <button type="submit">Cambiar contraseña</button>
     </form>
     <section id="signed-in" hidden>
       <div class="account-grid">
@@ -43,11 +52,13 @@
             <label>Nombre visible <input id="display-name" maxlength="80" required></label>
             <button type="submit">Guardar nombre</button>
           </form>
-          <button id="sign-out" type="button">Cerrar sesión</button>
+          <p id="avatar"></p><div id="appearance"></div><p><a id="admin-link" href="/admin/" hidden>Administración</a></p><button id="sign-out" type="button">Cerrar sesión</button>
         </section>
-        <section class="account-panel"><h2>Nexus Wallet</h2><p id="balance" class="balance">— NC</p><h3>Movimientos</h3><ul id="history"></ul></section>
+        <section class="account-panel"><h2>Nexus Wallet</h2><p id="balance" class="balance">— NC</p><p id="credit-totals"></p><p>Créditos virtuales. Sin valor monetario.</p><h3>Movimientos</h3><ul id="history"></ul></section>
         <section class="account-panel"><h2>Mis puntuaciones y recompensas</h2><ul id="scores"></ul></section>
-        <section class="account-panel"><h2>Nexus Store</h2><ul id="items"></ul></section>
+        <section class="account-panel"><h2>Nexus Store</h2><ul id="items"></ul><h3>Inventario</h3><ul id="inventory"></ul></section>
+        <section class="account-panel"><h2>Misión diaria</h2><p id="mission"></p><div id="mission-actions"></div><a href="/desafio/">Ir al desafío diario</a></section>
+        <section class="account-panel"><h2>Actividad</h2><p id="activity"></p><h3>Logros</h3><ul id="achievements"></ul><h3>Últimas sesiones</h3><ul id="sessions"></ul></section>
       </div>
     </section>
   </main>
