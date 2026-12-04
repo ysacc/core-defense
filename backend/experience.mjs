@@ -1,0 +1,180 @@
+import { one, rows, transaction } from './db.mjs';
+
+export function installExperience({ pool, route, authenticate, admin, walletOperation, moveCredits,
+  activeGame, fail, slug, object, text, boolean }) {
+  const uuid = { type: 'string', pattern: '^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$' };
+  const id = { type: 'string', pattern: '^[1-9][0-9]{0,18}$' };
+  const https = { type: 'string', minLength: 9, maxLength: 300 };
+  function safeUrl(raw) {
+    try {
+      const url = new URL(raw);
+      if (url.protocol === 'https:' && !url.username && !url.password) return url.href;
+    } catch {}
+    return fail(400, 'invalid_https_url');
+  }
+
+  route('POST','/api/games/:game/sessions',authenticate,{game:slug},object({id:uuid}),req =>
+    transaction(pool, async db => {
+      await db.query('SELECT 1 FROM profiles WHERE id=$1 FOR UPDATE',[req.profile]);
+      const existing = await one(db,'SELECT id,game_slug,started_at,ended_at FROM game_sessions WHERE profile_id=$1 AND id=$2',
+        [req.profile,req.body.id]);
+      if (existing) {
+        if (existing.game_slug !== req.params.game) fail(409, 'session_game_conflict');
+        return existing;
+      }
+      await activeGame(db,req.params.game);
+      const recent = await one(db,`SELECT count(*)::int AS count FROM game_sessions
+        WHERE profile_id=$1 AND started_at >= now()-interval '1 minute'`,[req.profile]);
+      if (recent.count >= 12) fail(429,'session_limit');
+      const gameSession = await one(db,`INSERT INTO game_sessions(id,game_slug,profile_id)
+        VALUES($1,$2,$3) ON CONFLICT DO NOTHING RETURNING id,game_slug,started_at,ended_at`,
+        [req.body.id,req.params.game,req.profile]);
+      return gameSession ?? fail(409,'session_conflict');
+    }));
+  route('PUT','/api/me/sessions/:id',authenticate,{id:uuid},null, async req => {
+    const session = await one(pool,`UPDATE game_sessions SET ended_at=coalesce(ended_at,now())
+      WHERE id=$1 AND profile_id=$2 RETURNING id,game_slug,started_at,ended_at`,[req.params.id,req.profile]);
+    return session ?? fail(404,'session_not_found');
+  });
+  route('GET','/api/me/sessions',authenticate,null,null,req => rows(pool,`
+    SELECT id,game_slug,started_at,ended_at FROM game_sessions WHERE profile_id=$1
+    ORDER BY started_at DESC,id LIMIT 50`,[req.profile]));
+  route('GET','/api/activity/popular',null,null,null,() => rows(pool,`
+    SELECT s.game_slug,count(*)::int AS plays FROM game_sessions s JOIN games g ON g.slug=s.game_slug
+    WHERE g.published AND s.ended_at-s.started_at BETWEEN interval '10 seconds' AND interval '4 hours'
+      AND s.started_at >= now()-interval '30 days'
+    GROUP BY s.game_slug ORDER BY plays DESC,s.game_slug LIMIT 50`));
+  route('GET','/api/me/activity',authenticate,null,null,req => one(pool,`
+    WITH totals AS (
+      SELECT count(*)::int AS plays,count(DISTINCT game_slug)::int AS games,
+        count(*) FILTER (WHERE ended_at-started_at BETWEEN interval '10 seconds' AND interval '4 hours')::int AS finished
+      FROM game_sessions WHERE profile_id=$1
+    )
+    SELECT *,finished*10 AS xp,1+finished/10 AS level,
+      array_remove(ARRAY[CASE WHEN finished>=1 THEN 'Primera sesión' END,
+        CASE WHEN games>=5 THEN 'Exploración' END,CASE WHEN finished>=10 THEN 'Diez sesiones' END],NULL) AS achievements
+    FROM totals`,[req.profile]));
+  route('GET','/api/me/daily',authenticate,null,null,req => one(pool,`
+    SELECT (now() AT TIME ZONE 'UTC')::date::text AS day,
+      EXISTS(SELECT 1 FROM daily_credit_claims WHERE profile_id=$1 AND day=(now() AT TIME ZONE 'UTC')::date) AS claimed,
+      EXISTS(SELECT 1 FROM game_sessions WHERE profile_id=$1
+        AND ended_at >= date_trunc('day',now(),'UTC')
+        AND ended_at-started_at BETWEEN interval '10 seconds' AND interval '4 hours') AS eligible,
+      10 AS credits`,[req.profile]));
+  route('POST','/api/me/daily/claim',authenticate,null,null,req =>
+    walletOperation(req.profile, async db => {
+      const prior = await one(db,`SELECT transaction_id FROM daily_credit_claims
+        WHERE profile_id=$1 AND day=(now() AT TIME ZONE 'UTC')::date`,[req.profile]);
+      if (prior) return prior;
+      const eligible = await one(db,`SELECT 1 FROM game_sessions WHERE profile_id=$1
+        AND ended_at >= date_trunc('day',now(),'UTC')
+        AND ended_at-started_at BETWEEN interval '10 seconds' AND interval '4 hours' LIMIT 1`,[req.profile]);
+      if (!eligible) fail(409,'daily_not_eligible');
+      const entry = await moveCredits(db,req.profile,10,'mission:daily-session');
+      return one(db,`INSERT INTO daily_credit_claims(profile_id,day,transaction_id)
+        VALUES($1,(now() AT TIME ZONE 'UTC')::date,$2) RETURNING transaction_id`,[req.profile,entry.id]);
+    }));
+  route('GET','/api/me/wallet/totals',authenticate,null,null,req => one(pool,`
+    SELECT coalesce(sum(amount) FILTER (WHERE amount>0),0)::text AS earned,
+      coalesce(-sum(amount) FILTER (WHERE amount<0),0)::text AS spent
+    FROM wallet_transactions WHERE profile_id=$1`,[req.profile]));
+  route('PUT','/api/me/avatar',authenticate,null,object({avatar:{enum:['nova','orbit']}}),async req => {
+    if (req.body.avatar==='orbit' && !await one(pool,
+      "SELECT 1 FROM shop_purchases WHERE profile_id=$1 AND item_slug='avatar-orbit'",[req.profile])) fail(403,'item_required');
+    return one(pool,'UPDATE profiles SET avatar=$2 WHERE id=$1 RETURNING avatar',[req.profile,req.body.avatar]);
+  });
+  route('POST','/api/activity/visit',null,null,object({id:uuid}),async req=>{
+    await pool.query('INSERT INTO consented_visits(id) VALUES($1) ON CONFLICT DO NOTHING',[req.body.id]);
+    return {recorded:true};
+  });
+  route('POST','/api/me/activity/conversion',authenticate,null,object({id:uuid}),async req=>{
+    await pool.query(`UPDATE consented_visits v SET converted_profile=p.id,converted_at=now()
+      FROM profiles p WHERE p.id=$1 AND v.id=$2 AND v.converted_at IS NULL AND p.created_at>=v.first_seen
+        AND NOT EXISTS(SELECT 1 FROM consented_visits WHERE converted_profile=p.id)`,[req.profile,req.body.id]);
+    return {recorded:true};
+  });
+  route('GET','/api/partners',null,null,null,() =>
+    rows(pool,'SELECT id::text,title,url FROM affiliate_links WHERE published ORDER BY id DESC LIMIT 30'));
+
+  function audited(method,path,params,body,action,target,handler) {
+    route(method,path,admin,params,body,req => transaction(pool,async db => {
+      const result = await handler(db,req);
+      await db.query('INSERT INTO admin_audit(actor,action,target) VALUES($1,$2,$3)',
+        [req.profile,action,String(target(req,result))]);
+      return result;
+    }));
+  }
+  audited('PUT','/api/admin/categories/:category',{category:slug},object({name:text(100)}),
+    'category.update',req=>req.params.category,(db,req)=>one(db,`
+      INSERT INTO categories(slug,name) VALUES($1,$2) ON CONFLICT(slug)
+      DO UPDATE SET name=excluded.name RETURNING slug,name`,[req.params.category,req.body.name]));
+  route('GET','/api/admin/providers',admin,null,null,()=>rows(pool,
+    'SELECT id::text,name,website,approved FROM providers ORDER BY name LIMIT 200'));
+  const provider = object({name:text(120),website:https,approved:boolean});
+  audited('POST','/api/admin/providers',null,provider,'provider.create',(_,res)=>res.id,(db,req)=>one(db,`
+    INSERT INTO providers(name,website,approved) VALUES($1,$2,$3) RETURNING id::text,name,website,approved`,
+    [req.body.name,safeUrl(req.body.website),req.body.approved]));
+  audited('PUT','/api/admin/providers/:id',{id},provider,'provider.update',req=>req.params.id,async(db,req)=>{
+    const result = await one(db,`UPDATE providers SET name=$2,website=$3,approved=$4 WHERE id=$1
+      RETURNING id::text,name,website,approved`,[req.params.id,req.body.name,safeUrl(req.body.website),req.body.approved]);
+    return result ?? fail(404,'provider_not_found');
+  });
+  route('GET','/api/admin/players',admin,null,null,()=>rows(pool,`
+    SELECT p.id,p.display_name,p.created_at,EXISTS(SELECT 1 FROM admin_users a WHERE a.profile_id=p.id) AS admin
+    FROM profiles p ORDER BY p.created_at DESC LIMIT 100`));
+  audited('PUT','/api/admin/players/:id/role',{id:uuid},object({admin:boolean}),
+    'role.update',req=>req.params.id,async(db,req)=>{
+      if (req.params.id===req.profile) fail(409,'cannot_change_own_role');
+      await db.query("SELECT pg_advisory_xact_lock(hashtext('arcade-nexus:role-change'))");
+      if (!await one(db,'SELECT 1 FROM admin_users WHERE profile_id=$1',[req.profile])) fail(403,'admin_required');
+      if (!await one(db,'SELECT 1 FROM profiles WHERE id=$1',[req.params.id])) fail(404,'player_not_found');
+      if (req.body.admin) await db.query('INSERT INTO admin_users(profile_id) VALUES($1) ON CONFLICT DO NOTHING',[req.params.id]);
+      else await db.query('DELETE FROM admin_users WHERE profile_id=$1',[req.params.id]);
+      return {admin:req.body.admin};
+    });
+  route('GET','/api/admin/wallet/transactions',admin,null,null,()=>rows(pool,`
+    SELECT id,profile_id,amount::text,reason,created_at FROM wallet_transactions ORDER BY created_at DESC LIMIT 100`));
+  route('GET','/api/admin/audit',admin,null,null,()=>rows(pool,`
+    SELECT id::text,actor,action,target,created_at FROM admin_audit ORDER BY id DESC LIMIT 100`));
+  route('GET','/api/admin/errors',admin,null,null,()=>rows(pool,`
+    SELECT id::text,route,code,created_at FROM application_errors ORDER BY id DESC LIMIT 100`));
+  route('GET','/api/admin/statistics',admin,null,null,()=>one(pool,`
+    SELECT
+      (SELECT count(DISTINCT profile_id)::int FROM game_sessions WHERE started_at>=now()-interval '7 days') AS active_7d,
+      (SELECT count(*)::int FROM profiles WHERE created_at>=now()-interval '30 days') AS new_profiles_30d,
+      (SELECT count(*)::int FROM game_sessions WHERE started_at>=now()-interval '30 days') AS starts_30d,
+      (SELECT count(ended_at)::int FROM game_sessions WHERE started_at>=now()-interval '30 days') AS finishes_30d,
+      (SELECT round(avg(extract(epoch FROM ended_at-started_at)))::int FROM game_sessions
+        WHERE started_at>=now()-interval '30 days' AND ended_at-started_at<=interval '4 hours') AS average_seconds_30d,
+      (SELECT count(*)::int FROM (SELECT profile_id FROM game_sessions
+        WHERE profile_id IS NOT NULL AND started_at>=now()-interval '30 days'
+        GROUP BY profile_id HAVING count(DISTINCT (started_at AT TIME ZONE 'UTC')::date)>1) returning_profiles) AS returning_30d,
+      (SELECT count(*)::int FROM consented_visits WHERE first_seen>=now()-interval '30 days') AS visitors_30d,
+      (SELECT count(converted_at)::int FROM consented_visits WHERE first_seen>=now()-interval '30 days') AS conversions_30d,
+      (SELECT coalesce(sum(amount) FILTER (WHERE amount>0),0)::text FROM wallet_transactions) AS issued,
+      (SELECT coalesce(-sum(amount) FILTER (WHERE amount<0),0)::text FROM wallet_transactions) AS spent`));
+  route('GET','/api/admin/ads',admin,null,null,()=>rows(pool,'SELECT slug,enabled,provider,external_id FROM ad_placements ORDER BY slug'));
+  audited('PUT','/api/admin/ads/:slot',{slot:slug},object({provider:text(60),externalId:text(100)},[]),
+    'ad.configure',req=>req.params.slot,async(db,req)=>{
+      const result = await one(db,`UPDATE ad_placements SET provider=$2,external_id=$3
+        WHERE slug=$1 RETURNING slug,enabled,provider,external_id`,
+      [req.params.slot,req.body.provider??null,req.body.externalId??null]);
+      return result ?? fail(404,'placement_not_found');
+    });
+  route('GET','/api/admin/affiliates',admin,null,null,()=>rows(pool,
+    'SELECT id::text,title,url,published FROM affiliate_links ORDER BY id DESC LIMIT 100'));
+  const affiliate = object({title:text(120),url:https,published:boolean});
+  audited('POST','/api/admin/affiliates',null,affiliate,'affiliate.create',(_,res)=>res.id,(db,req)=>one(db,`
+    INSERT INTO affiliate_links(title,url,published) VALUES($1,$2,$3) RETURNING id::text,title,url,published`,
+    [req.body.title,safeUrl(req.body.url),req.body.published]));
+  audited('PUT','/api/admin/affiliates/:id',{id},affiliate,'affiliate.update',req=>req.params.id,async(db,req)=>{
+    const result = await one(db,`UPDATE affiliate_links SET title=$2,url=$3,published=$4 WHERE id=$1
+      RETURNING id::text,title,url,published`,[req.params.id,req.body.title,safeUrl(req.body.url),req.body.published]);
+    return result ?? fail(404,'affiliate_not_found');
+  });
+  route('GET','/api/admin/fraud',admin,null,null,()=>rows(pool,`
+    SELECT profile_id,game_slug,count(*)::int AS pending
+    FROM leaderboards WHERE NOT verified AND profile_id IS NOT NULL
+      AND created_at>=now()-interval '24 hours'
+    GROUP BY profile_id,game_slug HAVING count(*)>=5 ORDER BY pending DESC LIMIT 50`));
+}

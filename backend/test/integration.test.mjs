@@ -18,6 +18,7 @@ before(async () => {
   const migration = await readFile(new URL('../../db/003-backend.sql', import.meta.url), 'utf8');
   await db.exec(migration);
   await db.exec(migration);
+  await db.exec(await readFile(new URL('../../db/004-portal-experience.sql', import.meta.url), 'utf8'));
   // PGlite has one underlying connection. Hold its transaction lock until release.
   const pool = {
     query: (...args) => db.query(...args),
@@ -150,4 +151,65 @@ test('charges once per virtual item and rolls back purchases with insufficient b
   const { balance } = (await request('GET','/api/me/wallet',player)).data;
   assert.equal(balance, '50');
   assert.equal(ledger.reduce((sum, entry) => sum + BigInt(entry.amount), 0n), BigInt(balance));
+});
+
+test('tracks only owned sessions, serializes the daily mission and audits admin changes', async () => {
+  const id = 'aaaaaaaa-1111-4444-9999-aaaaaaaaaaaa';
+  const start = '/api/games/snake/sessions';
+  assert.equal((await request('POST',start,null,{id})).status,401);
+  const started=await request('POST',start,other,{id});
+  assert.equal(started.status,200);
+  assert.deepEqual(await request('POST',start,other,{id}),started);
+  assert.equal((await request('PUT','/api/me/sessions/'+id,player)).status,404);
+  assert.equal((await request('POST','/api/me/daily/claim',other)).status,409);
+  await db.query("UPDATE game_sessions SET started_at=now()-interval '12 seconds' WHERE id=$1",[id]);
+  const closed=await request('PUT','/api/me/sessions/'+id,other);
+  assert.equal(closed.status,200);
+  assert.deepEqual(await request('PUT','/api/me/sessions/'+id,other),closed);
+  const [a,b]=await Promise.all([request('POST','/api/me/daily/claim',other),request('POST','/api/me/daily/claim',other)]);
+  assert.equal(a.status,200);
+  assert.deepEqual(a,b);
+  assert.deepEqual((await request('GET','/api/me/wallet/totals',other)).data,{earned:'10',spent:'0'});
+  assert.equal((await request('GET','/api/me/activity',other)).data.xp,10);
+  assert.equal((await request('GET','/api/activity/popular')).data[0].plays,1);
+  assert.equal((await request('PUT','/api/me/avatar',other,{avatar:'orbit'})).status,403);
+  for(const actor of [undefined,player]) {
+    const denied=await request('GET','/api/admin/statistics',actor);
+    assert.equal(denied.status,actor?403:401);
+  }
+  assert.equal((await request('GET','/api/admin/statistics',admin)).data.finishes_30d,1);
+  assert.equal((await request('PUT','/api/admin/categories/nuevo',player,{name:'Nuevo'})).status,403);
+  assert.equal((await request('PUT','/api/admin/categories/nuevo',admin,{name:'Nuevo'})).status,200);
+  const audit=(await request('GET','/api/admin/audit',admin)).data;
+  assert.ok(audit.some(entry=>entry.action==='category.update' && entry.target==='nuevo'));
+});
+
+test('keeps ads disabled and rejects affiliate URLs with credentials or unsafe schemes',async()=>{
+  assert.equal((await request('PUT','/api/admin/ads/home-top',admin,{enabled:true})).status,400);
+  const updated=await request('PUT','/api/admin/ads/home-top',admin,{provider:'prepared'});
+  assert.equal(updated.status,200);
+  assert.equal(updated.data.enabled,false);
+  for(const url of ['javascript:alert(1)','https://user:password@example.org']){
+    assert.equal((await request('POST','/api/admin/affiliates',admin,{title:'Demo',url,published:true})).status,400);
+  }
+  const affiliate=await request('POST','/api/admin/affiliates',admin,{title:'Demo',url:'https://example.org/',published:false});
+  assert.equal(affiliate.status,200);
+  assert.deepEqual((await request('GET','/api/partners')).data,[]);
+  const actor=(await request('GET','/api/me',player)).data.id;
+  const operator=(await request('GET','/api/me',admin)).data.id;
+  assert.equal((await request('PUT','/api/admin/players/'+operator+'/role',admin,{admin:false})).status,409);
+  assert.equal((await request('PUT','/api/admin/players/'+actor+'/role',admin,{admin:true})).status,200);
+  assert.equal((await request('GET','/api/admin/audit',player)).status,200);
+  assert.equal((await request('PUT','/api/admin/players/'+actor+'/role',admin,{admin:false})).status,200);
+  assert.equal((await request('GET','/api/admin/audit',player)).status,403);
+});
+
+test('matches only consented new visitors to newly initialized profiles',async()=>{
+  const id='aaaaaaaa-2222-4444-9999-aaaaaaaaaaaa';
+  assert.equal((await request('POST','/api/activity/visit',null,{id})).status,200);
+  assert.equal((await request('POST','/api/activity/visit',null,{id})).status,200);
+  assert.equal((await request('POST','/api/me/activity/conversion',player,{id})).status,200);
+  const stats=(await request('GET','/api/admin/statistics',admin)).data;
+  assert.equal(stats.visitors_30d,1);
+  assert.equal(stats.conversions_30d,0);
 });
