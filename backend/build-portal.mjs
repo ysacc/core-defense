@@ -44,7 +44,7 @@ async function metadata(file,path,title,description,image,structured,extra='') {
   const meta = `<link rel="canonical" href="${origin}${path}"><meta property="og:type" content="website"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:image" content="${origin}${image}"><meta property="og:url" content="${origin}${path}"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">${JSON.stringify(structured).replaceAll('<','\\u003c')}</script>${extra}`;
   await writeFile(target,source.replace('</head>',meta+'</head>'));
 }
-await metadata('index.html','/','Arcade Nexus','15 videojuegos gratuitos de navegador.','/art/overdrive.webp',
+await metadata('index.html','/','Arcade Nexus','15 videojuegos gratuitos de navegador.','/art/overdrive-hero.webp',
   {'@context':'https://schema.org','@type':'WebSite',name:'Arcade Nexus',url:origin+'/'});
 for (const game of games) {
   const media = '/art/'+game.id+'.webp';
