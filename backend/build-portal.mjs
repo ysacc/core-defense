@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import games from '../catalog-data.mjs';
+import { ecosystemNavigation } from './ecosystem.mjs';
 
 const root = new URL('../', import.meta.url);
 const destination = new URL('public/', root);
@@ -10,6 +11,7 @@ const defaultOrigin = 'https://core-defense-pied.vercel.app';
 const url = new URL(process.env.PUBLIC_SITE_ORIGIN || defaultOrigin);
 if (url.protocol !== 'https:' || url.username || url.password) throw new Error('PUBLIC_SITE_ORIGIN must be an HTTPS origin');
 const origin = url.origin;
+const ecosystem = ecosystemNavigation(process.env, origin);
 await rm(destination,{recursive:true,force:true});
 await mkdir(destination,{recursive:true});
 const assets = [
@@ -56,6 +58,9 @@ for (const game of games) {
   const source = await readFile(location,'utf8');
   await writeFile(location,source.replace('</body>','<script type="module" src="/game-shell.mjs"></script></body>'));
 }
+const portal = new URL('index.html', destination);
+const portalHtml = await readFile(portal, 'utf8');
+await writeFile(portal, portalHtml.replace('<!-- ecosystem-navigation -->', ecosystem));
 const urls = ['/',...games.map(game=>game.url),'/acerca/','/desafio/','/privacidad/','/terminos/'];
 await writeFile(new URL('sitemap.xml',destination),
   '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+

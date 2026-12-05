@@ -4,6 +4,7 @@ Arcade Nexus reúne 15 videojuegos de navegador. Vercel sirve el portal, el Serv
 
 - [Portal de producción](https://core-defense-pied.vercel.app/)
 - [Contrato HTTP y operación](backend/README.md)
+- [Arquitectura y hoja de ruta del ecosistema](docs/ecosistema.md)
 - [Informe final de QA](docs/QA-final.md)
 
 ## Desarrollo
@@ -28,6 +29,7 @@ Usa Node.js 22 o posterior para desarrollo. Neon Functions ejecuta el bundle en 
 | `PORT` | API local | Puerto de escucha. Predeterminado: 3000. |
 | `DATABASE_URL_UNPOOLED`, `NEON_AUTH_BASE_URL` | Neon Functions | Valores que Neon inyecta de forma automática. |
 | `PUBLIC_SITE_ORIGIN` | Compilación de Vercel | Origen HTTPS de canonicals, Open Graph, sitemap y robots. |
+| `PUBLIC_ECOSYSTEM_HOME_URL`, `PUBLIC_ANIME_WIKI_URL`, `PUBLIC_NEWS_URL` | Compilación de Vercel | Destinos HTTPS opcionales para la navegación. Configura únicamente despliegues públicos verificados. |
 | `PUBLIC_NEON_AUTH_URL` | Compilación de Vercel | URL pública del proveedor de autenticación. El bundle del navegador incluye este valor. |
 | `TEST_HTTP`, `CHROMIUM_PATH`, `NEXUS_TEST_URL` | QA | HTTP real en integración, navegador local opcional y destino de verificación E2E. |
 
