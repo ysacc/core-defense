@@ -11,10 +11,18 @@ export async function session() {
   return data?.user ?? null;
 }
 
+let pendingToken;
+function requestToken() {
+  // The Neon adapter otherwise reuses the cached get-session response for /token.
+  pendingToken ??= auth.token({ fetchOptions: { headers: { 'X-Force-Fetch': 'true' } } })
+    .finally(() => { pendingToken = undefined; });
+  return pendingToken;
+}
+
 export async function api(path, { method = 'GET', body, authenticated = true } = {}) {
   const headers = {};
   if (authenticated) {
-    const { data, error } = await auth.token();
+    const { data, error } = await requestToken();
     if (error || !data?.token) {
       throw Object.assign(new Error('Inicia sesión para continuar.'), { status: 401 });
     }

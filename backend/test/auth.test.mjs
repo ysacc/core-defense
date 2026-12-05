@@ -8,20 +8,21 @@ const { publicKey, privateKey } = await generateKeyPair('EdDSA');
 const keys = createLocalJWKSet({ keys: [{ ...await exportJWK(publicKey), kid: 'test' }] });
 const verify = neonVerifier(origin + '/neondb/auth/', { keys });
 
-async function token({ issuer = origin, audience = origin, subject = 'p1', expiration = '1m', key = privateKey } = {}) {
-  return new SignJWT({}).setProtectedHeader({ alg: 'EdDSA', kid: 'test' })
+async function token({ issuer = origin, audience = origin, subject = 'p1', role, expiration = '1m', key = privateKey } = {}) {
+  return new SignJWT({role}).setProtectedHeader({ alg: 'EdDSA', kid: 'test' })
     .setIssuer(issuer).setAudience(audience).setSubject(subject).setExpirationTime(expiration).sign(key);
 }
 
-test('verifies signed Neon JWTs using the origin for issuer and audience', async () => {
+test('accepts the configured Neon Auth URL and legacy host issuer with the exact audience', async () => {
   assert.equal(await verify(await token()), 'p1');
+  assert.equal(await verify(await token({issuer:origin+'/neondb/auth',role:'authenticated'})), 'p1');
 });
 
 test('rejects wrong issuer, audience, signature, expired tokens and empty subject', async () => {
   const wrong = await generateKeyPair('EdDSA');
   for (const options of [
-    { issuer: origin + '/neondb/auth' }, { audience: 'other' }, { key: wrong.privateKey },
-    { expiration: 0 }, { subject: '' },
+    { issuer: origin + '/other/auth' }, { audience: 'other' }, { key: wrong.privateKey },
+    { expiration: 0 }, { subject: '' }, { role:'anonymous' }, { subject:'anonymous' },
   ]) {
     await assert.rejects(async () => verify(await token(options)));
   }

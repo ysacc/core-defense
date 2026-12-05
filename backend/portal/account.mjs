@@ -42,20 +42,28 @@ async function run(button, operation) {
 
 async function refresh() {
   const user = await session();
+  $('signed-in').hidden = true;
   $('session-form').hidden = Boolean(user);
-  $('signed-in').hidden = !user;
   if (!user) return;
+  let profile;
+  try {
+    profile = await api('/me');
+  } catch (error) {
+    $('session-form').hidden = false;
+    throw error;
+  }
   $('verification-form').hidden = true;
   $('reset-form').hidden = true;
-  const [profile, wallet, history, scores, shop, purchases, rules, totals, activity, sessions, mission] = await Promise.all([
-    api('/me'), api('/me/wallet'), api('/me/wallet/transactions'), api('/me/scores'),
+  $('display-name').value = profile.display_name ?? '';
+  $('admin-link').hidden = profile.role !== 'admin';
+  $('avatar').textContent = profile.avatar === 'orbit' ? '◉ Avatar Órbita' : '✦ Avatar Nova';
+  $('signed-in').hidden = false;
+  const [wallet, history, scores, shop, purchases, rules, totals, activity, sessions, mission] = await Promise.all([
+    api('/me/wallet'), api('/me/wallet/transactions'), api('/me/scores'),
     api('/shop', { authenticated: false }), api('/me/purchases'), api('/rewards', { authenticated: false }),
     api('/me/wallet/totals'), api('/me/activity'), api('/me/sessions'), api('/me/daily'),
   ]);
-  $('display-name').value = profile.display_name ?? '';
   $('balance').textContent = wallet.balance + ' NC';
-  $('admin-link').hidden = profile.role !== 'admin';
-  $('avatar').textContent = profile.avatar === 'orbit' ? '◉ Avatar Órbita' : '✦ Avatar Nova';
   $('credit-totals').textContent = totals.earned + ' NC obtenidos · ' + totals.spent + ' NC utilizados';
   $('activity').textContent = 'Nivel ' + activity.level + ' · ' + activity.xp + ' XP · ' + activity.finished + ' sesiones finalizadas';
   list('achievements',activity.achievements,(li,achievement)=>{li.textContent=achievement;});
@@ -182,7 +190,8 @@ $('profile-form').onsubmit = event => {
   const displayName = $('display-name').value.trim();
   if (!displayName) return;
   run(event.submitter, async () => {
-    await api('/me', { method: 'PATCH', body: { displayName } });
+    const profile = await api('/me', { method: 'PATCH', body: { displayName } });
+    $('display-name').value = profile.display_name;
     $('status').textContent = 'Nombre guardado.';
   });
 };
@@ -191,5 +200,5 @@ $('sign-out').onclick = () => run($('sign-out'), async () => {
   try { if(JSON.parse(localStorage.getItem('nexus-theme'))==='violet')localStorage.removeItem('nexus-theme'); } catch {}
   await refresh();
 });
-refresh().catch(() => { $('status').textContent = 'No se pudo cargar tu cuenta.'; })
+refresh().catch(error => { $('status').textContent = error.message || 'No se pudo cargar tu cuenta.'; })
   .finally(() => { $('credentials').disabled = false; });

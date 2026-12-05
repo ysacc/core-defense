@@ -109,3 +109,41 @@ test('catalog counts a load only after first-party analytics consent',async({pag
   await expect(page.locator('#games .tile')).toHaveCount(fixtures.length);
   expect(measured).toHaveLength(2);
 });
+
+test('account saves its display name while an unrelated wallet request fails',async({page})=>{
+  const user={id:'fixture-player',email:'qa@example.invalid',name:'Fixture',emailVerified:true};
+  let displayName='Nombre anterior';
+  let updates=0;
+  await page.route('**/identity/**',route=>{
+    const pathname=new URL(route.request().url()).pathname;
+    if(pathname==='/identity/get-session')return route.fulfill({json:{user,session:{id:'fixture-session'}}});
+    if(pathname==='/identity/token')return route.fulfill({json:{token:'fixture.player.token'}});
+    return route.fulfill({status:404,json:{}});
+  });
+  await page.route('**/api/**',async route=>{
+    const request=route.request();
+    const path=new URL(request.url()).pathname;
+    if(path==='/api/me'){
+      expect(request.headers().authorization).toBe('Bearer fixture.player.token');
+      if(request.method()==='PATCH'){
+        displayName=request.postDataJSON().displayName;
+        updates++;
+      }
+      return route.fulfill({json:{id:'fixture-player',display_name:displayName,role:'player',avatar:'nova'}});
+    }
+    if(path==='/api/me/wallet')return route.fulfill({status:503,json:{error:'service_error'}});
+    return route.fulfill({json:[]});
+  });
+  await page.goto('/cuenta/');
+  const name=page.getByLabel('Nombre visible');
+  await expect(name).toHaveValue('Nombre anterior');
+  await expect(page.locator('#status')).toHaveText('No se pudo completar la solicitud.');
+  await name.fill('  Jugador Nexus  ');
+  await page.getByRole('button',{name:'Guardar nombre'}).click();
+  await expect(page.locator('#status')).toHaveText('Nombre guardado.');
+  await expect(name).toHaveValue('Jugador Nexus');
+  await page.reload();
+  await expect(name).toHaveValue('Jugador Nexus');
+  await expect(page.getByRole('button',{name:'Cerrar sesión'})).toBeVisible();
+  expect(updates).toBe(1);
+});
