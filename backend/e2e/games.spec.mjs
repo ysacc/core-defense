@@ -146,3 +146,25 @@ test('Circuito Lunar restores the daily board, solves it and changes practice si
   await expect(cells).toHaveCount(36);
   await expect(page.locator('#new-puzzle')).toBeVisible();
 });
+
+for (const reducedMotion of ['no-preference','reduce']) {
+  test('Tres en raya respects motion preference: '+reducedMotion,async({page})=>{
+    await page.emulateMedia({reducedMotion});
+    await page.addInitScript(()=>{
+      const animate=Element.prototype.animate;
+      window.tileAnimations=0;
+      Element.prototype.animate=function(...args){
+        if(this.classList.contains('tile'))window.tileAnimations++;
+        return animate.apply(this,args);
+      };
+    });
+    const bundle=page.waitForResponse(response=>response.url().endsWith('/game-motion.mjs'));
+    await page.goto('/juegos/tres-en-raya/');
+    expect((await bundle).ok()).toBe(true);
+    const tile=page.locator('#play .tile').first();
+    await tile.click();
+    await expect(tile).toHaveText('X');
+    const animations=await page.evaluate(()=>window.tileAnimations);
+    expect(animations).toBe(reducedMotion==='reduce'?0:2);
+  });
+}

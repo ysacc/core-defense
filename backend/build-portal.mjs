@@ -42,6 +42,13 @@ await build({
   define: { 'process.env.PUBLIC_NEON_AUTH_URL': JSON.stringify(process.env.PUBLIC_NEON_AUTH_URL || '') },
 });
 
+// Keep the public motion bundle self-contained for offline game sessions.
+await build({
+  entryPoints:[fileURLToPath(new URL('portal/game-motion.mjs',import.meta.url))],
+  outfile:fileURLToPath(new URL('game-motion.mjs',destination)),
+  bundle:true,minify:true,format:'esm',platform:'browser',target:'es2022',
+});
+
 const escape = text => String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 async function metadata(file,path,title,description,image,structured,extra='') {
   const target = new URL(file,destination);
@@ -116,7 +123,7 @@ await writeFile(new URL('robots.txt',destination),'User-agent: *\nAllow: /\nDisa
 const offline = ['/',...categories.map(categoryPath), '/offline.html','/desafio/','/overdrive.html','/chess-pro/','/zombie-siege/',
   '/zombie-siege/game.js','/zombie-siege/style.css','/arena3d.js','/vendor/three.module.js',
   '/catalog.js','/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',
-  '/nexus.css','/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css','/game-shell.mjs','/game-shell.css','/game-arcade.mjs','/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',
+  '/nexus.css','/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css','/game-shell.mjs','/game-motion.mjs','/game-shell.css','/game-arcade.mjs','/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',
   ...games.map(game=>game.url),...(await readdir(new URL('art/',root))).map(file=>'/art/'+file)];
 const resolved = (await Promise.all(offline.map(async path => {
   const file = path === '/overdrive' ? 'overdrive.html' : path.endsWith('/') ? path.slice(1)+'index.html' : path.slice(1);

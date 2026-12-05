@@ -14,7 +14,9 @@ function install() {
     const history = JSON.parse(localStorage.getItem(historyKey) || '[]');
     localStorage.setItem(historyKey,JSON.stringify([slug,...(Array.isArray(history) ? history : []).filter(value=>value!==slug)].slice(0,30)));
   } catch {}
+  page.classList.add('nexus-play-page');
   document.body.style.setProperty('--game-accent',game.accent);
+  document.body.style.setProperty('--game-glow',game.glow);
   const panel = document.createElement('section');
   panel.className='nexus-game-tools';
   panel.setAttribute('aria-label','Herramientas de juego');
@@ -54,6 +56,7 @@ function install() {
   const heading=page.querySelector('h1');
   if(heading) heading.after(panel);
   else page.prepend(panel);
+  import('./game-motion.mjs').then(({installGameMotion})=>installGameMotion(page,slug)).catch(()=>{});
   let api, active, pending, closing, canTrack = false, sound=false, version=0, synchronize;
   const key=records.get(slug);
   const idleKey='nexus-idle-progress-v1';

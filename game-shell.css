@@ -6,3 +6,48 @@
 body:has(.nexus-game-tools) .page h1{border-left:5px solid var(--game-accent,#bc9dff);padding-left:10px}
 body:has(.nexus-game-tools) .daily{border-top:2px solid var(--game-accent,#bc9dff)}
 @media(max-width:480px){.nexus-game-actions button{font-size:12px}.nexus-game-tools{padding:8px}}
+
+.nexus-play-page {
+  --stage-border: color-mix(in srgb, var(--game-accent) 25%, #252d44);
+  --stage-surface: color-mix(in srgb, var(--game-glow) 33%, #101624);
+}
+.nexus-play-page h1 {
+  border-left: 0 !important;
+  padding-left: 0 !important;
+  font-size: clamp(2rem, 6vw, 3.4rem);
+  letter-spacing: -.045em;
+  line-height: 1.1;
+}
+.nexus-play-page .nexus-game-tools {
+  padding: 14px;
+  background: linear-gradient(135deg, var(--stage-surface), #111421);
+  border-color: var(--stage-border);
+}
+.nexus-play-page :is(#play,#area,iframe.gameframe) {
+  background: radial-gradient(ellipse at 50% 0, var(--stage-surface), #111421 75%);
+  border: 1px solid var(--stage-border);
+  border-radius: 18px;
+  box-shadow: 0 12px 32px #06091055;
+}
+.nexus-play-page :is(#play,#area):not(:empty) {padding: clamp(6px, 2vw, 16px)}
+.nexus-play-page :is(.board,.tiles) {gap: clamp(3px, .7vw, 8px)}
+.nexus-play-page :is(.tile,.mine,.cell) {
+  background-image: linear-gradient(145deg, #ffffff13, #00000012);
+  border-color: color-mix(in srgb, var(--game-accent) 19%, #44506a);
+  box-shadow: inset 0 1px #ffffff17;
+  font-variant-numeric: tabular-nums;
+}
+.nexus-play-page button:focus-visible {outline: 2px solid var(--game-accent); outline-offset: 2px}
+.nexus-play-page :is(#score,#best,#status):not(:empty) {
+  font-variant-numeric: tabular-nums;
+}
+.nexus-play-page #status:not(:empty) {
+  border-inline-start: 3px solid var(--game-accent);
+  padding: .55rem .8rem;
+  background: var(--stage-surface);
+  border-radius: 0 8px 8px 0;
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .nexus-play-page :is(button,.tile) {transition: border-color .15s,filter .15s}
+  .nexus-play-page button:not(:disabled):hover {border-color: var(--game-accent);filter: brightness(1.12)}
+}
