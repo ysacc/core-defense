@@ -121,7 +121,7 @@ await writeFile(new URL('sitemap.xml',destination),
 await writeFile(new URL('robots.txt',destination),'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /cuenta/\nSitemap: '+origin+'/sitemap.xml\n');
 
 const offline = ['/',...categories.map(categoryPath), '/offline.html','/desafio/','/overdrive.html','/chess-pro/','/zombie-siege/',
-  '/chess-pro/board.css',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),
+  '/chess-pro/board.css','/chess-pro/rules.mjs','/chess-pro/online.mjs',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),
   '/zombie-siege/game.js','/zombie-siege/style.css','/arena3d.js','/vendor/three.module.js',
   '/catalog.js','/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',
   '/nexus.css','/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css','/game-shell.mjs','/game-motion.mjs','/game-shell.css','/game-arcade.mjs','/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',

@@ -1,4 +1,5 @@
 import Fastify from 'fastify';
+import { installChessRooms } from './chess-rooms.mjs';
 import { installExperience } from './experience.mjs';
 import { one, rows, transaction } from './db.mjs';
 
@@ -287,6 +288,7 @@ export function createApp(pool, verify, { origin, adsensePublisher = null } = {}
     [req.params.rule, gameSlug, credits, dailyLimit, enabled]);
     return rule ?? fail(409, 'reserved_reward_rule');
   });
+  installChessRooms({pool,route,authenticate,object,fail});
   installExperience({pool,route,authenticate,admin,walletOperation,moveCredits,activeGame,fail,
     slug,object,text,boolean,adsensePublisher});
   return app;

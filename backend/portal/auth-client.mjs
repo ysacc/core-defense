@@ -35,6 +35,11 @@ export async function api(path, { method = 'GET', body, authenticated = true } =
       invalid_display_placement:'El piloto solo admite la ubicación dentro del catálogo. Usa adsense como proveedor y un ID de bloque numérico.',
       invalid_report_day:'Elige una fecha válida que no sea futura.',
       impressions_required:'Indica las impresiones reportadas cuando ingreses ingresos.',
+      chess_room_not_found:'La sala no existe, venció o no tienes acceso.',
+      chess_room_full:'La sala ya tiene dos jugadores.',
+      chess_turn_conflict:'La partida cambió. Espera a que el tablero se actualice.',
+      chess_illegal_move:'Ese movimiento no es legal.',
+      chess_room_limit:'Ya tienes tres salas activas. Las salas vencen en 24 horas.',
       session_limit:'Espera un momento antes de registrar otra partida.',
     }[data.error] ?? 'No se pudo completar la solicitud.'));
     error.status = response.status;

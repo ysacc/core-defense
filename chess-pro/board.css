@@ -35,3 +35,12 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #f8
   .chess-piece.arrived{animation:land .24s ease-out}
   @keyframes land{from{transform:translateY(-12%) scale(.88)}to{transform:none}}
 }
+
+#play-mode,#invite-code,#online-room button{
+  font:inherit;color:inherit;background:#24283d;border:1px solid var(--edge);
+  border-radius:8px;padding:7px 10px;max-width:100%;min-height:40px
+}
+#play-mode{margin:10px 0 0 8px}
+#online-room{padding:12px;margin-top:10px;border:1px solid var(--edge);border-radius:10px;background:var(--card)}
+#join-room{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:8px}
+#room-link{overflow-wrap:anywhere}

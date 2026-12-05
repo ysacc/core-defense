@@ -25,6 +25,7 @@ before(async () => {
   const monetizationMigration=await readFile(new URL('../../db/009-monetization-report.sql',import.meta.url),'utf8');
   await db.exec(monetizationMigration);
   await db.exec(monetizationMigration);
+  await db.exec(await readFile(new URL('../../db/010-chess-rooms.sql',import.meta.url),'utf8'));
   // PGlite has one underlying connection. Hold its transaction lock until release.
   const pool = {
     query: (...args) => db.query(...args),
@@ -282,4 +283,28 @@ test('stores daily financial reports once per date and keeps reporting private',
   assert.equal(dashboard.data.totals.reported_days,1);
   assert.equal(dashboard.data.totals.revenue_cents,'1500');
   assert.equal(dashboard.data.totals.ad_impressions,'3000');
+});
+
+
+test('private chess rooms enforce membership, turns, move legality and concurrent versioning',async()=>{
+  assert.equal((await request('POST','/api/chess/rooms')).status,401);
+  const created=await request('POST','/api/chess/rooms',player);
+  assert.equal(created.status,200);
+  const path='/api/chess/rooms/'+created.data.id;
+  assert.equal(created.data.ready,false);
+  const action={version:0,move:[6,4,4,4]};
+  assert.equal((await request('GET',path,other)).status,404);
+  assert.equal((await request('PUT',path+'/move',player,action)).status,409);
+  const joined=await request('POST',path+'/join',other);
+  assert.equal(joined.data.side,'b');
+  assert.equal(joined.data.ready,true);
+  assert.equal((await request('POST',path+'/join',admin)).status,409);
+  assert.equal((await request('PUT',path+'/move',other,action)).status,409);
+  assert.equal((await request('PUT',path+'/move',player,{...action,move:[6,4,3,4]})).status,400);
+  const attempts=await Promise.all([request('PUT',path+'/move',player,action),request('PUT',path+'/move',player,action)]);
+  assert.deepEqual(attempts.map(result=>result.status).sort(),[200,409]);
+  const synced=(await request('GET',path,other)).data;
+  assert.equal(synced.version,1);
+  assert.equal(synced.turn,'b');
+  assert.equal(synced.board[4][4],'wp');
 });

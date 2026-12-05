@@ -191,3 +191,59 @@ test('Chess Pro shows coordinates, renders pieces without WebGL and supports key
   await expect(pawn).toBeVisible();
   await expect(page.locator('#last-move')).toBeEmpty();
 });
+
+test('Chess Pro allows both colors to move locally and undoes a single turn',async({page})=>{
+  await page.goto('/chess-pro/');
+  await page.getByLabel('Modo de juego').selectOption('local');
+  const square=(name)=>page.locator('#board').getByRole('button',{name:new RegExp('^'+name+' ·')});
+  await square('e2').click();
+  await square('e4').click();
+  await expect(page.locator('#status')).toHaveText('Turno de las negras');
+  await square('e7').click();
+  await square('e5').click();
+  await expect(page.locator('#status')).toHaveText('Turno de las blancas');
+  await page.getByRole('button',{name:'Deshacer turno'}).click();
+  await expect(square('e7')).toHaveAccessibleName('e7 · peón (negras)');
+  await expect(square('e4')).toHaveAccessibleName('e4 · peón (blancas)');
+});
+
+test('Tres en raya allows two people to alternate without the computer',async({page})=>{
+  await page.goto('/juegos/tres-en-raya/');
+  await page.getByLabel('Modo de juego').selectOption('local');
+  const tiles=page.locator('#play .tile');
+  await tiles.first().click();
+  await expect(page.locator('#status')).toHaveText('Turno: O');
+  await expect(tiles.nth(4)).toHaveText('·');
+  await tiles.nth(4).click();
+  await expect(tiles.nth(4)).toHaveText('O');
+});
+
+test('Chess Pro online creates an invitation and refreshes after the second player joins',async({page})=>{
+  const id='0a000000-1111-4444-8888-aaaaaaaaaaaa';
+  await page.route('**/nexus-auth.mjs',route=>route.fulfill({
+    contentType:'text/javascript',body:`
+      import { initialBoard,apply } from '/chess-pro/rules.mjs';
+      export async function session(){return {id:'fixture'};}
+      export async function api(path,options={}){
+        const board=initialBoard();
+        if(path==='/chess/rooms')return {id:'${id}',side:'w',ready:false,board,turn:'w',version:0};
+        if(options.method==='PUT'){
+          const {move,version}=options.body;
+          if(version!==0 || move.join(',')!=='6,4,4,4')throw Error('unexpected move');
+          return {id:'${id}',side:'w',ready:true,board:apply(board,...move),turn:'b',version:1,lastMove:move};
+        }
+        return {id:'${id}',side:'w',ready:true,board,turn:'w',version:0};
+      }
+    `,
+  }));
+  await page.goto('/chess-pro/');
+  await page.getByLabel('Modo de juego').selectOption('online');
+  await page.getByRole('button',{name:'Crear sala privada'}).click();
+  await expect(page.locator('#room-link')).toHaveAttribute('href',new RegExp('/chess-pro/\\?room='+id+'$'));
+  await expect(page.locator('#status')).toHaveText('Esperando al segundo jugador.');
+  await expect(page.locator('#status')).toHaveText('Turno de las blancas');
+  await page.getByRole('button',{name:'e2 · peón (blancas)',exact:true}).click();
+  await page.getByRole('button',{name:'e4 · vacía · destino legal',exact:true}).click();
+  await expect(page.getByRole('button',{name:'e4 · peón (blancas)',exact:true})).toBeVisible();
+  await expect(page.locator('#status')).toHaveText('Turno de las negras');
+});

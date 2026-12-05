@@ -37,3 +37,9 @@ Usa Node.js 22 o posterior para desarrollo. Neon Functions ejecuta el bundle en 
 Para apuntar a un nuevo dominio, configura el origen de compilación, agrégalo a los orígenes de confianza de Neon Auth y revisa `APP_ORIGIN` y el destino de `/api/*` en `vercel.json`. Ejecuta las migraciones con `npm run migrate` antes de publicar una API que dependa de cambios de esquema. El servicio necesita los registros del catálogo en la base correspondiente. El portal mantiene un catálogo local de respaldo para jugar sin conexión.
 
 La publicidad permanece desactivada. Consulta la lista de dependencias y verificaciones para el lanzamiento comercial en el informe.
+
+### Modos para dos jugadores
+
+Chess Pro permite jugar contra la IA, compartir el dispositivo o crear una sala privada en línea. Cada participante en línea inicia sesión con su propia cuenta. Quien crea la sala juega con blancas y comparte el enlace o el código. La otra persona abre el enlace y elige **Unirse**. Las salas vencen a las 24 horas y usan las mismas reglas del modo local, validadas en el servidor. La migración aditiva `db/010-chess-rooms.sql` debe aplicarse antes de publicar la función con las rutas de salas.
+
+Tres en Raya permite jugar contra la IA o por turnos en el mismo dispositivo.
