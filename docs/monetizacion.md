@@ -16,6 +16,12 @@ Juegos es el primer producto comercial. Empezar por publicidad display en el cat
 
 Para display, `ingreso bruto = páginas vistas monetizadas × RPM de página / 1000`. El punto de equilibrio aproximado es `costo mensual / RPM × 1000`. Por ejemplo, con un costo hipotético de USD 25 al mes, el umbral sería 25 000 páginas vistas monetizadas con RPM de USD 1 o 12 500 con RPM de USD 2. Son escenarios matemáticos, no métricas del proyecto. Usar el RPM y los costos reales para decidir si ampliar el piloto.
 
+## Dominio y verificación
+
+- El catálogo se publica en [games.nexodistrito.lat](https://games.nexodistrito.lat/). La compilación utiliza ese origen para canonical, sitemap, robots y Open Graph. La variable `PUBLIC_SITE_ORIGIN` puede sustituirlo.
+- Para la revisión de AdSense se presenta `nexodistrito.lat`. El dominio raíz debe abrir el sitio o redirigir al subdominio. Comprueba que `https://nexodistrito.lat/ads.txt` redirige preservando el path cuando se configure el identificador de editor. Google inicia el rastreo desde el dominio raíz. [Guía oficial de rastreo de ads.txt](https://support.google.com/adsense/answer/7679060)
+- El identificador público tiene el formato `pub-…`. Configura `PUBLIC_ADSENSE_SITE_HOST=games.nexodistrito.lat` cuando ese subdominio sea el origen de compilación. El archivo de verificación y la meta no activan anuncios.
+
 ## Configuración disponible
 
 La ruta de verificación se genera solo cuando se configuran el host definitivo y el identificador público. Usa `PUBLIC_SITE_ORIGIN=https://<dominio-definitivo>`. El build rechaza identificadores inválidos, un host distinto del origen y los alias `vercel.app` como dominio editorial. La verificación no carga scripts publicitarios. No se compró dominio, contrató alojamiento ni solicitó revisión de cuenta en esta fase.

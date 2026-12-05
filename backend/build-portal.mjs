@@ -8,7 +8,7 @@ import { adsenseVerification } from './adsense.mjs';
 
 const root = new URL('../', import.meta.url);
 const destination = new URL('public/', root);
-const defaultOrigin = 'https://core-defense-pied.vercel.app';
+const defaultOrigin = 'https://games.nexodistrito.lat';
 const url = new URL(process.env.PUBLIC_SITE_ORIGIN || defaultOrigin);
 if (url.protocol !== 'https:' || url.username || url.password) throw new Error('PUBLIC_SITE_ORIGIN must be an HTTPS origin');
 const origin = url.origin;
