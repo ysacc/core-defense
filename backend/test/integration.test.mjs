@@ -20,6 +20,7 @@ before(async () => {
   await db.exec(migration);
   await db.exec(await readFile(new URL('../../db/004-portal-experience.sql', import.meta.url), 'utf8'));
   await db.exec(await readFile(new URL('../../db/005-casual-help.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../../db/007-catalog-baseline.sql',import.meta.url),'utf8'));
   // PGlite has one underlying connection. Hold its transaction lock until release.
   const pool = {
     query: (...args) => db.query(...args),
@@ -232,4 +233,22 @@ test('reports only mature UTC retention cohorts with exact-day returns',async()=
   assert.equal(result.status,200);
   assert.deepEqual(result.data.map(({days,players,returned})=>({days,players,returned})),
     [{days:1,players:1,returned:1},{days:7,players:1,returned:1}]);
+});
+
+test('catalog measurement deduplicates loads and reports them only to admins',async()=>{
+  const visit={id:'aaaaaaaa-2222-4444-9999-aaaaaaaaaaaa',catalogViewId:'bbbbbbbb-2222-4444-9999-aaaaaaaaaaaa'};
+  const path='/api/activity/visit';
+  for(const result of await Promise.all([request('POST',path,null,visit),request('POST',path,null,visit)])){
+    assert.equal(result.status,200);
+  }
+  assert.equal((await request('POST',path,null,{...visit,catalogViewId:'invalid'})).status,400);
+  assert.equal((await request('POST',path,null,{id:visit.id})).status,200);
+  const report='/api/admin/catalog-traffic';
+  assert.equal((await request('GET',report,null)).status,401);
+  assert.equal((await request('GET',report,player)).status,403);
+  const {status,data}=await request('GET',report,admin);
+  assert.equal(status,200);
+  assert.equal(data.length,1);
+  assert.match(data[0].day,/^\d{4}-\d\d-\d\d$/);
+  assert.equal(data[0].catalog_views,1);
 });

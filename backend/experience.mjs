@@ -83,8 +83,14 @@ export function installExperience({ pool, route, authenticate, admin, walletOper
       "SELECT 1 FROM shop_purchases WHERE profile_id=$1 AND item_slug='avatar-orbit'",[req.profile])) fail(403,'item_required');
     return one(pool,'UPDATE profiles SET avatar=$2 WHERE id=$1 RETURNING avatar',[req.profile,req.body.avatar]);
   });
-  route('POST','/api/activity/visit',null,null,object({id:uuid}),async req=>{
-    await pool.query('INSERT INTO consented_visits(id) VALUES($1) ON CONFLICT DO NOTHING',[req.body.id]);
+  route('POST','/api/activity/visit',null,null,object({id:uuid,catalogViewId:uuid},['id']),async req=>{
+    const {id,catalogViewId}=req.body;
+    if(catalogViewId){
+      await pool.query(`WITH visit AS (INSERT INTO consented_visits(id) VALUES($1) ON CONFLICT DO NOTHING)
+        INSERT INTO catalog_view_events(id) VALUES($2) ON CONFLICT DO NOTHING`,[id,catalogViewId]);
+    }else{
+      await pool.query('INSERT INTO consented_visits(id) VALUES($1) ON CONFLICT DO NOTHING',[id]);
+    }
     return {recorded:true};
   });
   route('POST','/api/me/activity/conversion',authenticate,null,object({id:uuid}),async req=>{
@@ -153,6 +159,11 @@ export function installExperience({ pool, route, authenticate, admin, walletOper
       (SELECT count(converted_at)::int FROM consented_visits WHERE first_seen>=now()-interval '30 days') AS conversions_30d,
       (SELECT coalesce(sum(amount) FILTER (WHERE amount>0),0)::text FROM wallet_transactions) AS issued,
       (SELECT coalesce(-sum(amount) FILTER (WHERE amount<0),0)::text FROM wallet_transactions) AS spent`));
+  route('GET','/api/admin/catalog-traffic',admin,null,null,()=>rows(pool,`
+    WITH utc AS (SELECT (now() AT TIME ZONE 'UTC')::date AS today)
+    SELECT day::text AS day,count(*)::int AS catalog_views
+    FROM catalog_view_events,utc WHERE day>=today-29
+    GROUP BY day ORDER BY day DESC`));
   route('GET','/api/admin/retention',admin,null,null,()=>rows(pool,`
     WITH bounds AS (SELECT (now() AT TIME ZONE 'UTC')::date AS today),
     first_play AS (

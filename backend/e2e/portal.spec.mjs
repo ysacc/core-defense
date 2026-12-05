@@ -79,3 +79,32 @@ test('private pages show access shells and the build serves metadata',async({pag
   const game=await request.get('/juegos/sudoku/');
   expect(await game.text()).toContain('"@type":"VideoGame"');
 });
+
+test('catalog counts a load only after first-party analytics consent',async({page})=>{
+  // Keep traffic measurement local to this test, including against deployed builds.
+  const measured=[];
+  await page.route('**/api/activity/visit',async route=>{
+    const payload=route.request().postDataJSON();
+    if(payload.catalogViewId)measured.push(payload.catalogViewId);
+    await route.fulfill({json:{recorded:true}});
+  });
+  await page.route('**/nexus-auth.mjs',route=>route.fulfill({
+    contentType:'text/javascript',body:'export const session = async () => null;',
+  }));
+  await page.goto('/');
+  await expect(page.locator('#games .tile')).toHaveCount(15);
+  expect(measured).toHaveLength(0);
+  await page.goto('/privacidad/');
+  await page.locator('#analytics-consent').check();
+  await expect.poll(()=>page.evaluate(()=>localStorage.getItem('nexus-visitor'))).toBeTruthy();
+  await page.goto('/');
+  await expect.poll(()=>measured.length).toBe(1);
+  await page.reload();
+  await expect.poll(()=>measured.length).toBe(2);
+  expect(measured[0]).not.toBe(measured[1]);
+  await page.goto('/privacidad/');
+  await page.locator('#analytics-consent').uncheck();
+  await page.goto('/');
+  await expect(page.locator('#games .tile')).toHaveCount(15);
+  expect(measured).toHaveLength(2);
+});

@@ -25,3 +25,7 @@ Para display, `ingreso bruto = páginas vistas monetizadas × RPM de página / 1
 ## Configuración disponible
 
 La ruta de verificación se genera solo cuando se configuran el host definitivo y el identificador público. Usa `PUBLIC_SITE_ORIGIN=https://<dominio-definitivo>`. El build rechaza identificadores inválidos, un host distinto del origen y los alias `vercel.app` como dominio editorial. La verificación no carga scripts publicitarios. No se compró dominio, contrató alojamiento ni solicitó revisión de cuenta en esta fase.
+
+## Línea base del catálogo
+
+El informe administrativo **Vistas del catálogo con consentimiento** cuenta cargas de la home por día UTC en los últimos 30 días, desde el despliegue de la medición. Reintentos de la misma carga comparten identificador. El informe solo incluye navegadores que activaron la analítica propia, por lo que representa una muestra y no el tráfico total ni las impresiones de AdSense. Los visitantes pueden cambiar su preferencia en Privacidad. El endpoint `GET /api/admin/catalog-traffic` requiere un perfil administrador.

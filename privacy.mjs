@@ -4,6 +4,8 @@ export function analyticsId() {
   } catch { return null; }
 }
 
+let catalogViewId;
+
 async function syncVisit() {
   let id=analyticsId();
   if(!id) {
@@ -12,7 +14,12 @@ async function syncVisit() {
       id=crypto.randomUUID();localStorage.setItem('nexus-visitor',id);
     } catch { return; }
   }
-  const res=await fetch('/api/activity/visit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
+  const visit={id};
+  if(location.pathname==='/' && crypto.randomUUID){
+    catalogViewId ??= crypto.randomUUID();
+    visit.catalogViewId=catalogViewId;
+  }
+  const res=await fetch('/api/activity/visit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(visit)});
   if(!res.ok)return;
   const {session,api}=await import('/nexus-auth.mjs');
   if(await session())await api('/me/activity/conversion',{method:'POST',body:{id}});

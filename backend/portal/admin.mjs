@@ -3,6 +3,7 @@ import { api, session } from './auth-client.mjs';
 const $ = id => document.getElementById(id);
 const sections = [
   { title:'Estadísticas', path:'/admin/statistics' },
+  { title:'Vistas del catálogo con consentimiento', path:'/admin/catalog-traffic' },
   { title:'Retención D1/D7', path:'/admin/retention' },
   { title:'Juegos', path:'/admin/games', key:'slug', url:key=>'/admin/games/'+key,
     fields:{ slug:'Identificador',title:'Título',description:'Descripción',category:'Categoría',url:'Ruta /juegos/…/',published:['Publicado','checkbox'] } },
