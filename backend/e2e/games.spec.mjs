@@ -298,3 +298,28 @@ test('classic chess and four in a row are playable locally',async({page})=>{
   await page.getByLabel('Modo de juego').selectOption('online');
   await expect(page.getByRole('button',{name:'Crear sala privada'})).toBeVisible();
 });
+
+test('the public lobby joins in one click and private rooms expose a short invitation',async({page})=>{
+  const id='0a000000-1111-4444-8888-aaaaaaaaaaaa';
+  const code='abcDEF456_az';
+  await page.route('**/api/chess/rooms',route=>route.fulfill({json:[{id,host:'Rival Nexus'}]}));
+  await page.route('**/nexus-auth.mjs',route=>route.fulfill({
+    contentType:'text/javascript',body:`
+      import { initialBoard } from '/chess-pro/rules.mjs';
+      export async function session(){return {id:'fixture'};}
+      export async function api(path){
+        const joining=path.endsWith('/join');
+        return {id:'${id}',side:joining?'b':'w',public:joining,invite:joining?null:'${code}',
+          ready:joining,board:initialBoard(),turn:'w',version:0};
+      }
+    `,
+  }));
+  await page.goto('/chess-pro/');
+  await page.getByLabel('Modo de juego').selectOption('online');
+  await page.getByRole('button',{name:'Unirme a la sala de Rival Nexus'}).click();
+  await expect(page.locator('#room-message')).toHaveText('Juegas con negras.');
+  await expect(page.getByRole('link',{name:'Abrir enlace de invitación'})).toBeHidden();
+  await page.getByRole('button',{name:'Volver a las salas'}).click();
+  await page.getByRole('button',{name:'Crear sala privada'}).click();
+  await expect(page.getByRole('link',{name:'Abrir enlace de invitación'})).toHaveAttribute('href',new RegExp('/r/'+code+'$'));
+});

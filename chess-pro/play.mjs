@@ -24,6 +24,7 @@ function status(){
 function update(animate=false){
   over=Boolean(outcome());
   $('status').textContent=status();
+  board.closest('.chess-field').hidden=mode.value==='online'&&!remote?.ready;
   draw(animate);
 }
 function setClassic(state){
@@ -130,8 +131,9 @@ mode.onchange=()=>{
   $('online-room').hidden=mode.value!=='online';
   $('reset').disabled=mode.value==='online';
   reset();
+  if(mode.value==='online')online.open();
 };
 const query=new URL(location.href).searchParams;
 const invitation=query.get('room');
-if(invitation||query.get('mode')==='online'){mode.value='online';mode.onchange();$('invite-code').value=invitation??'';}
+if(invitation||query.get('mode')==='online'){mode.value='online';mode.onchange();$('invite-code').value=invitation??'';if(invitation)$('join-private').open=true;}
 reset();

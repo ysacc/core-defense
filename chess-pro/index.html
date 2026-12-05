@@ -1,14 +1,29 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chess Pro Evolution</title><link rel="stylesheet" href="/chess-pro/board.css"></head>
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chess Pro Evolution</title><link rel="stylesheet" href="/chess-pro/board.css"><link rel="stylesheet" href="/multiplayer/lobby.css"></head>
 <body><main>
 <a href="/juegos/chess-pro/">← Chess Pro en Arcade Nexus</a>
 <header class="chess-header"><div><h1>Chess Pro Evolution</h1><p>Ajedrez extendido contra la IA</p></div></header>
 <label for="play-mode">Modo de juego</label>
 <select id="play-mode"><option value="ai">Contra la IA</option><option value="local">Dos jugadores en este dispositivo</option><option value="online">Dos jugadores en línea</option></select>
-<section id="online-room" hidden>
-  <button id="create-room" type="button">Crear sala privada</button>
-  <form id="join-room"><label for="invite-code">Código de invitación</label><input id="invite-code" required maxlength="36"><button>Unirse</button></form>
-  <p id="room-message" role="status"></p><a id="room-login" href="/cuenta/" target="_top" hidden>Iniciar sesión</a>
-  <a id="room-link" target="_blank" rel="noopener" hidden>Abrir enlace de invitación</a>
+<section id="online-room" class="room-panel" aria-labelledby="rooms-title" hidden>
+  <div id="lobby">
+    <div class="room-heading"><h2 id="rooms-title">Salas disponibles</h2><button id="refresh-rooms" type="button">Actualizar</button></div>
+    <p id="lobby-status" role="status"></p>
+    <ul id="room-list" aria-label="Salas públicas"></ul>
+    <div class="room-actions">
+      <button id="create-public" type="button">Crear sala pública</button>
+      <button id="create-room" type="button">Crear sala privada</button>
+    </div>
+    <details id="join-private"><summary>Tengo un código privado</summary>
+      <form id="join-room"><label for="invite-code">Código de invitación</label><input id="invite-code" required maxlength="36" autocomplete="off"><button>Unirse</button></form>
+    </details>
+  </div>
+  <p id="room-message" role="status"></p>
+  <a id="room-login" href="/cuenta/" target="_top" hidden>Iniciar sesión</a>
+  <div id="room-active" class="room-actions" hidden>
+    <button id="copy-invite" type="button" hidden>Copiar invitación</button>
+    <a id="room-link" target="_blank" rel="noopener" hidden>Abrir enlace de invitación</a>
+    <button id="leave-room" type="button">Volver a las salas</button>
+  </div>
 </section>
 <div class="chess-status"><p id="status" role="status"></p><p id="last-move" class="last-move"></p></div>
 <div class="chess-field">

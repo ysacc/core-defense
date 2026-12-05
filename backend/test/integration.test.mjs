@@ -27,6 +27,7 @@ before(async () => {
   await db.exec(monetizationMigration);
   await db.exec(await readFile(new URL('../../db/010-chess-rooms.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/011-multiplayer-games.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../../db/012-multiplayer-lobby.sql',import.meta.url),'utf8'));
   // PGlite has one underlying connection. Hold its transaction lock until release.
   const pool = {
     query: (...args) => db.query(...args),
@@ -296,10 +297,11 @@ test('private chess rooms enforce membership, turns, move legality and concurren
   const action={version:0,move:[6,4,4,4]};
   assert.equal((await request('GET',path,other)).status,404);
   assert.equal((await request('PUT',path+'/move',player,action)).status,409);
-  const joined=await request('POST',path+'/join',other);
+  assert.equal((await request('POST',path+'/join',other)).status,404);
+  const joined=await request('POST','/api/chess/rooms/invite/'+created.data.invite,other);
   assert.equal(joined.data.side,'b');
   assert.equal(joined.data.ready,true);
-  assert.equal((await request('POST',path+'/join',admin)).status,409);
+  assert.equal((await request('POST','/api/chess/rooms/invite/'+created.data.invite,admin)).status,409);
   assert.equal((await request('PUT',path+'/move',other,action)).status,409);
   assert.equal((await request('PUT',path+'/move',player,{...action,move:[6,4,3,4]})).status,400);
   const attempts=await Promise.all([request('PUT',path+'/move',player,action),request('PUT',path+'/move',player,action)]);
@@ -317,11 +319,24 @@ test('each multiplayer room enforces its own rules and cannot be joined through 
     assert.equal(status,200);
     const path=base+'/'+data.id;
     assert.equal((await request('POST','/api/chess/rooms/'+data.id+'/join',player)).status,404);
-    assert.equal((await request('POST',path+'/join',player)).data.ready,true);
+    assert.equal((await request('POST',base+'/invite/'+data.invite,player)).data.ready,true);
     const move=game==='ajedrez-clasico'?[6,4,4,4]:[0,0];
     const played=await request('PUT',path+'/move',other,{version:0,move});
     assert.equal(played.status,200);
     assert.equal(played.data.turn,'b');
     assert.equal(game==='ajedrez-clasico'?played.data.board[4][4]:played.data.board[game==='cuatro-en-linea'?5:0][0],game==='ajedrez-clasico'?'wp':'w');
   }
+});
+
+test('the lobby lists waiting rooms only and resolves private invitations without exposing room IDs',async()=>{
+  const base='/api/multiplayer/cuatro-en-linea/rooms';
+  const priv=(await request('POST',base,admin)).data;
+  assert.match(priv.invite,/^[A-Za-z0-9_-]{12}$/);
+  assert.deepEqual((await request('GET','/api/multiplayer/invites/'+priv.invite)).data,{game:'cuatro-en-linea'});
+  const pub=(await request('POST',base+'/public',admin)).data;
+  assert.equal(pub.invite,null);
+  const listed=(await request('GET',base)).data;
+  assert.deepEqual(listed.map(room=>room.id),[pub.id]);
+  assert.equal((await request('POST',base+'/'+pub.id+'/join',player)).data.ready,true);
+  assert.deepEqual((await request('GET',base)).data,[]);
 });

@@ -10,7 +10,7 @@ const targetGames = new Map([
 ]);
 const chessUrl = new URL(targetGames.get(accountUrl.searchParams.get('game')) ?? '/chess-pro/', location.origin);
 chessUrl.searchParams.set('mode', 'online');
-if (/^[a-f0-9-]{36}$/i.test(afterLogin ?? '')) chessUrl.searchParams.set('room', afterLogin);
+if (/^(?:[a-fA-F0-9-]{36}|[A-Za-z0-9_-]{12})$/.test(afterLogin ?? '')) chessUrl.searchParams.set('room', afterLogin);
 function list(id, values, render) {
   const entries = values.map(value => {
     const li = document.createElement('li');

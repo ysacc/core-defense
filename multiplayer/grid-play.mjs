@@ -23,6 +23,7 @@ const online=onlineChess(state=>{
 function draw(){
   const result=gridResult(board,game);
   const waiting=mode.value==='online'&&!remote?.ready;
+  boardView.hidden=waiting;
   const canPlay=!result&&!waiting&&(mode.value!=='online'||remote.side===turn);
   info.textContent=waiting?(remote?'Esperando al segundo jugador.':'Crea una sala o únete con un código.')
     :result==='draw'?'Empate.':result?'Victoria: '+colors[result==='w'?0:1]+'.':'Turno: '+colors[turn==='w'?0:1]+'.';
@@ -69,12 +70,13 @@ function refreshMode(){
   }
   if($('match-reset'))$('match-reset').hidden=isOnline;
   if(!tic||isOnline)draw();
+  if(isOnline)online.open();
 }
 mode.addEventListener('change',refreshMode);
 if($('match-reset'))$('match-reset').onclick=refreshMode;
 const query=new URL(location.href).searchParams;
 const room=query.get('room');
 if(room||query.get('mode')==='online')mode.value='online';
-if(room)$('invite-code').value=room;
+if(room){$('invite-code').value=room;$('join-private').open=true;}
 boardView.style.setProperty('--columns',game.columns);
 refreshMode();

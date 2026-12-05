@@ -1,0 +1,15 @@
+.room-panel{background:#141d2c;border:1px solid #465470;border-radius:14px;padding:14px;margin:12px 0;color:#f1edf9}
+.room-panel [hidden]{display:none!important}
+.room-heading,.room-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.room-heading{justify-content:space-between}
+.room-heading h2{font-size:1.15rem;margin:0}
+.room-panel button,.room-panel input{background:#232e47;border:1px solid #697da0;border-radius:8px;padding:7px 10px;font:inherit;color:inherit}
+.room-panel button:disabled{opacity:.55}
+.room-panel #create-public{background:#d9c6fd;color:#23163e;font-weight:750}
+.room-panel #room-list{list-style:none;padding:0;margin:10px 0}
+.room-panel #room-list li{display:flex;gap:8px;align-items:center;justify-content:space-between;border-top:1px solid #37445d;padding:8px 0;overflow-wrap:anywhere}
+.room-panel #room-list button{flex-shrink:0}
+.room-panel summary{cursor:pointer;margin-top:10px}
+.room-panel p:empty{display:none}
+.room-panel a{color:#eadbff;text-decoration:underline;text-underline-offset:3px}
+.chess-field[hidden],.match-board[hidden]{display:none}
