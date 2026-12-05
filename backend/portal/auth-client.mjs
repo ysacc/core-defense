@@ -31,6 +31,10 @@ export async function api(path, { method = 'GET', body, authenticated = true } =
       progress_version_conflict:'El progreso cambió en otro dispositivo. Recarga antes de guardar.',
       daily_not_eligible:'Termina una sesión antes de reclamar tu recompensa.',
       score_limit:'Espera un minuto antes de enviar otra puntuación.',
+      display_locked:'El piloto está bloqueado en el servidor. Puedes guardar los datos de la ubicación con el anuncio apagado.',
+      invalid_display_placement:'El piloto solo admite la ubicación dentro del catálogo. Usa adsense como proveedor y un ID de bloque numérico.',
+      invalid_report_day:'Elige una fecha válida que no sea futura.',
+      impressions_required:'Indica las impresiones reportadas cuando ingreses ingresos.',
       session_limit:'Espera un momento antes de registrar otra partida.',
     }[data.error] ?? 'No se pudo completar la solicitud.'));
     error.status = response.status;

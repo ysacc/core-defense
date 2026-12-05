@@ -1,5 +1,6 @@
 import pg from 'pg';
 import { createApp } from './app.mjs';
+import {displayConfig} from './monetization.mjs';
 import { neonVerifier } from './auth.mjs';
 
 const { DATABASE_URL, NEON_AUTH_URL, APP_ORIGIN, PORT = 3000 } = process.env;
@@ -8,7 +9,7 @@ if (!DATABASE_URL || !NEON_AUTH_URL) {
 }
 const pool = new pg.Pool({ connectionString: DATABASE_URL, connectionTimeoutMillis: 5000 });
 pool.on('error', () => console.error('Database pool connection lost'));
-const app = createApp(pool, neonVerifier(NEON_AUTH_URL), { origin: APP_ORIGIN });
+const app = createApp(pool, neonVerifier(NEON_AUTH_URL), { origin: APP_ORIGIN, adsensePublisher:displayConfig(process.env) });
 app.addHook('onClose', () => pool.end());
 for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => app.close());
 try {

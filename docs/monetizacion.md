@@ -29,3 +29,19 @@ La ruta de verificación se genera solo cuando se configuran el host definitivo 
 ## Línea base del catálogo
 
 El informe administrativo **Vistas del catálogo con consentimiento** cuenta cargas de la home por día UTC en los últimos 30 días, desde el despliegue de la medición. Reintentos de la misma carga comparten identificador. El informe solo incluye navegadores que activaron la analítica propia, por lo que representa una muestra y no el tráfico total ni las impresiones de AdSense. Los visitantes pueden cambiar su preferencia en Privacidad. El endpoint `GET /api/admin/catalog-traffic` requiere un perfil administrador.
+
+## Operación del panel
+
+- **Monetización** muestra 30 fechas UTC de reportes, ingresos estimados, costos, resultado estimado, impresiones y eCPM. El eCPM divide el ingreso entre impresiones de anuncios. Las vistas del catálogo con consentimiento se miden por separado.
+- **Ingresos y costos** permite copiar el informe diario del sitio desde AdSense en USD. Usa una fecha por registro de acuerdo con la zona horaria del informe en AdSense. Si vuelves a guardar la misma fecha, el nuevo importe reemplaza al anterior. Consulta la auditoría para identificar quién lo editó. Los ingresos de AdSense son estimados hasta su conciliación. La carga es manual.
+- **Juegos por partidas iniciadas** compara inicios, cierres de 10 segundos a 4 horas y duración media en sesiones de usuarios con cuenta. El ranking mide actividad. La publicidad del catálogo se reporta a nivel de sitio.
+- **Publicidad** permite preparar las ubicaciones y apagar la publicación. El piloto utiliza únicamente `home-feed` con proveedor `adsense` y el ID numérico de un bloque display. Las otras ubicaciones siguen reservadas.
+
+## Habilitar el piloto
+
+1. Confirmar que AdSense muestra el sitio listo, que el plan permite uso comercial y que los datos legales y de privacidad están publicados.
+2. Integrar una CMP certificada por Google en producción y verificar `__tcfapi`. Mantener Auto ads apagado para limitar el piloto al bloque explícito.
+3. Crear un bloque display en AdSense. Configurar la función Neon con `ADSENSE_DISPLAY_CLIENT=ca-pub-…` y `ADSENSE_DISPLAY_ENABLED=true`. En el panel, editar `home-feed`, introducir el ID numérico y activar la ubicación. La preferencia local y la señal de la CMP deben permitir la carga.
+4. Verificar que rechazar consentimiento bloquea el script. Para detener el piloto, desactivar `home-feed` o quitar el interruptor de la función Neon.
+
+La migración aditiva `db/009-monetization-report.sql` crea los reportes diarios. Aplicarla antes de desplegar la función que lee el panel.

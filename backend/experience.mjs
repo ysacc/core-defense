@@ -1,7 +1,8 @@
 import { one, rows, transaction } from './db.mjs';
+import {installMonetization,validDisplayPlacement} from './monetization.mjs';
 
 export function installExperience({ pool, route, authenticate, admin, walletOperation, moveCredits,
-  activeGame, fail, slug, object, text, boolean }) {
+  activeGame, fail, slug, object, text, boolean, adsensePublisher }) {
   const uuid = { type: 'string', pattern: '^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$' };
   const id = { type: 'string', pattern: '^[1-9][0-9]{0,18}$' };
   const https = { type: 'string', minLength: 9, maxLength: 300 };
@@ -180,13 +181,20 @@ export function installExperience({ pool, route, authenticate, admin, walletOper
     WHERE f.first_day>=b.today-30 AND f.first_day+m.days<b.today
     GROUP BY f.first_day,m.days ORDER BY f.first_day DESC,m.days`));
   route('GET','/api/admin/ads',admin,null,null,()=>rows(pool,'SELECT slug,enabled,provider,external_id FROM ad_placements ORDER BY slug'));
-  audited('PUT','/api/admin/ads/:slot',{slot:slug},object({provider:text(60),externalId:text(100)},[]),
+  audited('PUT','/api/admin/ads/:slot',{slot:slug},object({provider:text(60),externalId:text(100),enabled:boolean},[]),
     'ad.configure',req=>req.params.slot,async(db,req)=>{
-      const result = await one(db,`UPDATE ad_placements SET provider=$2,external_id=$3
-        WHERE slug=$1 RETURNING slug,enabled,provider,external_id`,
-      [req.params.slot,req.body.provider??null,req.body.externalId??null]);
+      const previous=await one(db,'SELECT enabled,provider,external_id FROM ad_placements WHERE slug=$1 FOR UPDATE',[req.params.slot]);
+      if(!previous)fail(404,'placement_not_found');
+      const enabled=req.body.enabled??previous.enabled;
+      const provider=req.body.provider??previous.provider;
+      const externalId=req.body.externalId??previous.external_id;
+      if(enabled && !adsensePublisher)fail(409,'display_locked');
+      if(enabled && !validDisplayPlacement(req.params.slot,provider,externalId))fail(400,'invalid_display_placement');
+      const result = await one(db,`UPDATE ad_placements SET provider=$2,external_id=$3,enabled=$4
+        WHERE slug=$1 RETURNING slug,enabled,provider,external_id`,[req.params.slot,provider,externalId,enabled]);
       return result ?? fail(404,'placement_not_found');
     });
+  installMonetization({pool,route,admin,audited,object,fail,publisher:adsensePublisher});
   route('GET','/api/admin/affiliates',admin,null,null,()=>rows(pool,
     'SELECT id::text,title,url,published FROM affiliate_links ORDER BY id DESC LIMIT 100'));
   const affiliate = object({title:text(120),url:https,published:boolean});

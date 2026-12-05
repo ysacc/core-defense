@@ -30,7 +30,7 @@ async function moveCredits(db, profile, amount, reason) {
   return entry;
 }
 
-export function createApp(pool, verify, { origin } = {}) {
+export function createApp(pool, verify, { origin, adsensePublisher = null } = {}) {
   const app = Fastify({
     bodyLimit: 32768,
     ajv: { customOptions: { coerceTypes: false, removeAdditional: false } },
@@ -288,6 +288,6 @@ export function createApp(pool, verify, { origin } = {}) {
     return rule ?? fail(409, 'reserved_reward_rule');
   });
   installExperience({pool,route,authenticate,admin,walletOperation,moveCredits,activeGame,fail,
-    slug,object,text,boolean});
+    slug,object,text,boolean,adsensePublisher});
   return app;
 }

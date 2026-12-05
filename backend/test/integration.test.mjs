@@ -22,6 +22,9 @@ before(async () => {
   await db.exec(await readFile(new URL('../../db/005-casual-help.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/007-catalog-baseline.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/008-circuito-lunar.sql',import.meta.url),'utf8'));
+  const monetizationMigration=await readFile(new URL('../../db/009-monetization-report.sql',import.meta.url),'utf8');
+  await db.exec(monetizationMigration);
+  await db.exec(monetizationMigration);
   // PGlite has one underlying connection. Hold its transaction lock until release.
   const pool = {
     query: (...args) => db.query(...args),
@@ -190,7 +193,7 @@ test('tracks only owned sessions, serializes the daily mission and audits admin 
 });
 
 test('keeps ads disabled and rejects affiliate URLs with credentials or unsafe schemes',async()=>{
-  assert.equal((await request('PUT','/api/admin/ads/home-top',admin,{enabled:true})).status,400);
+  assert.equal((await request('PUT','/api/admin/ads/home-top',admin,{enabled:true})).status,409);
   const updated=await request('PUT','/api/admin/ads/home-top',admin,{provider:'prepared'});
   assert.equal(updated.status,200);
   assert.equal(updated.data.enabled,false);
@@ -254,4 +257,29 @@ test('catalog measurement deduplicates loads and reports them only to admins',as
   assert.equal(data.length,1);
   assert.match(data[0].day,/^\d{4}-\d\d-\d\d$/);
   assert.equal(data[0].catalog_views,1);
+});
+
+
+test('stores daily financial reports once per date and keeps reporting private',async()=>{
+  const day=new Date().toISOString().slice(0,10);
+  const url='/api/admin/monetization-reports/'+day;
+  const report={revenue_cents:1200,cost_cents:500,ad_impressions:3000};
+  assert.deepEqual((await request('GET','/api/ads/display')).data,{placement:null});
+  assert.equal((await request('GET','/api/admin/monetization')).status,401);
+  assert.equal((await request('GET','/api/admin/monetization',player)).status,403);
+  assert.equal((await request('PUT',url,player,report)).status,403);
+  assert.equal((await request('PUT','/api/admin/monetization-reports/2020-02-30',admin,report)).status,400);
+  assert.equal((await request('PUT',url,admin,{...report,ad_impressions:0})).status,400);
+  assert.equal((await request('PUT',url,admin,{...report,cost_cents:-1})).status,400);
+  assert.equal((await request('PUT',url,admin,report)).status,200);
+  report.revenue_cents=1500;
+  assert.equal((await request('PUT',url,admin,report)).status,200);
+  const reports=await request('GET','/api/admin/monetization-reports',admin);
+  assert.deepEqual(reports.data,[{day,...report}]);
+  const dashboard=await request('GET','/api/admin/monetization',admin);
+  assert.equal(dashboard.status,200);
+  assert.equal(dashboard.data.display_ready,false);
+  assert.equal(dashboard.data.totals.reported_days,1);
+  assert.equal(dashboard.data.totals.revenue_cents,'1500');
+  assert.equal(dashboard.data.totals.ad_impressions,'3000');
 });

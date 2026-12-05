@@ -19,7 +19,7 @@ await rm(destination,{recursive:true,force:true});
 await mkdir(destination,{recursive:true});
 const assets = [
   'acerca','admin','art','chess-pro','cuenta','desafio','juegos','privacidad','terminos','zombie-siege',
-  'ad-manager.mjs','arena3d.js','catalog.js','catalog-data.mjs','classic.js','game.js','game-shell.mjs','game-shell.css',
+  'ad-manager.mjs','ad-display.mjs','arena3d.js','catalog.js','catalog-data.mjs','classic.js','game.js','game-shell.mjs','game-shell.css',
   'game-arcade.mjs','save-2048.mjs','index.html','manifest.webmanifest','map.js','nexus.css','offline.html','overdrive.html',
   'partners.json','portal.css','privacy.mjs','pwa.mjs','style.css',
 ];

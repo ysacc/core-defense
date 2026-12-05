@@ -2,6 +2,12 @@ import { api, session } from './auth-client.mjs';
 
 const $ = id => document.getElementById(id);
 const sections = [
+  { title:'Monetización', path:'/admin/monetization', summary:true },
+  { title:'Ingresos y costos', path:'/admin/monetization-reports', key:'day', url:day=>'/admin/monetization-reports/'+day,
+    fields:{day:['Fecha del reporte','date'],revenue_cents:['Ingresos estimados (USD)','money'],
+      cost_cents:['Costos (USD)','money'],ad_impressions:['Impresiones de anuncios','number']},
+    values:row=>({...row,day:row.day ?? new Date().toISOString().slice(0,10),
+      revenue_cents:(row.revenue_cents ?? 0)/100,cost_cents:(row.cost_cents ?? 0)/100}) },
   { title:'Estadísticas', path:'/admin/statistics' },
   { title:'Vistas del catálogo con consentimiento', path:'/admin/catalog-traffic' },
   { title:'Retención D1/D7', path:'/admin/retention' },
@@ -23,7 +29,7 @@ const sections = [
   { title:'Afiliados', path:'/admin/affiliates', key:'id', create:true, url:key=>'/admin/affiliates'+(key?'/'+key:''),
     fields:{ title:'Título',url:'URL HTTPS',published:['Publicado','checkbox'] } },
   { title:'Publicidad', path:'/admin/ads', key:'slug', updateOnly:true, url:key=>'/admin/ads/'+key,
-    fields:{ slug:'Ubicación',provider:'Proveedor (opcional)',externalId:'ID externo (opcional)' },
+    fields:{ slug:'Ubicación',provider:'Proveedor (opcional)',externalId:'ID del bloque (opcional)',enabled:['Activar ubicación','checkbox'] },
     values:row=>({...row,externalId:row.external_id}) },
   { title:'Transacciones', path:'/admin/wallet/transactions' },
   { title:'Señales de fraude', path:'/admin/fraud' },
@@ -53,7 +59,8 @@ function updateForm(section, row = {}) {
   for(const [name,definition] of Object.entries(section.fields)){
     const [label,type]=Array.isArray(definition)?definition:[definition,'text'];
     const wrap=element('label',label), input=element('input');
-    input.type=type;input.name=name;
+    input.type=type==='money'?'number':type;input.name=name;
+    if(type==='money' || type==='number'){input.min='0';input.step=type==='money'?'0.01':'1';}
     input.required=type!=='checkbox' && !label.includes('opcional');
     if(type==='checkbox')input.checked=Boolean(values[name]);
     else input.value=values[name] ?? '';
@@ -69,7 +76,7 @@ function updateForm(section, row = {}) {
       if(name===section.key)continue;
       const input=form.elements[name];
       if(input.type==='checkbox')payload[name]=input.checked;
-      else if(input.type==='number')payload[name]=input.valueAsNumber;
+      else if(input.type==='number')payload[name]=section.fields[name][1]==='money'?Math.round(input.valueAsNumber*100):input.valueAsNumber;
       else if(name==='game')payload[name]=input.value.trim() || null;
       else if(input.value.trim() || !['provider','externalId'].includes(name))payload[name]=input.value.trim();
     }
@@ -79,6 +86,45 @@ function updateForm(section, row = {}) {
       await load(current,'Cambios guardados.');
     } catch(error){$('admin-status').textContent=error.message;submit.disabled=false;}
   };
+}
+const usd=new Intl.NumberFormat('es',{style:'currency',currency:'USD'});
+const labels={day:'Fecha',revenue_cents:'Ingresos estimados (USD)',cost_cents:'Costos (USD)',
+  ad_impressions:'Impresiones',title:'Juego',starts:'Partidas iniciadas',closes:'Cierres válidos',
+  average_seconds:'Duración media (s)',external_id:'ID del bloque',enabled:'Activa'};
+function renderSummary({totals,games,display_ready:displayReady}){
+  const view=element('div'),cards=element('dl');
+  cards.className='metric-cards';
+  const recorded=totals.reported_days>0;
+  const revenue=Number(totals.revenue_cents),cost=Number(totals.cost_cents),impressions=Number(totals.ad_impressions);
+  const metrics=[
+    ['Ingresos estimados',recorded?usd.format(revenue/100):'Sin reportes'],
+    ['Costos registrados',recorded?usd.format(cost/100):'Sin reportes'],
+    ['Resultado estimado',recorded?usd.format((revenue-cost)/100):'Sin reportes'],
+    ['Impresiones de anuncios',recorded?impressions:'Sin reportes'],
+    ['Ingresos por mil impresiones',impressions?usd.format(revenue*10/impressions):'Sin datos'],
+    ['Vistas del catálogo con consentimiento',totals.catalog_views],
+  ];
+  for(const [label,value] of metrics){
+    const card=element('div');
+    card.append(element('dt',label),element('dd',value));cards.append(card);
+  }
+  const edit=element('button','Registrar ingresos y costos');
+  edit.type='button';edit.onclick=()=>load(1);
+  view.append(element('p','Últimos 30 días · '+totals.reported_days+' días con reporte. Importes en USD.'),cards,edit,
+    element('p',displayReady?'Configuración del proveedor disponible. Revisa el estado en Publicidad.':'Publicación de anuncios bloqueada en el servidor.'),
+    element('h3','Qué revisar'));
+  const tips=element('ul');
+  if(!recorded)tips.append(element('li','Registra impresiones e ingresos del informe diario de AdSense para evaluar el rendimiento.'));
+  if(recorded && cost>revenue)tips.append(element('li','Los costos registrados superan los ingresos estimados. Revisa el gasto y el rendimiento antes de ampliarlo.'));
+  if(games.length){
+    tips.append(element('li',games[0].title+' encabeza los inicios de partida registrados ('+games[0].starts+').'));
+    const candidate=games.find(game=>game.starts>=20 && game.closes/game.starts<0.5);
+    if(candidate)tips.append(element('li','Revisa el tutorial y la estabilidad de '+candidate.title+'. Menos de la mitad de sus inicios tienen un cierre válido registrado.'));
+  }else tips.append(element('li','Aún no hay partidas registradas para comparar juegos.'));
+  view.append(tips,element('h3','Juegos por partidas iniciadas'),
+    element('p','Incluye partidas de usuarios con cuenta. Los ingresos se reportan para el sitio completo.'),
+    renderRows({},games.map(({title,starts,closes,average_seconds})=>({title,starts,closes,average_seconds}))));
+  return view;
 }
 function renderRows(section,data){
   if(!Array.isArray(data)){
@@ -92,12 +138,12 @@ function renderRows(section,data){
   if(!data.length)return element('p','No hay registros.');
   const table=element('table'),head=element('thead'),headRow=element('tr'),body=element('tbody');
   const columns=Object.keys(data[0]);
-  for(const name of columns){const cell=element('th',name);cell.scope='col';headRow.append(cell);}
+  for(const name of columns){const cell=element('th',labels[name]||name);cell.scope='col';headRow.append(cell);}
   if(section.fields)headRow.append(element('th','Acciones'));
   head.append(headRow);
   for(const row of data){
     const tr=element('tr');
-    for(const column of columns)tr.append(element('td',String(row[column]??'—')));
+    for(const column of columns)tr.append(element('td',['revenue_cents','cost_cents'].includes(column)?usd.format(row[column]/100):String(row[column]??'—')));
     if(section.fields){
       const cell=element('td'),edit=element('button','Editar');
       edit.type='button';edit.onclick=()=>{updateForm(section,row);$('editor').querySelector('input:not([readonly]),button')?.focus();};
@@ -118,7 +164,7 @@ async function load(index,message){
   try{
     const data=await api(section.path);
     if(id!==loadGeneration)return;
-    updateForm(section);$('records').replaceChildren(renderRows(section,data));
+    updateForm(section);$('records').replaceChildren(section.summary?renderSummary(data):renderRows(section,data));
     $('admin-status').textContent=message||'';
   }catch(error){if(id===loadGeneration)$('admin-status').textContent=error.message;}
 }

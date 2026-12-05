@@ -1,5 +1,6 @@
 import pg from 'pg';
 import { createApp } from './app.mjs';
+import {displayConfig} from './monetization.mjs';
 import { neonVerifier } from './auth.mjs';
 
 const pool = new pg.Pool({
@@ -12,7 +13,7 @@ pool.on('error', () => console.error('Database pool connection lost'));
 
 const authUrl = process.env.NEON_AUTH_BASE_URL;
 if (!authUrl || !pool.options.connectionString) throw new Error('Neon Auth and Postgres are required');
-const app = createApp(pool, neonVerifier(authUrl), { origin: process.env.APP_ORIGIN });
+const app = createApp(pool, neonVerifier(authUrl), { origin: process.env.APP_ORIGIN, adsensePublisher:displayConfig(process.env) });
 
 export default {
   async fetch(request) {
