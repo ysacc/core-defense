@@ -153,6 +153,21 @@ export function installExperience({ pool, route, authenticate, admin, walletOper
       (SELECT count(converted_at)::int FROM consented_visits WHERE first_seen>=now()-interval '30 days') AS conversions_30d,
       (SELECT coalesce(sum(amount) FILTER (WHERE amount>0),0)::text FROM wallet_transactions) AS issued,
       (SELECT coalesce(-sum(amount) FILTER (WHERE amount<0),0)::text FROM wallet_transactions) AS spent`));
+  route('GET','/api/admin/retention',admin,null,null,()=>rows(pool,`
+    WITH bounds AS (SELECT (now() AT TIME ZONE 'UTC')::date AS today),
+    first_play AS (
+      SELECT profile_id,min((started_at AT TIME ZONE 'UTC')::date) AS first_day
+      FROM game_sessions WHERE profile_id IS NOT NULL GROUP BY profile_id
+    ), maturity(days) AS (VALUES (1),(7))
+    SELECT f.first_day::text AS cohort,m.days,count(*)::int AS players,
+      count(*) FILTER (WHERE EXISTS (
+        SELECT 1 FROM game_sessions g WHERE g.profile_id=f.profile_id
+          AND g.started_at >= ((f.first_day+m.days)::timestamp AT TIME ZONE 'UTC')
+          AND g.started_at < ((f.first_day+m.days+1)::timestamp AT TIME ZONE 'UTC')
+      ))::int AS returned
+    FROM first_play f CROSS JOIN maturity m CROSS JOIN bounds b
+    WHERE f.first_day>=b.today-30 AND f.first_day+m.days<b.today
+    GROUP BY f.first_day,m.days ORDER BY f.first_day DESC,m.days`));
   route('GET','/api/admin/ads',admin,null,null,()=>rows(pool,'SELECT slug,enabled,provider,external_id FROM ad_placements ORDER BY slug'));
   audited('PUT','/api/admin/ads/:slot',{slot:slug},object({provider:text(60),externalId:text(100)},[]),
     'ad.configure',req=>req.params.slot,async(db,req)=>{

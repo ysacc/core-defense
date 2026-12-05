@@ -214,3 +214,22 @@ test('matches only consented new visitors to newly initialized profiles',async()
   assert.equal(stats.visitors_30d,1);
   assert.equal(stats.conversions_30d,0);
 });
+
+test('limits parallel score submissions per profile', async () => {
+  const path='/api/games/snake/scores';
+  const results=await Promise.all(Array.from({length:9},(_,i)=>request('POST',path,other,{score:i})));
+  assert.equal(results.filter(result=>result.status===201).length,8);
+  assert.deepEqual(results.find(result=>result.status===429).data,{error:'score_limit'});
+});
+
+test('reports only mature UTC retention cohorts with exact-day returns',async()=>{
+  const profile=(await request('GET','/api/me','player')).data.id;
+  await db.query(`INSERT INTO game_sessions(profile_id,game_slug,started_at)
+    SELECT $1,'snake',((now() AT TIME ZONE 'UTC')::date-offset_days)::timestamp AT TIME ZONE 'UTC'
+    FROM (VALUES(9),(8),(2)) dates(offset_days)`,[profile]);
+  assert.equal((await request('GET','/api/admin/retention','player')).status,403);
+  const result=await request('GET','/api/admin/retention',admin);
+  assert.equal(result.status,200);
+  assert.deepEqual(result.data.map(({days,players,returned})=>({days,players,returned})),
+    [{days:1,players:1,returned:1},{days:7,players:1,returned:1}]);
+});

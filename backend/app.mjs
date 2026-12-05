@@ -176,10 +176,16 @@ export function createApp(pool, verify, { origin } = {}) {
 
   route('POST', '/api/games/:game/scores', authenticate, game,
     object({ score: integer(0, Number.MAX_SAFE_INTEGER) }), async (req, reply) => {
-      await activeGame(pool, req.params.game);
-      const submitted = await one(pool, `INSERT INTO leaderboards(game_slug,profile_id,score)
-        VALUES ($1,$2,$3) RETURNING id::text,score::text,verified,created_at`,
-        [req.params.game, req.profile, req.body.score]);
+      const submitted = await transaction(pool,async db=>{
+        await db.query('SELECT 1 FROM profiles WHERE id=$1 FOR UPDATE',[req.profile]);
+        await activeGame(db,req.params.game);
+        const recent = await one(db,`SELECT count(*)::int AS count FROM leaderboards
+          WHERE profile_id=$1 AND created_at>=now()-interval '1 minute'`,[req.profile]);
+        if(recent.count>=8){reply.header('retry-after','60');fail(429,'score_limit');}
+        return one(db,`INSERT INTO leaderboards(game_slug,profile_id,score)
+          VALUES ($1,$2,$3) RETURNING id::text,score::text,verified,created_at`,
+          [req.params.game,req.profile,req.body.score]);
+      });
       return reply.code(201).send(submitted);
     });
   route('GET', '/api/me/scores', authenticate, null, null, req =>
