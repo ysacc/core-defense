@@ -1,4 +1,5 @@
 import games from './catalog-data.mjs';
+import {readBoard,validBoard,writeBoard} from './save-2048.mjs';
 import { playSound, records, tutorials } from './game-arcade.mjs';
 
 const slug = location.pathname.split('/')[2];
@@ -119,6 +120,7 @@ function install() {
 
   function saveState() {
     const state={};
+    if(slug==='2048'){const board=readBoard();if(board)state.board2048=board;}
     if(key) {
       const record=Number(localStorage.getItem(key));
       if(Number.isSafeInteger(record) && record>0) state.record=record;
@@ -146,6 +148,9 @@ function install() {
     catch(error){ if(error?.status!==404) throw error; }
     const restore=button('Recuperar progreso',()=>{
         const state=remote.state;
+        if(slug==='2048'&&validBoard(state.board2048)&&!writeBoard(state.board2048)){
+          throw new Error('No se pudo recuperar el tablero en este dispositivo.');
+        }
         if(Number.isSafeInteger(state.record) && state.record>0) {
           const current=Number(localStorage.getItem(key));
           localStorage.setItem(key,String(current>0 ? (slug==='sudoku'?Math.min(current,state.record):Math.max(current,state.record)) : state.record));
@@ -162,14 +167,21 @@ function install() {
     restore.hidden=!remote;
     restore.title='Combina récords y recupera el guardado más reciente disponible.';
     let saving,lastSaved;
+    const originalRemoteBoard=remote?.state?.board2048;
+    let needsBoardChoice=slug==='2048' && validBoard(originalRemoteBoard) &&
+      JSON.stringify(originalRemoteBoard)!==JSON.stringify(readBoard());
+    if(needsBoardChoice)status.textContent='Hay otro tablero en tu cuenta. Puedes recuperarlo o guardar el tablero de este dispositivo.';
     synchronize=async (visible=false)=>{
       const state=saveState();
+      if(needsBoardChoice){
+        if(!visible || !window.confirm('¿Reemplazar el tablero de tu cuenta por el de este dispositivo?'))return;
+      }
       if(!Object.keys(state).length){if(visible)status.textContent='Todavía no hay un progreso guardable.';return;}
       const fingerprint=JSON.stringify(state);
       if(saving)return;
       if(fingerprint!==lastSaved){
         saving=api('/me/progress/'+slug,{method:'PUT',body:{state,version}});
-        try{remote=await saving;version=remote.version;lastSaved=fingerprint;restore.hidden=false;}
+        try{remote=await saving;version=remote.version;lastSaved=fingerprint;needsBoardChoice=false;restore.hidden=false;}
         finally{saving=undefined;}
       }
       if(visible){status.textContent='Progreso sincronizado.';if(sound)playSound();}

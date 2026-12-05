@@ -54,3 +54,9 @@ Pendientes imprescindibles:
 3. Ampliar a todos los juegos el guardado completo de partidas, la moderación con evidencia de juego y las transiciones de desafío y fin de partida. Revisar límites de tráfico antes de exponer la plataforma a una campaña pública.
 4. Obtener dominio y alojamiento compatibles con uso comercial y aprobar las cuentas publicitarias. Registrar el dominio en Neon Auth y Vercel. Conectar un proveedor que soporte la ubicación y entrega de pruebas verificables, configurar consentimiento y validar el callback y los límites en entorno aislado antes de activar publicidad.
 5. Añadir cohortes de retención si se requieren métricas D1/D7. La medición actual de conversiones excluye a quien no concedió consentimiento y no representa el total de visitas.
+
+## Continuación de la fase
+
+Se añadió el guardado completo del tablero de 2048 y la protección frente a reemplazos implícitos entre dispositivos. Playwright comprobó una derrota completa de 2048, la restauración después de recargar, el reinicio y una victoria completa de Memoria. La suite de backend pasó 14 pruebas, incluidas la concurrencia del límite de puntuaciones y las cohortes D1/D7. Se aplicó en Neon la migración aditiva `006-score-rate-index.sql`.
+
+Los límites de puntuaciones actúan por cuenta. Sigue pendiente la protección general contra abuso de tráfico público. La validación con correo real, el primer administrador de producción, los dispositivos móviles físicos y las métricas de campo también siguen pendientes.

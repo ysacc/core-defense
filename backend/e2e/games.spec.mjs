@@ -75,3 +75,49 @@ test('Buscaminas changes the mine count in expert mode',async({page})=>{
   await page.locator('#play .mine').first().click();
   await expect(page.locator('#status')).toContainText('/63');
 });
+
+test('2048 resumes the exact local board and reports a complete defeat',async({page})=>{
+  await page.addInitScript(()=>{
+    if(localStorage.getItem('seeded-2048'))return;
+    localStorage.setItem('seeded-2048','yes');
+    localStorage.setItem('nexus-2048-board-v1',JSON.stringify({
+      schema:1,score:200,tiles:[2,2,8,16,32,64,128,256,4,8,16,32,64,128,256,512],
+    }));
+    Math.random=()=>0;
+  });
+  await page.goto('/juegos/2048/');
+  await expect(page.locator('#status')).toContainText('Puntos: 200');
+  await page.locator('#play .controls button').first().click();
+  await expect(page.locator('#status')).toContainText('Fin de partida');
+  const board=await page.locator('#play .tile').allTextContents();
+  await page.reload();
+  await expect(page.locator('#status')).toContainText('Puntos: 204');
+  expect(await page.locator('#play .tile').allTextContents()).toEqual(board);
+  await page.locator('#restart').click();
+  await expect(page.locator('#status')).toContainText('Puntos: 0');
+});
+
+test('Memoria completes all eight pairs',async({page})=>{
+  await page.addInitScript(()=>{Math.random=()=>0.9999;});
+  await page.goto('/juegos/memoria/');
+  const tiles=page.locator('#play .tile');
+  for(let i=0;i<16;i++)await tiles.nth(i).click();
+  await expect(page.locator('#status')).toContainText('¡Completado en 8 intentos!');
+});
+
+test('2048 lets a player recover a different cloud board',async({page})=>{
+  await page.route('**/nexus-auth.mjs',route=>route.fulfill({
+    contentType:'text/javascript',
+    body:`export async function session(){return {id:'fixture'};}
+      export async function api(path){
+        if(path.includes('/progress/'))return {version:3,state:{record:240,board2048:{
+          schema:1,score:240,tiles:[2,4,8,16,0,0,0,0,0,0,0,0,0,0,0,0]}}};
+        return {};
+      }`,
+  }));
+  await page.goto('/juegos/2048/');
+  await expect(page.locator('.nexus-game-tools [role=status]')).toContainText('otro tablero');
+  await page.getByRole('button',{name:'Recuperar progreso'}).click();
+  await expect(page.locator('#status')).toContainText('Puntos: 240');
+  await expect(page.locator('#play .tile').nth(3)).toHaveText('16');
+});

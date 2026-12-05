@@ -30,6 +30,7 @@ export async function api(path, { method = 'GET', body, authenticated = true } =
     const error = new Error(errors[data.error] ?? ({
       progress_version_conflict:'El progreso cambió en otro dispositivo. Recarga antes de guardar.',
       daily_not_eligible:'Termina una sesión antes de reclamar tu recompensa.',
+      score_limit:'Espera un minuto antes de enviar otra puntuación.',
       session_limit:'Espera un momento antes de registrar otra partida.',
     }[data.error] ?? 'No se pudo completar la solicitud.'));
     error.status = response.status;

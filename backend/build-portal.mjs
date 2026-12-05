@@ -15,7 +15,7 @@ await mkdir(destination,{recursive:true});
 const assets = [
   'acerca','admin','art','chess-pro','cuenta','desafio','juegos','privacidad','terminos','zombie-siege',
   'ad-manager.mjs','arena3d.js','catalog.js','catalog-data.mjs','classic.js','game.js','game-shell.mjs','game-shell.css',
-  'game-arcade.mjs','index.html','manifest.webmanifest','map.js','nexus.css','offline.html','overdrive.html',
+  'game-arcade.mjs','save-2048.mjs','index.html','manifest.webmanifest','map.js','nexus.css','offline.html','overdrive.html',
   'partners.json','portal.css','privacy.mjs','pwa.mjs','style.css',
 ];
 for (const asset of assets) await cp(new URL(asset,root),new URL(asset,destination),{recursive:true});
@@ -65,7 +65,7 @@ await writeFile(new URL('robots.txt',destination),'User-agent: *\nAllow: /\nDisa
 const offline = ['/', '/offline.html','/desafio/','/overdrive.html','/chess-pro/','/zombie-siege/',
   '/zombie-siege/game.js','/zombie-siege/style.css','/arena3d.js','/vendor/three.module.js',
   '/catalog.js','/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',
-  '/nexus.css','/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css','/game-shell.mjs','/game-shell.css','/game-arcade.mjs',
+  '/nexus.css','/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css','/game-shell.mjs','/game-shell.css','/game-arcade.mjs','/save-2048.mjs',
   ...games.map(game=>game.url),...(await readdir(new URL('art/',root))).map(file=>'/art/'+file)];
 const resolved = (await Promise.all(offline.map(async path => {
   const file = path === '/overdrive' ? 'overdrive.html' : path.endsWith('/') ? path.slice(1)+'index.html' : path.slice(1);

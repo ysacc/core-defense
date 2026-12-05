@@ -52,3 +52,9 @@ La sesión pertenece al perfil autenticado. Repetir el inicio con el mismo UUID 
 Las mutaciones administrativas registran actor, acción y objetivo en la misma transacción. Las rutas de administración validan el rol en el servidor. Los errores de aplicación guardan nombres de rutas y códigos acotados. Las alertas de fraude indican grupos de puntuaciones pendientes y requieren revisión humana.
 
 El panel de anuncios permite preparar metadatos de una ubicación. El adaptador exige proveedor habilitado, ubicación configurada y consentimiento. Los callbacks del navegador jamás validan créditos. La activación futura requiere una integración comercial compatible, consentimiento válido y una verificación autenticada del proveedor para conceder recompensas.
+
+### Continuación
+
+- `006-score-rate-index.sql` añade un índice aditivo para consultar envíos recientes por perfil. Se admiten hasta ocho puntuaciones por minuto y por perfil. El servidor serializa solicitudes concurrentes y responde `429` con `Retry-After` cuando corresponde. La aprobación de una puntuación sigue siendo manual.
+- `GET /api/admin/retention` devuelve cohortes por fecha UTC del primer inicio registrado de un perfil. D1 y D7 cuentan un nuevo inicio exactamente uno o siete días después. Se incluyen cohortes de los últimos 30 días que ya completaron el día de observación.
+- En 2048 se conserva el tablero y su puntuación localmente. La API de progreso existente los sincroniza bajo `state.board2048`. El jugador elige qué tablero conservar cuando el local y el remoto son diferentes. Las escrituras conservan la comprobación de versión.
