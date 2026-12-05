@@ -1,12 +1,13 @@
 import { createAuthClient } from '@neon/auth';
 
-export const auth = createAuthClient(
-  process.env.PUBLIC_NEON_AUTH_URL || 'https://ep-nameless-fire-bbx8jn10.neonauth.c-15.us-east-1.aws.neon.tech/neondb/auth',
-);
+const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+const authUrl = (local && process.env.PUBLIC_NEON_AUTH_URL) || new URL('/identity', location.origin).href;
+export const auth = createAuthClient(authUrl);
 
 export async function session() {
   const { data, error } = await auth.getSession();
-  if (error) throw new Error('No se pudo consultar la sesión.');
+  if (Number(error?.status) === 401) return null;
+  if (error) throw new Error('No se pudo consultar la sesión. Inténtalo de nuevo.');
   return data?.user ?? null;
 }
 
@@ -14,7 +15,9 @@ export async function api(path, { method = 'GET', body, authenticated = true } =
   const headers = {};
   if (authenticated) {
     const { data, error } = await auth.token();
-    if (error || !data?.token) throw new Error('Inicia sesión para continuar.');
+    if (error || !data?.token) {
+      throw Object.assign(new Error('Inicia sesión para continuar.'), { status: 401 });
+    }
     headers.Authorization = 'Bearer ' + data.token;
   }
   if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -28,6 +31,8 @@ export async function api(path, { method = 'GET', body, authenticated = true } =
       reward_not_eligible: 'Esta puntuación aún no cumple los requisitos de la recompensa.',
     };
     const error = new Error(errors[data.error] ?? ({
+      invalid_token:'Tu sesión no se pudo validar. Vuelve a iniciar sesión.',
+      identity_provider_unavailable:'El servicio de inicio de sesión no está disponible. Inténtalo de nuevo.',
       progress_version_conflict:'El progreso cambió en otro dispositivo. Recarga antes de guardar.',
       daily_not_eligible:'Termina una sesión antes de reclamar tu recompensa.',
       score_limit:'Espera un minuto antes de enviar otra puntuación.',

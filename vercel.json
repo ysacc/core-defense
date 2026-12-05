@@ -6,11 +6,29 @@
   "outputDirectory": "public",
   "rewrites": [
     {
+      "source": "/identity/:action(get-session|token|sign-out)",
+      "destination": "https://ep-nameless-fire-bbx8jn10.neonauth.c-15.us-east-1.aws.neon.tech/neondb/auth/:action"
+    },
+    {
+      "source": "/identity/:action(sign-in|sign-up)/email",
+      "destination": "https://ep-nameless-fire-bbx8jn10.neonauth.c-15.us-east-1.aws.neon.tech/neondb/auth/:action/email"
+    },
+    {
+      "source": "/identity/email-otp/:action(send-verification-otp|verify-email|reset-password)",
+      "destination": "https://ep-nameless-fire-bbx8jn10.neonauth.c-15.us-east-1.aws.neon.tech/neondb/auth/email-otp/:action"
+    },
+    {
       "source": "/api/:path*",
       "destination": "https://br-square-recipe-bbd2biyf-arcadenexus.compute.c-15.us-east-1.aws.neon.tech/api/:path*"
     }
   ],
   "headers": [
+    {
+      "source": "/identity/:path*",
+      "headers": [
+        { "key": "Cache-Control", "value": "private, no-store" }
+      ]
+    },
     {
       "source": "/(.*)",
       "headers": [

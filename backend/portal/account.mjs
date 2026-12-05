@@ -1,6 +1,11 @@
 import { api, auth, session } from './auth-client.mjs';
 
 const $ = id => document.getElementById(id);
+const accountUrl = new URL(location.href);
+const afterLogin = accountUrl.searchParams.get('chess');
+const chessUrl = new URL('/chess-pro/', location.origin);
+chessUrl.searchParams.set('mode', 'online');
+if (/^[a-f0-9-]{36}$/i.test(afterLogin ?? '')) chessUrl.searchParams.set('room', afterLogin);
 function list(id, values, render) {
   const entries = values.map(value => {
     const li = document.createElement('li');
@@ -110,14 +115,23 @@ $('session-form').onsubmit = event => {
       ? await auth.signUp.email({ name: email.split('@')[0], email, password, callbackURL: location.href })
       : await auth.signIn.email({ email, password });
     if (result.error && result.error.code !== 'EMAIL_NOT_VERIFIED') {
-      throw new Error('No se pudo acceder. Revisa los datos de tu cuenta.');
+      const status = Number(result.error.status);
+      throw new Error(status >= 500 || !status
+        ? 'El servicio de inicio de sesión no respondió. Inténtalo de nuevo.'
+        : status === 429 ? 'Demasiados intentos. Espera antes de volver a intentarlo.'
+        : 'No se pudo acceder. Revisa los datos de tu cuenta.');
     }
-    $('session-form').reset();
-    await refresh();
-    if (!$('session-form').hidden) {
+    const user = await session();
+    if (user) {
+      $('session-form').reset();
+      if (afterLogin !== null) { location.assign(chessUrl); return; }
+      await refresh();
+    } else if (submitter.value === 'register' || result.error?.code === 'EMAIL_NOT_VERIFIED') {
       $('verification-form').elements.email.value = email;
       $('verification-form').hidden = false;
       $('status').textContent = 'Introduce el código que recibiste por correo.';
+    } else {
+      throw new Error('No se pudo conservar la sesión. Comprueba que el navegador permita cookies de este sitio e inténtalo de nuevo.');
     }
   });
 };
@@ -129,6 +143,7 @@ $('verification-form').onsubmit = event => {
     if (result.error) throw new Error('El código no es válido o ha caducado.');
     $('verification-form').reset();
     $('verification-form').hidden = true;
+    if (afterLogin !== null && await session()) { location.assign(chessUrl); return; }
     await refresh();
     if (!$('session-form').hidden) $('status').textContent = 'Correo confirmado. Ya puedes iniciar sesión.';
   });

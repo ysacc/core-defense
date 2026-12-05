@@ -131,7 +131,8 @@ mode.onchange=()=>{
   $('reset').disabled=mode.value==='online';
   reset();
 };
-const invitation=new URL(location.href).searchParams.get('room');
-if(invitation){mode.value='online';mode.onchange();$('invite-code').value=invitation;}
+const query=new URL(location.href).searchParams;
+const invitation=query.get('room');
+if(invitation||query.get('mode')==='online'){mode.value='online';mode.onchange();$('invite-code').value=invitation??'';}
 reset();
 </script><script>if(window!==parent){const send=()=>parent.postMessage("nexus-game-input",location.origin);document.addEventListener("pointerdown",send);document.addEventListener("keydown",send);document.addEventListener("nexus-game-finished",()=>parent.postMessage("nexus-game-finished",location.origin));}</script></body></html>

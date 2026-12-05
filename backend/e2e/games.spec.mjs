@@ -247,3 +247,36 @@ test('Chess Pro online creates an invitation and refreshes after the second play
   await expect(page.getByRole('button',{name:'e4 · peón (blancas)',exact:true})).toBeVisible();
   await expect(page.locator('#status')).toHaveText('Turno de las negras');
 });
+
+test('Chess Pro keeps the invitation when sending a signed-out player to the account page',async({page})=>{
+  const id='0a000000-1111-4444-8888-aaaaaaaaaaaa';
+  await page.route('**/nexus-auth.mjs',route=>route.fulfill({
+    contentType:'text/javascript',body:'export async function session(){return null;} export async function api(){}',
+  }));
+  await page.goto('/chess-pro/?room='+id);
+  await page.getByRole('button',{name:'Unirse'}).click();
+  await expect(page.getByText('Inicia sesión para jugar en línea.')).toBeVisible();
+  await expect(page.getByRole('link',{name:'Iniciar sesión'})).toHaveAttribute('href',new RegExp('/cuenta/\\?chess='+id+'$'));
+});
+
+test('account signs in through the same origin and returns to the invited chess room',async({page})=>{
+  const id='0a000000-1111-4444-8888-aaaaaaaaaaaa';
+  let signedIn=false;
+  await page.route('**/identity/**',async route=>{
+    const pathname=new URL(route.request().url()).pathname;
+    const user={id:'test',email:'qa@example.invalid',name:'Test',emailVerified:true};
+    if(pathname==='/identity/sign-in/email'){
+      signedIn=true;
+      return route.fulfill({json:{user}});
+    }
+    if(pathname==='/identity/get-session')return route.fulfill({json:signedIn?{user,session:{id:'session'}}:null});
+    return route.fulfill({status:404,json:{}});
+  });
+  await page.goto('/cuenta/?chess='+id);
+  const form=page.locator('#session-form');
+  await form.locator('[name=email]').fill('qa@example.invalid');
+  await form.locator('[name=password]').fill('fixture-password');
+  await form.getByRole('button',{name:'Iniciar sesión'}).click();
+  await expect(page).toHaveURL(new RegExp('/chess-pro/\\?mode=online&room='+id+'$'));
+  await expect(page.getByLabel('Código de invitación')).toHaveValue(id);
+});

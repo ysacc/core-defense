@@ -31,7 +31,7 @@ Usa Node.js 22 o posterior para desarrollo. Neon Functions ejecuta el bundle en 
 | `DATABASE_URL_UNPOOLED`, `NEON_AUTH_BASE_URL` | Neon Functions | Valores que Neon inyecta de forma automática. |
 | `PUBLIC_SITE_ORIGIN` | Compilación de Vercel | Origen HTTPS de canonicals, Open Graph, sitemap y robots. |
 | `PUBLIC_ECOSYSTEM_HOME_URL`, `PUBLIC_ANIME_WIKI_URL`, `PUBLIC_NEWS_URL` | Compilación de Vercel | Destinos HTTPS opcionales para la navegación. Configura únicamente despliegues públicos verificados. |
-| `PUBLIC_NEON_AUTH_URL` | Compilación de Vercel | URL pública del proveedor de autenticación. El bundle del navegador incluye este valor. |
+| `PUBLIC_NEON_AUTH_URL` | Compilación local | URL pública opcional de Neon Auth para pruebas en localhost. En producción, el cliente usa las rutas del mismo dominio bajo `/identity`. |
 | `TEST_HTTP`, `CHROMIUM_PATH`, `NEXUS_TEST_URL` | QA | HTTP real en integración, navegador local opcional y destino de verificación E2E. |
 
 Para apuntar a un nuevo dominio, configura el origen de compilación, agrégalo a los orígenes de confianza de Neon Auth y revisa `APP_ORIGIN` y el destino de `/api/*` en `vercel.json`. Ejecuta las migraciones con `npm run migrate` antes de publicar una API que dependa de cambios de esquema. El servicio necesita los registros del catálogo en la base correspondiente. El portal mantiene un catálogo local de respaldo para jugar sin conexión.

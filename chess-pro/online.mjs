@@ -5,6 +5,10 @@ export function onlineChess(onState){
   const message=$('room-message'),link=$('room-link'),login=$('room-login');
   function showError(error){
     login.hidden=!(error.status===401||error.code==='sign_in');
+    const account = new URL('/cuenta/', location.origin);
+    const code = $('invite-code').value.trim();
+    account.searchParams.set('chess', code || 'online');
+    login.href = account.href;
     message.textContent=error.message;
   }
   async function getApi(){
