@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cuatro en Línea | Arcade Nexus</title><meta name="description" content="Conecta cuatro fichas en una partida local o privada en línea.">
+<link rel="stylesheet" href="/portal.css"><link rel="stylesheet" href="/multiplayer/grid.css"></head>
+<body data-game="cuatro-en-linea"><main class="page"><a href="/">← Todos los juegos</a><h1>Cuatro en Línea</h1>
+<p>Elige una columna y deja caer tu ficha. Gana al conectar cuatro en horizontal, vertical o diagonal.</p>
+<label for="grid-mode">Modo de juego</label>
+<select id="grid-mode"><option value="local">Dos jugadores en este dispositivo</option><option value="online">Dos jugadores en línea</option></select>
+<button type="button" id="match-reset">Nueva partida</button>
+<section id="online-room" hidden>
+<button id="create-room" type="button">Crear sala privada</button>
+<form id="join-room"><label for="invite-code">Código de invitación</label><input id="invite-code" required maxlength="36"><button>Unirse</button></form>
+<p id="room-message" role="status"></p><a id="room-login" href="/cuenta/" hidden>Iniciar sesión</a>
+<a id="room-link" target="_blank" rel="noopener" hidden>Enlace de invitación</a>
+</section><section id="grid-match" class="grid-match" hidden><p id="match-status" role="status"></p><div id="match-board" class="match-board" role="group" aria-label="Tablero"></div></section></main><script type="module" src="/multiplayer/grid-play.mjs"></script></body></html>

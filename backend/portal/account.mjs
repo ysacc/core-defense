@@ -3,7 +3,12 @@ import { api, auth, session } from './auth-client.mjs';
 const $ = id => document.getElementById(id);
 const accountUrl = new URL(location.href);
 const afterLogin = accountUrl.searchParams.get('chess');
-const chessUrl = new URL('/chess-pro/', location.origin);
+const targetGames = new Map([
+  ['ajedrez-clasico','/juegos/ajedrez-clasico/'],
+  ['tres-en-raya','/juegos/tres-en-raya/'],
+  ['cuatro-en-linea','/juegos/cuatro-en-linea/'],
+]);
+const chessUrl = new URL(targetGames.get(accountUrl.searchParams.get('game')) ?? '/chess-pro/', location.origin);
 chessUrl.searchParams.set('mode', 'online');
 if (/^[a-f0-9-]{36}$/i.test(afterLogin ?? '')) chessUrl.searchParams.set('room', afterLogin);
 function list(id, values, render) {

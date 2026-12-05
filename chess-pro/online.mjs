@@ -1,6 +1,9 @@
 const $=id=>document.getElementById(id);
 
-export function onlineChess(onState){
+export function onlineChess(onState,{
+  game='chess-pro', page='/chess-pro/', colors=['blancas','negras'],
+}={}){
+  const endpoint=game==='chess-pro'?'/chess/rooms':'/multiplayer/'+game+'/rooms';
   let room,revision=0,timer,busy=false,lastVersion=-1;
   const message=$('room-message'),link=$('room-link'),login=$('room-login');
   function showError(error){
@@ -8,6 +11,7 @@ export function onlineChess(onState){
     const account = new URL('/cuenta/', location.origin);
     const code = $('invite-code').value.trim();
     account.searchParams.set('chess', code || 'online');
+    if(game!=='chess-pro')account.searchParams.set('game',game);
     login.href = account.href;
     message.textContent=error.message;
   }
@@ -19,7 +23,7 @@ export function onlineChess(onState){
   function accept(state){
     if(state.version<lastVersion)return;
     lastVersion=state.version;
-    message.textContent=state.side==='w'?'Juegas con blancas.':'Juegas con negras.';
+    message.textContent='Juegas con '+colors[state.side==='w'?0:1]+'.';
     onState(state);
   }
   function poll(api, generation){
@@ -27,7 +31,7 @@ export function onlineChess(onState){
       if(generation!==revision)return;
       try{
         if(!document.hidden){
-          const state=await api('/chess/rooms/'+room);
+          const state=await api(endpoint+'/'+room);
           if(generation===revision)accept(state);
         }
       }catch(error){
@@ -65,7 +69,7 @@ export function onlineChess(onState){
       if(generation!==revision)return;
       room=state.id;
       api=client;
-      const invitation=new URL('/chess-pro/',location.origin);
+      const invitation=new URL(page,location.origin);
       invitation.searchParams.set('room',room);
       link.href=invitation.href;
       link.textContent='Enlace de invitación · '+room;
@@ -82,17 +86,17 @@ export function onlineChess(onState){
       }
     }
   }
-  $('create-room').onclick=()=>connect('/chess/rooms');
+  $('create-room').onclick=()=>connect(endpoint);
   $('join-room').onsubmit=event=>{
     event.preventDefault();
-    void connect('/chess/rooms/'+encodeURIComponent($('invite-code').value.trim())+'/join');
+    void connect(endpoint+'/'+encodeURIComponent($('invite-code').value.trim())+'/join');
   };
   return {leave,get busy(){return busy},async move(move,version){
     if(!room||busy)return;
     busy=true;
     const generation=revision;
     try{
-      const state=await api('/chess/rooms/'+room+'/move',{method:'PUT',body:{move,version}});
+      const state=await api(endpoint+'/'+room+'/move',{method:'PUT',body:{move,version}});
       if(generation===revision)accept(state);
     }catch(error){if(generation===revision)showError(error)}
     finally{if(generation===revision)busy=false}

@@ -1,0 +1,22 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ajedrez clásico | Arcade Nexus</title><link rel="stylesheet" href="/chess-pro/board.css"></head>
+<body data-rules="classic"><main>
+<a href="/">← Todos los juegos</a>
+<header class="chess-header"><div><h1>Ajedrez clásico</h1><p>Enfrenta a la IA, comparte el tablero o invita a otra persona.</p></div></header>
+<label for="play-mode">Modo de juego</label>
+<select id="play-mode"><option value="ai">Contra la IA</option><option value="local">Dos jugadores en este dispositivo</option><option value="online">Dos jugadores en línea</option></select>
+<section id="online-room" hidden>
+  <button id="create-room" type="button">Crear sala privada</button>
+  <form id="join-room"><label for="invite-code">Código de invitación</label><input id="invite-code" required maxlength="36"><button>Unirse</button></form>
+  <p id="room-message" role="status"></p><a id="room-login" href="/cuenta/" target="_top" hidden>Iniciar sesión</a>
+  <a id="room-link" target="_blank" rel="noopener" hidden>Abrir enlace de invitación</a>
+</section>
+<p><label for="promotion">Al coronar un peón</label> <select id="promotion"><option value="0">Dama</option><option value="1">Torre</option><option value="2">Alfil</option><option value="3">Caballo</option></select></p>
+<div class="chess-status"><p id="status" role="status"></p><p id="last-move" class="last-move"></p></div>
+<div class="chess-field">
+  <div class="ranks" aria-hidden="true"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div>
+  <div id="board" role="group" aria-label="Tablero de ajedrez. Usa las flechas para navegar y Entrar para seleccionar."></div>
+  <div class="files" aria-hidden="true"><span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span></div>
+</div>
+<div class="actions"><button id="undo" type="button">Deshacer turno</button><button id="reset" type="button">Reiniciar</button></div>
+<details class="chess-guide"><summary>Reglas y controles</summary><p>Incluye jaque mate, enroque, captura al paso, promoción y tablas. Selecciona una pieza para ver sus destinos legales.</p></details>
+</main><script type="module" src="/chess-pro/play.mjs"></script><script>if(window!==parent){const send=()=>parent.postMessage("nexus-game-input",location.origin);document.addEventListener("pointerdown",send);document.addEventListener("keydown",send);document.addEventListener("nexus-game-finished",()=>parent.postMessage("nexus-game-finished",location.origin));}</script></body></html>

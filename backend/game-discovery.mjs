@@ -6,6 +6,8 @@ export const categories = [
 ];
 
 export const gameTips = {
+  'ajedrez-clasico':['Desarrolla tus piezas y protege al rey. El enroque es posible si la trayectoria está libre y segura.', 'Antes de coronar un peón, elige la pieza de promoción en el selector.'],
+  'cuatro-en-linea':['Las fichas caen hasta el primer espacio disponible. Controla las columnas centrales para abrir más líneas.', 'Intenta construir dos opciones de victoria simultáneas y bloquea las amenazas directas.'],
   'circuito-lunar':['Pulsar dos veces la misma casilla deshace su efecto. Antes de repetirla, revisa qué vecinas quieres cambiar.',
     'Trabaja de arriba hacia abajo: si queda una luz en la fila superior, prueba la casilla justo debajo. Deja las últimas filas para el final.'],
   overdrive:['Construye las primeras torres antes de iniciar la oleada. Una curva del camino permite atacar al enemigo durante más tiempo.', 'Fusiona torres del mismo tipo y nivel. Conserva una defensa activa mientras preparas la siguiente fusión.'],

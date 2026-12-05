@@ -30,6 +30,7 @@
     "@electric-sql/pglite": "^0.6.1",
     "@neon/auth": "^0.8.2",
     "@playwright/test": "^1.65.2",
+    "chess.js": "1.4.0",
     "esbuild": "^0.28.2",
     "motion": "15.0.1",
     "three": "^0.170.0"

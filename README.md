@@ -43,3 +43,5 @@ La publicidad permanece desactivada. Consulta la lista de dependencias y verific
 Chess Pro permite jugar contra la IA, compartir el dispositivo o crear una sala privada en línea. Cada participante en línea inicia sesión con su propia cuenta. Quien crea la sala juega con blancas y comparte el enlace o el código. La otra persona abre el enlace y elige **Unirse**. Las salas vencen a las 24 horas y usan las mismas reglas del modo local, validadas en el servidor. La migración aditiva `db/010-chess-rooms.sql` debe aplicarse antes de publicar la función con las rutas de salas.
 
 Tres en Raya permite jugar contra la IA o por turnos en el mismo dispositivo.
+
+Ajedrez clásico, Tres en Raya y Cuatro en Línea también ofrecen salas privadas en línea. La cuenta y la invitación siguen el mismo flujo que Chess Pro. El código pertenece al juego donde se creó. Ajedrez clásico usa chess.js para validar las reglas tanto en el navegador como en el servidor. Aplica `db/011-multiplayer-games.sql` antes de desplegar la función multijugador para agregar los títulos al catálogo y asociar las salas a su juego. Las salas anteriores conservan la variante Chess Pro.

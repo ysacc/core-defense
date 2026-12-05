@@ -280,3 +280,21 @@ test('account signs in through the same origin and returns to the invited chess 
   await expect(page).toHaveURL(new RegExp('/chess-pro/\\?mode=online&room='+id+'$'));
   await expect(page.getByLabel('Código de invitación')).toHaveValue(id);
 });
+
+test('classic chess and four in a row are playable locally',async({page})=>{
+  await page.goto('/juegos/ajedrez-clasico/');
+  await expect(page.getByRole('button',{name:'b1 · caballo (blancas)',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:/dragón|asesino|mago/})).toHaveCount(0);
+  await page.getByLabel('Modo de juego').selectOption('local');
+  await page.getByRole('button',{name:'e2 · peón (blancas)',exact:true}).click();
+  await page.getByRole('button',{name:'e4 · vacía · destino legal',exact:true}).click();
+  await expect(page.getByRole('button',{name:'e4 · peón (blancas)',exact:true})).toBeVisible();
+
+  await page.goto('/juegos/cuatro-en-linea/');
+  const grid=page.locator('#match-board');
+  await expect(grid.getByRole('button')).toHaveCount(42);
+  await grid.getByRole('button',{name:'Columna 1, fila 1 · vacía',exact:true}).click();
+  await expect(grid.getByRole('button',{name:'Columna 1, fila 6 · rojas',exact:true})).toBeVisible();
+  await page.getByLabel('Modo de juego').selectOption('online');
+  await expect(page.getByRole('button',{name:'Crear sala privada'})).toBeVisible();
+});

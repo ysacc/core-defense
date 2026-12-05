@@ -18,7 +18,7 @@ const adVerification = adsenseVerification(process.env, origin);
 await rm(destination,{recursive:true,force:true});
 await mkdir(destination,{recursive:true});
 const assets = [
-  'acerca','admin','art','chess-pro','cuenta','desafio','juegos','privacidad','terminos','zombie-siege',
+  'acerca','admin','art','chess-pro','cuenta','desafio','juegos','multiplayer','privacidad','terminos','zombie-siege',
   'ad-manager.mjs','ad-display.mjs','arena3d.js','catalog.js','catalog-data.mjs','classic.js','game.js','game-shell.mjs','game-shell.css',
   'game-arcade.mjs','save-2048.mjs','index.html','manifest.webmanifest','map.js','nexus.css','offline.html','overdrive.html',
   'partners.json','portal.css','privacy.mjs','pwa.mjs','style.css',
@@ -56,6 +56,12 @@ async function metadata(file,path,title,description,image,structured,extra='') {
   const meta = `<link rel="canonical" href="${origin}${path}"><meta property="og:type" content="website"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:image" content="${origin}${image}"><meta property="og:url" content="${origin}${path}"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">${JSON.stringify(structured).replaceAll('<','\\u003c')}</script>${extra}`;
   await writeFile(target,source.replace('</head>',meta+'</head>'));
 }
+await build({
+  entryPoints:[fileURLToPath(new URL('classic-chess.mjs',import.meta.url))],
+  outfile:fileURLToPath(new URL('chess-classic.mjs',destination)),
+  bundle:true,minify:true,format:'esm',platform:'browser',target:'es2022',
+});
+await cp(new URL('node_modules/chess.js/LICENSE',import.meta.url),new URL('vendor/chessjs-LICENSE.txt',destination));
 await metadata('index.html','/','Arcade Nexus','Videojuegos gratuitos de navegador.','/art/overdrive-hero.webp',
   {'@context':'https://schema.org','@type':'WebSite',name:'Arcade Nexus',url:origin+'/'},adVerification?.meta);
 if (adVerification) await writeFile(new URL('ads.txt',destination),adVerification.adsTxt);
@@ -121,7 +127,7 @@ await writeFile(new URL('sitemap.xml',destination),
 await writeFile(new URL('robots.txt',destination),'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /cuenta/\nSitemap: '+origin+'/sitemap.xml\n');
 
 const offline = ['/',...categories.map(categoryPath), '/offline.html','/desafio/','/overdrive.html','/chess-pro/','/zombie-siege/',
-  '/chess-pro/board.css','/chess-pro/rules.mjs','/chess-pro/online.mjs',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),
+  '/chess-classic.mjs','/chess-pro/play.mjs','/multiplayer/grid.css','/multiplayer/grid-play.mjs','/multiplayer/grid-rules.mjs','/chess-pro/board.css','/chess-pro/rules.mjs','/chess-pro/online.mjs',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),
   '/zombie-siege/game.js','/zombie-siege/style.css','/arena3d.js','/vendor/three.module.js',
   '/catalog.js','/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',
   '/nexus.css','/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css','/game-shell.mjs','/game-motion.mjs','/game-shell.css','/game-arcade.mjs','/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',

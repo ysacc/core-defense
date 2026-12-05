@@ -26,6 +26,7 @@ before(async () => {
   await db.exec(monetizationMigration);
   await db.exec(monetizationMigration);
   await db.exec(await readFile(new URL('../../db/010-chess-rooms.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../../db/011-multiplayer-games.sql',import.meta.url),'utf8'));
   // PGlite has one underlying connection. Hold its transaction lock until release.
   const pool = {
     query: (...args) => db.query(...args),
@@ -307,4 +308,20 @@ test('private chess rooms enforce membership, turns, move legality and concurren
   assert.equal(synced.version,1);
   assert.equal(synced.turn,'b');
   assert.equal(synced.board[4][4],'wp');
+});
+
+test('each multiplayer room enforces its own rules and cannot be joined through another game',async()=>{
+  for(const game of ['ajedrez-clasico','tres-en-raya','cuatro-en-linea']){
+    const base='/api/multiplayer/'+game+'/rooms';
+    const {status,data}=await request('POST',base,other);
+    assert.equal(status,200);
+    const path=base+'/'+data.id;
+    assert.equal((await request('POST','/api/chess/rooms/'+data.id+'/join',player)).status,404);
+    assert.equal((await request('POST',path+'/join',player)).data.ready,true);
+    const move=game==='ajedrez-clasico'?[6,4,4,4]:[0,0];
+    const played=await request('PUT',path+'/move',other,{version:0,move});
+    assert.equal(played.status,200);
+    assert.equal(played.data.turn,'b');
+    assert.equal(game==='ajedrez-clasico'?played.data.board[4][4]:played.data.board[game==='cuatro-en-linea'?5:0][0],game==='ajedrez-clasico'?'wp':'w');
+  }
 });

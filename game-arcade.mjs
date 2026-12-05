@@ -7,6 +7,8 @@ export const records = new Map([
   ['space-survivor','nexus-best-space-survivor'],
 ]);
 export const tutorials = {
+  'ajedrez-clasico':'Selecciona una pieza y elige el destino marcado. Para jugar en línea, comparte una sala privada con otra cuenta.',
+  'cuatro-en-linea':'Elige una columna y conecta cuatro fichas. Puedes compartir el tablero o invitar a otra persona a una sala privada.',
   overdrive:'Elige una torre, toca una plataforma y comienza la oleada. Fusiona torres iguales entre oleadas.',
   'zombie-siege':'Elige una defensa con suficientes monedas y colócala en un carril. Refuerza los carriles con más zombis.',
   'chess-pro':'Selecciona una pieza para descubrir sus movimientos. Luego elige una casilla legal para moverla.',
