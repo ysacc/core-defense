@@ -1,14 +1,80 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chess Pro Evolution</title><link rel="stylesheet" href="../style.css"><style>main{max-width:650px}#board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:3px solid #64718b;border-radius:10px;overflow:hidden}#board button{border:0;border-radius:0;padding:0;font-size:clamp(22px,6vw,43px);aspect-ratio:1;color:#fff2d2;text-shadow:0 2px 3px #111}#board button.black{color:#242837;text-shadow:0 1px #ddd}#board button.sel{box-shadow:inset 0 0 0 4px gold}#board button.legal{box-shadow:inset 0 0 0 4px #42dfa0}a{color:#a79aff}</style></head><body><main><a href="../">← Todos los juegos</a><header><div><small>STRATEGY / EVOLUTION</small><h1>CHESS <span>PRO</span></h1><p>Ajedrez extendido contra la IA</p></div><button id="reset">Reiniciar</button></header><p id="status" role="status"></p><div id="board"></div><p>🐉 Dragón: torre + caballo. ⚔ Asesino: salto diagonal de dos casillas. ✦ Mago: hasta dos casillas en cualquier dirección.</p><button id="undo">Deshacer turno</button></main><script type="module">
-const $=id=>document.getElementById(id),sym={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟',d:'🐉',a:'⚔',m:'✦'},val={k:1000,q:9,r:5,b:3,n:3,p:1,d:8,a:3,m:4};let b,turn,sel,history,over,epoch=0;const opp=s=>s==='w'?'b':'w',copy=b=>b.map(r=>r.slice()),inside=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chess Pro Evolution</title><link rel="stylesheet" href="/chess-pro/board.css"></head>
+<body><main>
+<a href="/juegos/chess-pro/">← Chess Pro en Arcade Nexus</a>
+<header class="chess-header"><div><h1>Chess Pro Evolution</h1><p>Ajedrez extendido contra la IA</p></div></header>
+<div class="chess-status"><p id="status" role="status"></p><p id="last-move" class="last-move"></p></div>
+<div class="chess-field">
+  <div class="ranks" aria-hidden="true"><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div>
+  <div id="board" role="group" aria-label="Tablero de ajedrez. Usa las flechas para navegar y Entrar para seleccionar."></div>
+  <div class="files" aria-hidden="true"><span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span></div>
+</div>
+<div class="actions"><button id="undo" type="button">Deshacer turno</button><button id="reset" type="button">Reiniciar</button></div>
+<details class="chess-guide"><summary>Piezas especiales y controles</summary><p>Dragón: torre y caballo. Asesino: salta dos casillas en diagonal. Mago: avanza hasta dos casillas en cualquier dirección. Selecciona una pieza para ver sus destinos legales.</p></details>
+</main><script type="module">
+const $=id=>document.getElementById(id),sym={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟',d:'🐉',a:'⚔',m:'✦'},val={k:1000,q:9,r:5,b:3,n:3,p:1,d:8,a:3,m:4};const names={k:'rey',q:'dama',r:'torre',b:'alfil',n:'caballo',p:'peón',d:'dragón',a:'asesino',m:'mago'};
+const square=(r,c)=>String.fromCharCode(97+c)+(8-r);
+const board=$('board');
+let b,turn,sel,history,over,lastMove,focusIndex=48,epoch=0;const opp=s=>s==='w'?'b':'w',copy=b=>b.map(r=>r.slice()),inside=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
 function pseudo(b,r,c,attack=false){let p=b[r][c];if(!p)return [];let [s,t]=p,o=[];const add=(x,y)=>{if(inside(x,y)&&b[x][y]?.[0]!==s)o.push([x,y])},line=(dx,dy,n)=>{for(let i=1;i<=n;i++){let x=r+i*dx,y=c+i*dy;if(!inside(x,y)||b[x][y]?.[0]===s)break;o.push([x,y]);if(b[x][y])break}};let orth=[[1,0],[-1,0],[0,1],[0,-1]],diag=[[1,1],[1,-1],[-1,1],[-1,-1]];if(t==='p'){let d=s==='w'?-1:1;for(let y of [-1,1])if(inside(r+d,c+y)&&(attack||b[r+d][c+y]?.[0]===opp(s)))o.push([r+d,c+y]);if(!attack&&inside(r+d,c)&&!b[r+d][c]){o.push([r+d,c]);if(r===(s==='w'?6:1)&&!b[r+2*d][c])o.push([r+2*d,c])}}if('rqdmk'.includes(t))orth.forEach(([x,y])=>line(x,y,t==='k'?1:t==='m'?2:7));if('bqmk'.includes(t))diag.forEach(([x,y])=>line(x,y,t==='k'?1:t==='m'?2:7));if('nd'.includes(t))for(let x of [-2,-1,1,2])for(let y of [-2,-1,1,2])if(Math.abs(x)+Math.abs(y)===3)add(r+x,c+y);if(t==='a')diag.forEach(([x,y])=>add(r+2*x,c+2*y));return o}
 function check(b,s){let k;for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]===s+'k')k=[r,c];if(!k)return true;for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]?.[0]===opp(s)&&pseudo(b,r,c,true).some(([x,y])=>x===k[0]&&y===k[1]))return true;return false}
 function apply(b,r,c,x,y){let n=copy(b);n[x][y]=n[r][c];n[r][c]=null;if(n[x][y][1]==='p'&&(x===0||x===7))n[x][y]=n[x][y][0]+'q';return n}
 function legal(b,r,c){return pseudo(b,r,c).filter(([x,y])=>b[x][y]?.[1]!=='k'&&!check(apply(b,r,c,x,y),b[r][c][0]))}
 function all(b,s){let a=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]?.[0]===s)for(let [x,y] of legal(b,r,c))a.push([r,c,x,y]);return a}
 function score(b){return b.flat().reduce((n,p)=>n+(p?(p[0]==='b'?1:-1)*val[p[1]]:0),0)}
-function move(m){b=apply(b,...m);turn=opp(turn);sel=null;let a=all(b,turn);over=!a.length;$('status').textContent=over?(check(b,turn)?(turn==='b'?'¡Ganaste por jaque mate!':'La IA gana por jaque mate.'):'Tablas por ahogado.'):(check(b,turn)?'¡Jaque! ':'')+(turn==='w'?'Tu turno':'Turno de la IA');draw()}
+function move(m){lastMove=m;b=apply(b,...m);turn=opp(turn);sel=null;let a=all(b,turn);over=!a.length;$('status').textContent=over?(check(b,turn)?(turn==='b'?'¡Ganaste por jaque mate!':'La IA gana por jaque mate.'):'Tablas por ahogado.'):(check(b,turn)?'¡Jaque! ':'')+(turn==='w'?'Tu turno':'Turno de la IA');draw(true)}
 function ai(){if(over||turn!=='b')return;let best=null,v=-Infinity;for(let m of all(b,'b')){let n=apply(b,...m),a=all(n,'w'),q=a.length?Math.min(...a.map(x=>score(apply(n,...x)))):check(n,'w')?10000:0;q+=Math.random()*.08;if(q>v){v=q;best=m}}if(best)move(best)}
-function tap(r,c){if(over||turn!=='w')return;if(sel&&legal(b,...sel).some(([x,y])=>x===r&&y===c)){history.push(copy(b));move([...sel,r,c]);let e=epoch;if(!over)setTimeout(()=>{if(e===epoch)ai()},250);return}sel=b[r][c]?.[0]==='w'?[r,c]:null;draw()}
-function draw(){let options=sel?legal(b,...sel):[];$('board').replaceChildren();for(let r=0;r<8;r++)for(let c=0;c<8;c++){let p=b[r][c],o=document.createElement('button');o.style.background=(r+c)%2?'#4a5974':'#a4aebb';o.textContent=p?sym[p[1]]:'';o.className=(p?.[0]==='b'?'black ':'')+(sel?.[0]===r&&sel?.[1]===c?'sel ':'')+(options.some(([x,y])=>x===r&&y===c)?'legal':'');o.setAttribute('aria-label',String.fromCharCode(97+c)+(8-r)+(p?' '+p:''));o.onclick=()=>tap(r,c);$('board').append(o)}}
-function reset(){epoch++;b=Array.from({length:8},()=>Array(8).fill(null));['r','a','m','q','k','b','d','r'].forEach((t,c)=>{b[0][c]='b'+t;b[1][c]='bp';b[6][c]='wp';b[7][c]='w'+t});turn='w';sel=null;over=false;history=[];$('status').textContent='Tu turno: selecciona una pieza.';draw()}$('reset').onclick=reset;$('undo').onclick=()=>{if(!history.length)return;epoch++;b=history.pop();turn='w';sel=null;over=false;$('status').textContent='Turno restaurado';draw()};reset();
+function tap(r,c){if(over||turn!=='w')return;if(sel&&legal(b,...sel).some(([x,y])=>x===r&&y===c)){history.push({board:copy(b),lastMove});move([...sel,r,c]);let e=epoch;if(!over)setTimeout(()=>{if(e===epoch)ai()},250);return}sel=b[r][c]?.[0]==='w'?[r,c]:null;draw()}
+function draw(animateMove=false){
+  const options=sel?legal(b,...sel):[];
+  const restoreFocus=board.contains(document.activeElement);
+  const cells=document.createDocumentFragment();
+  const [fromR,fromC,toR,toC]=lastMove??[];
+  $('last-move').textContent=lastMove?'Última jugada: '+square(fromR,fromC)+' → '+square(toR,toC):'';
+  $('undo').disabled=!history.length;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const piece=b[r][c], button=document.createElement('button'), index=r*8+c;
+    const selected=sel?.[0]===r&&sel?.[1]===c;
+    const legalTarget=options.some(([x,y])=>x===r&&y===c);
+    const destination=toR===r&&toC===c;
+    button.type='button';
+    button.tabIndex=index===focusIndex?0:-1;
+    button.classList.toggle('dark',Boolean((r+c)%2));
+    button.classList.toggle('black',piece?.[0]==='b');
+    button.classList.toggle('sel',selected);
+    button.classList.toggle('legal',legalTarget);
+    button.classList.toggle('capture',Boolean(legalTarget&&piece));
+    button.classList.toggle('last',destination||(fromR===r&&fromC===c));
+    const label=piece?' · '+names[piece[1]]+' ('+(piece[0]==='w'?'blancas':'negras')+')':' · vacía';
+    button.setAttribute('aria-label',square(r,c)+label+(legalTarget?' · destino legal':''));
+    button.setAttribute('aria-pressed',String(selected));
+    if(piece){
+      const image=document.createElement('img');
+      image.className='chess-piece'+(animateMove&&destination?' arrived':'');
+      image.src='/chess-pro/art/'+piece+'.png';
+      image.alt='';
+      image.draggable=false;
+      image.onerror=()=>image.replaceWith(document.createTextNode(sym[piece[1]]));
+      button.append(image);
+    }
+    button.onfocus=()=>{
+      if(focusIndex===index)return;
+      board.children[focusIndex].tabIndex=-1;
+      focusIndex=index;
+      button.tabIndex=0;
+    };
+    button.onclick=()=>tap(r,c);
+    cells.append(button);
+  }
+  board.replaceChildren(cells);
+  if(restoreFocus)board.children[focusIndex].focus({preventScroll:true});
+}
+board.addEventListener('keydown',event=>{
+  const offset={ArrowUp:-8,ArrowDown:8,ArrowLeft:-1,ArrowRight:1}[event.key];
+  if(!offset||event.target.parentElement!==board)return;
+  event.preventDefault();
+  const column=focusIndex%8;
+  if((offset===-1&&column===0)||(offset===1&&column===7))return;
+  board.children[focusIndex+offset]?.focus();
+});
+function reset(){epoch++;b=Array.from({length:8},()=>Array(8).fill(null));['r','a','m','q','k','b','d','r'].forEach((t,c)=>{b[0][c]='b'+t;b[1][c]='bp';b[6][c]='wp';b[7][c]='w'+t});turn='w';sel=null;over=false;lastMove=null;focusIndex=48;history=[];$('status').textContent='Tu turno: selecciona una pieza.';draw()}$('reset').onclick=reset;$('undo').onclick=()=>{if(!history.length)return;epoch++;({board:b,lastMove}=history.pop());turn='w';sel=null;over=false;$('status').textContent='Turno restaurado';draw()};reset();
 </script><script>if(window!==parent){const send=()=>parent.postMessage("nexus-game-input",location.origin);document.addEventListener("pointerdown",send);document.addEventListener("keydown",send);document.addEventListener("nexus-game-finished",()=>parent.postMessage("nexus-game-finished",location.origin));}</script></body></html>

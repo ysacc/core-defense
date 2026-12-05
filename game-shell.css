@@ -51,3 +51,5 @@ body:has(.nexus-game-tools) .daily{border-top:2px solid var(--game-accent,#bc9df
   .nexus-play-page :is(button,.tile) {transition: border-color .15s,filter .15s}
   .nexus-play-page button:not(:disabled):hover {border-color: var(--game-accent);filter: brightness(1.12)}
 }
+
+.nexus-play-page iframe.chess-frame {height:clamp(520px, calc(100vw + 90px), 810px)}

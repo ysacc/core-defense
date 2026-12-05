@@ -168,3 +168,26 @@ for (const reducedMotion of ['no-preference','reduce']) {
     expect(animations).toBe(reducedMotion==='reduce'?0:2);
   });
 }
+
+test('Chess Pro shows coordinates, renders pieces without WebGL and supports keyboard moves',async({page})=>{
+  await page.goto('/chess-pro/');
+  await expect(page.locator('.files span')).toHaveText(['a','b','c','d','e','f','g','h']);
+  await expect(page.locator('.ranks span')).toHaveText(['8','7','6','5','4','3','2','1']);
+  const board=page.locator('#board');
+  await expect(board.locator('img')).toHaveCount(32);
+  await expect.poll(()=>board.locator('img').evaluateAll(images=>images.every(image=>image.complete&&image.naturalWidth>0))).toBe(true);
+  const pawn=board.getByRole('button',{name:'e2 · peón (blancas)',exact:true});
+  await pawn.focus();
+  await pawn.press('Enter');
+  await expect(pawn).toHaveAttribute('aria-pressed','true');
+  const target=board.getByRole('button',{name:'e3 · vacía · destino legal',exact:true});
+  await pawn.press('ArrowUp');
+  await expect(target).toBeFocused();
+  await target.press('Enter');
+  await expect(board.getByRole('button',{name:'e3 · peón (blancas)',exact:true})).toBeVisible();
+  await expect(board.locator('button.last')).toHaveCount(2);
+  await expect(page.locator('#last-move')).toContainText('Última jugada:');
+  await page.getByRole('button',{name:'Deshacer turno'}).click();
+  await expect(pawn).toBeVisible();
+  await expect(page.locator('#last-move')).toBeEmpty();
+});
