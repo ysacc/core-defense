@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import games from '../catalog-data.mjs';
+import {categories,gameTips,categoryPath} from './game-discovery.mjs';
 import { ecosystemNavigation } from './ecosystem.mjs';
 import { adsenseVerification } from './adsense.mjs';
 
@@ -61,16 +62,58 @@ for (const game of games) {
   const source = await readFile(location,'utf8');
   await writeFile(location,source.replace('</body>','<script type="module" src="/game-shell.mjs"></script></body>'));
 }
+const categoryFor = game => categories.find(category => category.name === game.category);
+const gameList = entries => '<ul>' + entries.map(game =>
+  '<li><a href="' + game.url + '">' + escape(game.title) + '</a> — ' + escape(game.desc) + '</li>'
+).join('') + '</ul>';
+const categoryLinks = categories.map(category =>
+  '<li><a href="' + categoryPath(category) + '">' + escape(category.name) + '</a></li>'
+).join('');
+for (const game of games) {
+  const category = categoryFor(game);
+  const tips = gameTips[game.id];
+  if (!category || !tips) throw new Error('Missing editorial content for ' + game.id);
+  const related = games.filter(candidate => candidate.id !== game.id && candidate.category === game.category).slice(0,3);
+  const more = related.length ? '<h2>Juegos relacionados</h2>' + gameList(related) : '';
+  const entry = new URL('juegos/'+game.id+'/index.html',destination);
+  const html = await readFile(entry,'utf8');
+  const section = '<section aria-labelledby="game-tips"><h2 id="game-tips">Consejos para jugar</h2><ol>' +
+    tips.map(tip => '<li>'+escape(tip)+'</li>').join('') + '</ol><p><a href="' +
+    categoryPath(category) + '">Explorar juegos de ' + escape(category.name.toLowerCase()) + '</a></p>' + more + '</section>';
+  await writeFile(entry,html.replace('</main>',section+'</main>'));
+}
+for (const category of categories) {
+  const path = categoryPath(category);
+  const entries = games.filter(game => game.category === category.name);
+  const title = 'Juegos de ' + category.name.toLowerCase() + ' gratis';
+  const file = path.slice(1)+'index.html';
+  await mkdir(new URL(path.slice(1),destination),{recursive:true});
+  await writeFile(new URL(file,destination),`<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} | Arcade Nexus</title>
+<meta name="description" content="${escape(category.description)}"><link rel="stylesheet" href="/portal.css"></head>
+<body><main class="page"><nav aria-label="Ruta"><a href="/">Arcade Nexus</a> › ${escape(category.name)}</nav>
+<h1>${escape(title)}</h1><p>${escape(category.description)}</p>${gameList(entries)}
+<nav aria-label="Otras categorías"><h2>Más categorías</h2><ul>${categoryLinks}</ul></nav></main></body></html>`);
+  await metadata(file,path,title,category.description,'/art/'+entries[0].id+'.webp',{
+    '@context':'https://schema.org','@type':'CollectionPage',name:title,url:origin+path,
+  });
+}
+
 const portal = new URL('index.html', destination);
 const portalHtml = await readFile(portal, 'utf8');
-await writeFile(portal, portalHtml.replace('<!-- ecosystem-navigation -->', ecosystem));
-const urls = ['/',...games.map(game=>game.url),'/acerca/','/desafio/','/privacidad/','/terminos/'];
+await writeFile(portal, portalHtml.replace('<!-- ecosystem-navigation -->', ecosystem).replace('<!-- category-directory -->','<nav aria-label="Guías por categoría"><h2>Explora por categoría</h2><ul>'+categoryLinks+'</ul></nav>').replace('<!-- game-directory -->',gameList(games)));
+for (const file of ['overdrive.html','chess-pro/index.html','zombie-siege/index.html','offline.html']) {
+  const route = new URL(file,destination);
+  const html = await readFile(route,'utf8');
+  await writeFile(route,html.replace('</head>','<meta name="robots" content="noindex"></head>'));
+}
+const urls = ['/',...categories.map(categoryPath),...games.map(game=>game.url),'/acerca/','/desafio/','/privacidad/','/terminos/'];
 await writeFile(new URL('sitemap.xml',destination),
   '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
   urls.map(path=>'<url><loc>'+origin+path+'</loc></url>').join('')+'</urlset>');
 await writeFile(new URL('robots.txt',destination),'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /cuenta/\nSitemap: '+origin+'/sitemap.xml\n');
 
-const offline = ['/', '/offline.html','/desafio/','/overdrive.html','/chess-pro/','/zombie-siege/',
+const offline = ['/',...categories.map(categoryPath), '/offline.html','/desafio/','/overdrive.html','/chess-pro/','/zombie-siege/',
   '/zombie-siege/game.js','/zombie-siege/style.css','/arena3d.js','/vendor/three.module.js',
   '/catalog.js','/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',
   '/nexus.css','/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css','/game-shell.mjs','/game-shell.css','/game-arcade.mjs','/save-2048.mjs',
