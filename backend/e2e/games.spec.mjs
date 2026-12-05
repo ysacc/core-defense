@@ -323,3 +323,37 @@ test('the public lobby joins in one click and private rooms expose a short invit
   await page.getByRole('button',{name:'Crear sala privada'}).click();
   await expect(page.getByRole('link',{name:'Abrir enlace de invitación'})).toHaveAttribute('href',new RegExp('/r/'+code+'$'));
 });
+
+test('classic multiplayer bypasses the old room client and recovers from a mismatched room',async({page})=>{
+  const id='0a000000-1111-4444-8888-aaaaaaaaaaaa';
+  let staleRequested=false;
+  await page.route('**/chess-pro/online.mjs',route=>{
+    staleRequested=true;
+    return route.abort();
+  });
+  await page.route('**/api/multiplayer/ajedrez-clasico/rooms',route=>route.fulfill({json:[]}));
+  await page.route('**/nexus-auth.mjs',route=>route.fulfill({
+    contentType:'text/javascript',body:`
+      import { classicInitial } from '/chess-classic.mjs';
+      let attempts=0;
+      export async function session(){return {id:'fixture'};}
+      export async function api(path,options={}){
+        if(path!=='/multiplayer/ajedrez-clasico/rooms/public'||options.method!=='POST')throw new Error('Wrong game endpoint');
+        const room={id:'${id}',side:'w',ready:false,public:true,turn:'w',version:0};
+        const initial=classicInitial();
+        if(++attempts===1)return {...room,game:'chess-pro',board:initial.board};
+        return {...room,...initial,game:'ajedrez-clasico'};
+      }
+    `,
+  }));
+  await page.goto('/juegos/ajedrez-clasico/');
+  await page.getByLabel('Modo de juego').selectOption('online');
+  const create=page.getByRole('button',{name:'Crear sala pública'});
+  await create.click();
+  await expect(page.locator('#room-message')).toContainText('La sala no coincide');
+  await expect(create).toBeEnabled();
+  await create.click();
+  await expect(page.locator('#room-message')).toHaveText('Juegas con blancas.');
+  await expect(page.locator('#status')).toHaveText('Esperando al segundo jugador.');
+  expect(staleRequested).toBe(false);
+});

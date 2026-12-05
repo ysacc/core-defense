@@ -17,7 +17,9 @@ export function onlineChess(onState,{
     account.searchParams.set('chess', code || 'online');
     if(game!=='chess-pro')account.searchParams.set('game',game);
     login.href = account.href;
-    message.textContent=error.message;
+    message.textContent=error instanceof TypeError || error instanceof SyntaxError
+      ? 'No pudimos abrir la sala. Intenta de nuevo.'
+      : error.message;
   }
   async function getApi(){
     const {api,session}=await import('/nexus-auth.mjs');
@@ -25,10 +27,14 @@ export function onlineChess(onState,{
     return api;
   }
   function accept(state){
+    if(!state || typeof state.id!=='string' || (room&&state.id!==room) ||
+        (state.game&&state.game!==game) || !Array.isArray(state.board) ||
+        !Number.isInteger(state.version) || (game==='ajedrez-clasico'&&!Array.isArray(state.moves)))
+      throw new Error('La sala no coincide con este juego o no se pudo sincronizar. Actualiza la página e inténtalo de nuevo.');
     if(state.version<lastVersion)return;
+    onState(state);
     lastVersion=state.version;
     message.textContent='Juegas con '+colors[state.side==='w'?0:1]+'.';
-    onState(state);
   }
   function poll(api, generation){
     timer=setTimeout(async()=>{
@@ -114,6 +120,7 @@ export function onlineChess(onState,{
       if(generation!==revision)return;
       const state=await client(path,{method:'POST'});
       if(generation!==revision)return;
+      accept(state);
       room=state.id;
       api=client;
       $('lobby').hidden=true;
@@ -129,7 +136,6 @@ export function onlineChess(onState,{
         $('invite-code').value=state.invite||room;
         pendingInvite=$('invite-code').value;
       }
-      accept(state);
       poll(api,generation);
     }catch(error){
       if(generation===revision)showError(error);

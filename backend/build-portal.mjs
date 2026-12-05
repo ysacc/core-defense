@@ -62,6 +62,29 @@ await build({
   bundle:true,minify:true,format:'esm',platform:'browser',target:'es2022',
 });
 await cp(new URL('node_modules/chess.js/LICENSE',import.meta.url),new URL('vendor/chessjs-LICENSE.txt',destination));
+// A new page must never use the previous service worker's multiplayer protocol.
+async function versionedAsset(path, dependencies = {}){
+  let source = await readFile(new URL(path.slice(1),destination),'utf8');
+  for (const [original,replacement] of Object.entries(dependencies))
+    source = source.replaceAll(original,replacement);
+  const digest = createHash('sha256').update(source).digest('hex').slice(0,12);
+  const versioned = path.replace(/\.([^.]+)$/, '-' + digest + '.$1');
+  await writeFile(new URL(versioned.slice(1),destination),source);
+  return versioned;
+}
+const roomClient = await versionedAsset('/chess-pro/online.mjs');
+const roomDependencies = {'/chess-pro/online.mjs':roomClient};
+const lobbyAssets = {
+  '/chess-pro/play.mjs': await versionedAsset('/chess-pro/play.mjs',roomDependencies),
+  '/multiplayer/grid-play.mjs': await versionedAsset('/multiplayer/grid-play.mjs',roomDependencies),
+  '/multiplayer/lobby.css': await versionedAsset('/multiplayer/lobby.css'),
+};
+for (const file of ['chess-pro/index.html','juegos/ajedrez-clasico/index.html','juegos/tres-en-raya/index.html','juegos/cuatro-en-linea/index.html']){
+  const target = new URL(file,destination);
+  let html = await readFile(target,'utf8');
+  for(const [original,replacement] of Object.entries(lobbyAssets)) html = html.replaceAll(original,replacement);
+  await writeFile(target,html);
+}
 await metadata('index.html','/','Arcade Nexus','Videojuegos gratuitos de navegador.','/art/overdrive-hero.webp',
   {'@context':'https://schema.org','@type':'WebSite',name:'Arcade Nexus',url:origin+'/'},adVerification?.meta);
 if (adVerification) await writeFile(new URL('ads.txt',destination),adVerification.adsTxt);
@@ -127,7 +150,7 @@ await writeFile(new URL('sitemap.xml',destination),
 await writeFile(new URL('robots.txt',destination),'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /cuenta/\nSitemap: '+origin+'/sitemap.xml\n');
 
 const offline = ['/',...categories.map(categoryPath), '/offline.html','/desafio/','/overdrive.html','/chess-pro/','/zombie-siege/',
-  '/chess-classic.mjs','/chess-pro/play.mjs','/multiplayer/lobby.css','/multiplayer/grid.css','/multiplayer/grid-play.mjs','/multiplayer/grid-rules.mjs','/chess-pro/board.css','/chess-pro/rules.mjs','/chess-pro/online.mjs',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),
+  '/chess-classic.mjs',roomClient,...Object.values(lobbyAssets),'/multiplayer/grid.css','/multiplayer/grid-rules.mjs','/chess-pro/board.css','/chess-pro/rules.mjs',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),
   '/zombie-siege/game.js','/zombie-siege/style.css','/arena3d.js','/vendor/three.module.js',
   '/catalog.js','/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',
   '/nexus.css','/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css','/game-shell.mjs','/game-motion.mjs','/game-shell.css','/game-arcade.mjs','/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',

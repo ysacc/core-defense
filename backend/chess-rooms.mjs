@@ -22,7 +22,7 @@ export function installChessRooms({pool,route,authenticate,object,fail}) {
     const path=game==='chess-pro'?'/api/chess/rooms':'/api/multiplayer/'+game+'/rooms';
     const table='SELECT * FROM chess_rooms WHERE id=$1 AND game_slug=$2 AND expires_at>now()';
     const state=(room,profile)=>({
-      id:room.id,public:room.is_public,invite:room.invite_code,side:room.white===profile?'w':'b',ready:Boolean(room.black),
+      id:room.id,game:room.game_slug,public:room.is_public,invite:room.invite_code,side:room.white===profile?'w':'b',ready:Boolean(room.black),
       board:classic?room.board.board:room.board,
       ...(classic?{moves:room.board.moves,result:room.board.result}:grid?{result:gridResult(room.board,grid)}:{}),
       turn:room.turn,version:room.version,lastMove:room.last_move,
