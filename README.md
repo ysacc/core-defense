@@ -5,6 +5,7 @@ Arcade Nexus reúne 15 videojuegos de navegador. Vercel sirve el portal, el Serv
 - [Portal de producción](https://core-defense-pied.vercel.app/)
 - [Contrato HTTP y operación](backend/README.md)
 - [Arquitectura y hoja de ruta del ecosistema](docs/ecosistema.md)
+- [Monetización y requisitos de activación](docs/monetizacion.md)
 - [Informe final de QA](docs/QA-final.md)
 
 ## Desarrollo

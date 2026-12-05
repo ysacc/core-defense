@@ -1,6 +1,6 @@
 # Ecosistema digital · Arquitectura y hoja de ruta
 
-La prioridad es Arcade Nexus. Anime Wiki, Noticias y el portal principal tendrán repositorios, despliegues y ciclos de entrega independientes. Las aplicaciones compartirán contratos y componentes a medida que aparezca un segundo consumidor real. El [plan maestro de Notion](https://app.notion.com/p/42a82437686681c1a4c9ed0375e2bae0) y este documento recogen las decisiones de producto y de implementación.
+La prioridad es monetizar Arcade Nexus. El [plan de lanzamiento comercial](monetizacion.md) detalla presupuesto y criterios de activación. Anime Wiki, Noticias y el portal principal tendrán repositorios, despliegues y ciclos de entrega independientes. Las aplicaciones compartirán contratos y componentes a medida que aparezca un segundo consumidor real. El [plan maestro de Notion](https://app.notion.com/p/42a82437686681c1a4c9ed0375e2bae0) y este documento recogen las decisiones de producto y de implementación.
 
 ## Inventario verificado
 
@@ -29,7 +29,7 @@ La revisión incluyó los repositorios disponibles bajo `ysacc`, los 48 proyecto
 | Fase | Entrega | Criterio de avance |
 | --- | --- | --- |
 | 0. Juegos y base común | Arcade Nexus estable, enlaces configurables, documentación de arquitectura | Catálogo y API pública verificados en producción. Primero resolver OTP con buzón de prueba, aceptar un administrador real y completar la revisión de preparación comercial. |
-| 1. Anime Wiki | Confirmar repositorio y fuente autorizada. Catálogo de anime, manga y fichas canónicas. Búsqueda, géneros y calendario | Fuente y derechos de uso documentados, QA de búsquedas y URLs públicas verificadas. Luego listas, favoritos, rankings y comunidad moderada. |
+| 1. Anime Wiki, después del hito comercial de Juegos | Confirmar repositorio y fuente autorizada. Catálogo de anime, manga y fichas canónicas. Búsqueda, géneros y calendario | Fuente y derechos de uso documentados, QA de búsquedas y URLs públicas verificadas. Luego listas, favoritos, rankings y comunidad moderada. |
 | 2. Noticias | Confirmar propiedad del código. CMS con fuentes verificables, atribución, revisión y publicación programada. Empezar con tecnología, IA, anime y videojuegos | Cada nota conserva enlace a la fuente original y pasa revisión de duplicidad y aprobación editorial. Luego newsletter, notificaciones y recomendaciones con consentimiento. |
 | 3. Portal principal | Directorio, juegos destacados, noticias recientes y anime popular desde contratos públicos | Los tres productos tienen URLs verificadas y el portal puede degradar sus listados si una API falla. |
 | 4. Servicios compartidos | Identidad y perfiles, contratos de analítica, experiencia común y Wallet donde corresponda | Dos integraciones reales, permisos y privacidad probados, migración reversible y sin duplicación de saldos. |

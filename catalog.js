@@ -174,6 +174,7 @@ get('/api/partners').then(items => {
     if (url.protocol !== 'https:' || url.username || url.password) continue;
     const link = node('a', item.title);
     link.href=url.href;link.rel='sponsored noopener noreferrer';link.target='_blank';
+    link.append(' · Enlace de afiliado');
     const row=node('li');row.append(link);list.append(row);
   }
   $('partners').hidden=!list.children.length;

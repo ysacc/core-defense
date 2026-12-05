@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import games from '../catalog-data.mjs';
 import { ecosystemNavigation } from './ecosystem.mjs';
+import { adsenseVerification } from './adsense.mjs';
 
 const root = new URL('../', import.meta.url);
 const destination = new URL('public/', root);
@@ -12,6 +13,7 @@ const url = new URL(process.env.PUBLIC_SITE_ORIGIN || defaultOrigin);
 if (url.protocol !== 'https:' || url.username || url.password) throw new Error('PUBLIC_SITE_ORIGIN must be an HTTPS origin');
 const origin = url.origin;
 const ecosystem = ecosystemNavigation(process.env, origin);
+const adVerification = adsenseVerification(process.env, origin);
 await rm(destination,{recursive:true,force:true});
 await mkdir(destination,{recursive:true});
 const assets = [
@@ -47,7 +49,8 @@ async function metadata(file,path,title,description,image,structured,extra='') {
   await writeFile(target,source.replace('</head>',meta+'</head>'));
 }
 await metadata('index.html','/','Arcade Nexus','15 videojuegos gratuitos de navegador.','/art/overdrive-hero.webp',
-  {'@context':'https://schema.org','@type':'WebSite',name:'Arcade Nexus',url:origin+'/'});
+  {'@context':'https://schema.org','@type':'WebSite',name:'Arcade Nexus',url:origin+'/'},adVerification?.meta);
+if (adVerification) await writeFile(new URL('ads.txt',destination),adVerification.adsTxt);
 for (const game of games) {
   const media = '/art/'+game.id+'.webp';
   await metadata('juegos/'+game.id+'/index.html',game.url,game.title,game.desc,media,
