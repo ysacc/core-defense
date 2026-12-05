@@ -27,6 +27,7 @@ test('catalog search, local favorite, recent history, keyboard and theme',async(
   await expect(page.locator('#games .tile')).toHaveCount(1);
   await page.locator('#games .tile a').click();
   await expect(page).toHaveURL(/\/juegos\/2048/);
+  await expect(page.locator('.nexus-game-tools')).toBeVisible();
   await page.goto('/');
   await page.getByRole('button',{name:'Historial',exact:true}).click();
   await expect(page.locator('#games .tile')).toHaveCount(1);
