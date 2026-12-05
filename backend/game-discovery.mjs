@@ -6,6 +6,8 @@ export const categories = [
 ];
 
 export const gameTips = {
+  'circuito-lunar':['Pulsar dos veces la misma casilla deshace su efecto. Antes de repetirla, revisa qué vecinas quieres cambiar.',
+    'Trabaja de arriba hacia abajo: si queda una luz en la fila superior, prueba la casilla justo debajo. Deja las últimas filas para el final.'],
   overdrive:['Construye las primeras torres antes de iniciar la oleada. Una curva del camino permite atacar al enemigo durante más tiempo.', 'Fusiona torres del mismo tipo y nivel. Conserva una defensa activa mientras preparas la siguiente fusión.'],
   'zombie-siege':['Coloca las barricadas sobre el camino y las armas que atacan a distancia en los puntos laterales.', 'Antes de enviar zombis a un rival, comprueba si esas monedas te harían falta para reforzar tu propio carril. Los otros dos participantes son bots.'],
   'chess-pro':['Selecciona una pieza y revisa las casillas disponibles antes de mover. Esta variante incorpora piezas que cambian los patrones del ajedrez clásico.', 'Después de mover, fíjate en las líneas que acabas de abrir hacia tu rey. Una captura puede dejar una pieza importante desprotegida.'],

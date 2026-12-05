@@ -49,7 +49,7 @@ async function metadata(file,path,title,description,image,structured,extra='') {
   const meta = `<link rel="canonical" href="${origin}${path}"><meta property="og:type" content="website"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:image" content="${origin}${image}"><meta property="og:url" content="${origin}${path}"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">${JSON.stringify(structured).replaceAll('<','\\u003c')}</script>${extra}`;
   await writeFile(target,source.replace('</head>',meta+'</head>'));
 }
-await metadata('index.html','/','Arcade Nexus','15 videojuegos gratuitos de navegador.','/art/overdrive-hero.webp',
+await metadata('index.html','/','Arcade Nexus','Videojuegos gratuitos de navegador.','/art/overdrive-hero.webp',
   {'@context':'https://schema.org','@type':'WebSite',name:'Arcade Nexus',url:origin+'/'},adVerification?.meta);
 if (adVerification) await writeFile(new URL('ads.txt',destination),adVerification.adsTxt);
 for (const game of games) {
@@ -116,7 +116,7 @@ await writeFile(new URL('robots.txt',destination),'User-agent: *\nAllow: /\nDisa
 const offline = ['/',...categories.map(categoryPath), '/offline.html','/desafio/','/overdrive.html','/chess-pro/','/zombie-siege/',
   '/zombie-siege/game.js','/zombie-siege/style.css','/arena3d.js','/vendor/three.module.js',
   '/catalog.js','/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',
-  '/nexus.css','/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css','/game-shell.mjs','/game-shell.css','/game-arcade.mjs','/save-2048.mjs',
+  '/nexus.css','/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css','/game-shell.mjs','/game-shell.css','/game-arcade.mjs','/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',
   ...games.map(game=>game.url),...(await readdir(new URL('art/',root))).map(file=>'/art/'+file)];
 const resolved = (await Promise.all(offline.map(async path => {
   const file = path === '/overdrive' ? 'overdrive.html' : path.endsWith('/') ? path.slice(1)+'index.html' : path.slice(1);

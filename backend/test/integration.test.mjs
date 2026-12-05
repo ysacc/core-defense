@@ -21,6 +21,7 @@ before(async () => {
   await db.exec(await readFile(new URL('../../db/004-portal-experience.sql', import.meta.url), 'utf8'));
   await db.exec(await readFile(new URL('../../db/005-casual-help.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/007-catalog-baseline.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../../db/008-circuito-lunar.sql',import.meta.url),'utf8'));
   // PGlite has one underlying connection. Hold its transaction lock until release.
   const pool = {
     query: (...args) => db.query(...args),
@@ -83,7 +84,9 @@ async function request(method, path, user, payload) {
 
 test('serves catalog and health over HTTP and enforces admin access', async () => {
   assert.deepEqual(await request('GET','/health'), { status: 200, data: { status: 'ok' } });
-  assert.equal((await request('GET','/api/games')).data[0].slug, 'snake');
+  const catalog=(await request('GET','/api/games')).data;
+  assert.ok(catalog.some(game=>game.slug==='snake'));
+  assert.ok(catalog.some(game=>game.slug==='circuito-lunar' && game.category==='logica'));
   assert.equal((await request('GET','/api/admin/games')).status, 401);
   assert.equal((await request('GET','/api/admin/games','invalid')).status, 401);
   assert.equal((await request('GET','/api/admin/games',player)).status, 403);

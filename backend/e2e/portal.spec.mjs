@@ -13,7 +13,7 @@ test.beforeEach(async({page})=>{
 
 test('catalog search, local favorite, recent history, keyboard and theme',async({page})=>{
   await page.goto('/');
-  await expect(page.locator('#games .tile')).toHaveCount(15);
+  await expect(page.locator('#games .tile')).toHaveCount(fixtures.length);
   await page.keyboard.press('/');
   await expect(page.getByRole('searchbox')).toBeFocused();
   await page.getByRole('searchbox').fill('logica 2048');
@@ -40,7 +40,7 @@ for(const viewport of [{width:390,height:844},{width:768,height:1024},{width:144
   test('responsive '+viewport.width,async({page})=>{
     await page.setViewportSize(viewport);
     await page.goto('/');
-    await expect(page.locator('#games .tile')).toHaveCount(15);
+    await expect(page.locator('#games .tile')).toHaveCount(fixtures.length);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
     if(viewport.width<=850){
       const menu=page.getByRole('button',{name:'Abrir navegación'});
@@ -75,7 +75,7 @@ test('private pages show access shells and the build serves metadata',async({pag
   await page.goto('/cuenta/');
   await expect(page.getByRole('button',{name:'Recuperar contraseña'})).toBeVisible();
   const sitemap=await request.get('/sitemap.xml');
-  expect((await sitemap.text()).match(/\/juegos\//g)).toHaveLength(15);
+  expect((await sitemap.text()).match(/\/juegos\//g)).toHaveLength(fixtures.length);
   const game=await request.get('/juegos/sudoku/');
   expect(await game.text()).toContain('"@type":"VideoGame"');
 });
@@ -92,7 +92,7 @@ test('catalog counts a load only after first-party analytics consent',async({pag
     contentType:'text/javascript',body:'export const session = async () => null;',
   }));
   await page.goto('/');
-  await expect(page.locator('#games .tile')).toHaveCount(15);
+  await expect(page.locator('#games .tile')).toHaveCount(fixtures.length);
   expect(measured).toHaveLength(0);
   await page.goto('/privacidad/');
   await page.locator('#analytics-consent').check();
@@ -105,6 +105,6 @@ test('catalog counts a load only after first-party analytics consent',async({pag
   await page.goto('/privacidad/');
   await page.locator('#analytics-consent').uncheck();
   await page.goto('/');
-  await expect(page.locator('#games .tile')).toHaveCount(15);
+  await expect(page.locator('#games .tile')).toHaveCount(fixtures.length);
   expect(measured).toHaveLength(2);
 });

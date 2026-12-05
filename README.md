@@ -1,6 +1,6 @@
 # Arcade Nexus
 
-Arcade Nexus reúne 15 videojuegos de navegador. Vercel sirve el portal, el Service Worker y los archivos de juego. Neon Functions ejecuta la API Fastify, Neon Auth emite las credenciales de sesión y Postgres guarda el catálogo, los perfiles y la economía. Puedes jugar sin una cuenta.
+Arcade Nexus reúne 16 videojuegos de navegador. Vercel sirve el portal, el Service Worker y los archivos de juego. Neon Functions ejecuta la API Fastify, Neon Auth emite las credenciales de sesión y Postgres guarda el catálogo, los perfiles y la economía. Puedes jugar sin una cuenta.
 
 - [Portal de producción](https://core-defense-pied.vercel.app/)
 - [Contrato HTTP y operación](backend/README.md)

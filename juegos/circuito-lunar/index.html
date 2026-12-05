@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Circuito Lunar gratis online | Arcade Nexus</title>
+  <meta name="description" content="Apaga todas las luces en Circuito Lunar. Resuelve el reto diario o practica con tableros 4 × 4, 5 × 5 y 6 × 6.">
+  <link rel="stylesheet" href="/portal.css">
+  <style>
+    .lunar-game{background:#16182d;border:1px solid #535480;border-radius:16px;padding:clamp(10px,3vw,22px)}
+    .lunar-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .lunar-actions select{font:inherit;padding:6px;background:#242545;color:#fff;border:1px solid #8284a7;border-radius:6px}
+    .lunar-game .board{display:grid;grid-template-columns:repeat(var(--columns,5),minmax(0,1fr));gap:clamp(3px,1vw,8px);max-width:420px;margin:16px auto}
+    .lunar-game .board button{aspect-ratio:1;min-width:0;padding:0;border-radius:10px;background:#272b48;border:1px solid #696d96;color:#bfc5ed;font-size:clamp(16px,4vw,26px)}
+    .lunar-game .board button[aria-pressed=true]{background:#94f2bf;color:#152922;border-color:#d1ffe3;box-shadow:0 0 13px #73efb044}
+    .lunar-game .board button:focus-visible,.lunar-actions :focus-visible{outline:3px solid #bfa8ff;outline-offset:2px}
+    .lunar-game [hidden]{display:none}
+    #play-status{min-height:1.5em;margin-bottom:0;color:#aef4cf}
+  </style>
+</head>
+<body data-game="circuito-lunar">
+  <main class="page">
+    <a href="/">← Todos los juegos</a>
+    <p class="eyebrow">Lógica</p>
+    <h1>Circuito Lunar</h1>
+    <p>Cada casilla cambia su luz y la de sus vecinas directas. Apaga todo el tablero en el menor número de pulsaciones.</p>
+    <section class="lunar-game" aria-label="Rompecabezas de luces">
+      <div class="lunar-actions">
+        <label>Modo <select id="mode"><option value="daily">Reto diario</option><option value="4">Práctica 4 × 4</option><option value="5">Práctica 5 × 5</option><option value="6">Práctica 6 × 6</option></select></label>
+        <button id="reset" type="button">Reiniciar tablero</button>
+        <button id="undo" type="button" disabled>Deshacer</button>
+        <button id="new-puzzle" type="button" hidden>Otro tablero</button>
+      </div>
+      <p id="counters"></p>
+      <div class="board" id="board" role="group" aria-label="Tablero de luces"></div>
+      <p id="play-status" role="status"></p>
+      <p id="daily-best"></p>
+      <noscript><p>Activa JavaScript para jugar.</p></noscript>
+    </section>
+    <h2>Cómo jugar</h2>
+    <p>Toca o pulsa una casilla para cambiar el centro y las vecinas de arriba, abajo, izquierda y derecha. En los bordes cambian menos luces. Con el teclado puedes moverte con las flechas y pulsar Espacio o Enter.</p>
+    <p>El reto diario cambia a medianoche UTC. Tu tablero y tu mejor resultado del día se guardan en este navegador.</p>
+  </main>
+  <script type="module" src="./play.mjs"></script>
+</body>
+</html>

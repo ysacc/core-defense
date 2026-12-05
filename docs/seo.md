@@ -4,7 +4,7 @@ La versión pública usa `https://games.nexodistrito.lat` como origen canónico.
 
 ## Contenido rastreable
 
-- Los 15 juegos tienen una ficha canónica con controles, consejos redactados a partir del juego y enlaces a fichas de la misma categoría cuando existen.
+- Los 16 juegos tienen una ficha canónica con controles, consejos redactados a partir del juego y enlaces a fichas de la misma categoría cuando existen.
 - Cuatro páginas de categoría enlazan a los juegos mediante HTML. El inicio incluye un directorio de fichas para navegadores sin JavaScript. El sitemap incluye ambas clases de página.
 - Las páginas internas de tres motores y la página offline llevan `noindex`. Las fichas son las páginas públicas que se quiere posicionar.
 - La compilación genera el HTML, la metadata y el sitemap desde el catálogo local versionado. Al publicar un juego nuevo, añade su ficha y consejo editorial a la misma compilación.

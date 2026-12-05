@@ -121,3 +121,28 @@ test('2048 lets a player recover a different cloud board',async({page})=>{
   await expect(page.locator('#status')).toContainText('Puntos: 240');
   await expect(page.locator('#play .tile').nth(3)).toHaveText('16');
 });
+
+test('Circuito Lunar restores the daily board, solves it and changes practice size',async({page})=>{
+  const {puzzle}=await import('../../juegos/circuito-lunar/engine.mjs');
+  const utc='2026-12-04';
+  await page.clock.setFixedTime(new Date(utc+'T12:00:00.000Z'));
+  await page.goto('/juegos/circuito-lunar/');
+  const cells=page.locator('#board button');
+  await expect(cells).toHaveCount(25);
+  const moves=puzzle(5,utc).scramble;
+  await cells.nth(moves[0]).click();
+  await expect(page.locator('#counters')).toContainText('1 pulsación');
+  await page.reload();
+  await expect(page.locator('#counters')).toContainText('1 pulsación');
+  await page.locator('#undo').click();
+  await expect(page.locator('#counters')).toContainText('0 pulsaciones');
+  for(const move of moves){
+    if(await cells.first().isDisabled())break;
+    await cells.nth(move).click();
+  }
+  await expect(page.locator('#play-status')).toContainText('¡Circuito apagado!');
+  await expect(page.locator('#daily-best')).toContainText('Mejor reto de hoy:');
+  await page.locator('#mode').selectOption('6');
+  await expect(cells).toHaveCount(36);
+  await expect(page.locator('#new-puzzle')).toBeVisible();
+});
