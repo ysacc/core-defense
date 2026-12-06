@@ -1,4 +1,5 @@
 import Fastify from 'fastify';
+import { validDisplayPlacement } from './monetization.mjs';
 import { installChessRooms } from './chess-rooms.mjs';
 import { installExperience } from './experience.mjs';
 import { one, rows, transaction } from './db.mjs';
@@ -135,7 +136,8 @@ export function createApp(pool, verify, { origin, adsensePublisher = null } = {}
   });
 
   route('GET', '/api/me', authenticate, null, null, req =>
-    one(pool, `SELECT p.id,p.display_name,p.avatar,p.created_at,
+    one(pool, `SELECT p.id,p.display_name,p.avatar,p.portal_theme,p.chess_skin,p.created_at,
+      EXISTS(SELECT 1 FROM shop_purchases WHERE profile_id=p.id AND item_slug='adfree-display') AS ad_free,
       CASE WHEN a.profile_id IS NULL THEN 'player' ELSE 'admin' END AS role
       FROM profiles p LEFT JOIN admin_users a ON a.profile_id=p.id WHERE p.id=$1`, [req.profile]));
   route('PATCH', '/api/me', authenticate, null, object({ displayName: text(80) }), req =>
@@ -200,8 +202,18 @@ export function createApp(pool, verify, { origin, adsensePublisher = null } = {}
   route('GET', '/api/me/wallet/transactions', authenticate, null, null, req =>
     rows(pool, `SELECT id,amount::text,reason,created_at FROM wallet_transactions
       WHERE profile_id=$1 ORDER BY created_at DESC,id DESC LIMIT 100`, [req.profile]));
-  route('GET', '/api/shop', null, null, null,
-    () => rows(pool, 'SELECT slug,title,price,kind,description FROM shop_items WHERE published ORDER BY slug'));
+  async function adsAreActive(db){
+    if(!adsensePublisher)return false;
+    const slot=await one(db,`SELECT provider,external_id FROM ad_placements WHERE slug='home-feed' AND enabled`);
+    return Boolean(slot&&validDisplayPlacement('home-feed',slot.provider,slot.external_id));
+  }
+  route('GET', '/api/shop', null, null, null, async () => {
+    const [items,adsActive]=await Promise.all([
+      rows(pool,'SELECT slug,title,price,kind,description FROM shop_items WHERE published ORDER BY slug'),
+      adsAreActive(pool),
+    ]);
+    return items.map(item=>({...item,available:item.slug!=='adfree-display'||adsActive}));
+  });
   route('GET', '/api/me/purchases', authenticate, null, null, req =>
     rows(pool, 'SELECT item_slug,transaction_id FROM shop_purchases WHERE profile_id=$1 ORDER BY item_slug', [req.profile]));
   route('POST', '/api/shop/:item/purchase', authenticate, item, null, req =>
@@ -211,6 +223,7 @@ export function createApp(pool, verify, { origin, adsensePublisher = null } = {}
       if (existing) return existing;
       const product = await one(db, 'SELECT price FROM shop_items WHERE slug=$1 AND published FOR SHARE', [req.params.item]);
       if (!product) fail(404, 'item_not_found');
+      if(req.params.item==='adfree-display'&&!await adsAreActive(db))fail(409,'ads_pass_unavailable');
       const entry = await moveCredits(db, req.profile, -product.price, 'shop:' + req.params.item);
       return one(db, `INSERT INTO shop_purchases(profile_id,item_slug,transaction_id)
         VALUES ($1,$2,$3) RETURNING transaction_id`, [...args, entry.id]);

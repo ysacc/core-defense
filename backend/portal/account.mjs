@@ -12,7 +12,7 @@ const chessUrl = new URL(targetGames.get(accountUrl.searchParams.get('game')) ??
 chessUrl.searchParams.set('mode', 'online');
 if (/^(?:[a-fA-F0-9-]{36}|[A-Za-z0-9_-]{12})$/.test(afterLogin ?? '')) chessUrl.searchParams.set('room', afterLogin);
 const returnUrl=accountUrl.searchParams.get('daily')==='1'?new URL('/desafio/',location.origin):
-  afterLogin!==null?chessUrl:null;
+  accountUrl.searchParams.get('store')==='1'?new URL('/tienda/',location.origin):afterLogin!==null?chessUrl:null;
 function list(id, values, render) {
   const entries = values.map(value => {
     const li = document.createElement('li');
@@ -63,7 +63,7 @@ async function refresh() {
   $('reset-form').hidden = true;
   $('display-name').value = profile.display_name ?? '';
   $('admin-link').hidden = profile.role !== 'admin';
-  $('avatar').textContent = profile.avatar === 'orbit' ? '◉ Avatar Órbita' : '✦ Avatar Nova';
+  $('avatar').textContent = ({orbit:'◉ Avatar Órbita',comet:'☄ Avatar Cometa'}[profile.avatar] || '✦ Avatar Nova');
   $('signed-in').hidden = false;
   const [wallet, history, scores, shop, purchases, rules, totals, activity, sessions, mission] = await Promise.all([
     api('/me/wallet'), api('/me/wallet/transactions'), api('/me/scores'),
@@ -97,26 +97,8 @@ async function refresh() {
       }));
     }
   });
-  const owned = new Set(purchases.map(entry => entry.item_slug));
-  $('appearance').replaceChildren(action('Usar Nova',async()=>{
-    await api('/me/avatar',{method:'PUT',body:{avatar:'nova'}});await refresh();
-  }));
-  if(owned.has('avatar-orbit'))$('appearance').append(action('Usar Órbita',async()=>{
-    await api('/me/avatar',{method:'PUT',body:{avatar:'orbit'}});await refresh();
-  }));
-  if(owned.has('theme-violet'))$('appearance').append(action('Usar tema Ultravioleta',()=>{
-    localStorage.setItem('nexus-theme',JSON.stringify('violet'));$('status').textContent='Tema aplicado al portal en este dispositivo.';
-  }));
   list('inventory',purchases,(li,item)=>{li.textContent=shop.find(product=>product.slug===item.item_slug)?.title ?? item.item_slug;});
-  list('items', shop, (li, item) => {
-    li.textContent = item.title + ' · ' + item.price + ' NC' + (item.description?' · '+item.description:'');
-    if (owned.has(item.slug)) li.append(' · Adquirido');
-    else li.append(' ', action('Comprar', async () => {
-      await api('/shop/' + item.slug + '/purchase', { method: 'POST' });
-      await refresh();
-      $('status').textContent = 'Compra registrada.';
-    }));
-  });
+
 }
 
 $('session-form').onsubmit = event => {
@@ -204,8 +186,12 @@ $('profile-form').onsubmit = event => {
 };
 $('sign-out').onclick = () => run($('sign-out'), async () => {
   if ((await auth.signOut()).error) throw new Error('No se pudo cerrar la sesión.');
-  try { if(JSON.parse(localStorage.getItem('nexus-theme'))==='violet')localStorage.removeItem('nexus-theme'); } catch {}
+  try { if(['violet','aurora'].includes(JSON.parse(localStorage.getItem('nexus-theme'))))localStorage.removeItem('nexus-theme'); } catch {}
   await refresh();
 });
-refresh().catch(error => { $('status').textContent = error.message || 'No se pudo cargar tu cuenta.'; })
+async function initialize() {
+  if(returnUrl && await session()){location.assign(returnUrl);return;}
+  await refresh();
+}
+initialize().catch(error => { $('status').textContent = error.message || 'No se pudo cargar tu cuenta.'; })
   .finally(() => { $('credentials').disabled = false; });

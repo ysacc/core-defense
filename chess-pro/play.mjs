@@ -137,3 +137,10 @@ const query=new URL(location.href).searchParams;
 const invitation=query.get('room');
 if(invitation||query.get('mode')==='online'){mode.value='online';mode.onchange();$('invite-code').value=invitation??'';if(invitation)$('join-private').open=true;}
 reset();
+
+
+import('/nexus-auth.mjs').then(async client=>{
+  if(!await client.session())return;
+  const profile=await client.api('/me');
+  if(profile.chess_skin==='ember')document.body.dataset.chessSkin='ember';
+}).catch(()=>{});

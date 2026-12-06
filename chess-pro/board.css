@@ -44,3 +44,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #f8
 #online-room{padding:12px;margin-top:10px;border:1px solid var(--edge);border-radius:10px;background:var(--card)}
 #join-room{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:8px}
 #room-link{overflow-wrap:anywhere}
+body[data-chess-skin=ember] #board button{background:#e0b590}
+body[data-chess-skin=ember] #board button.dark{background:#89543f}
+body[data-chess-skin=ember] .chess-field{border-color:#a4775e;background:#352823}

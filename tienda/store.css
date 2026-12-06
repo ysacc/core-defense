@@ -1,0 +1,32 @@
+.store{width:min(100%,1260px);margin:auto;padding:clamp(14px,4vw,44px)}
+.store-nav nav{display:flex;gap:14px}
+.store-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;margin-bottom:20px;padding:clamp(20px,5vw,46px);border:1px solid #675682;border-radius:22px;background:radial-gradient(ellipse at 80% 0,#512d74,#25213b 68%)}
+.store-head h1{font-size:clamp(2.5rem,7vw,5rem);margin:0}
+.store-head p{margin-bottom:0;color:#e4d9ff}
+.store-wallet{min-width:165px;display:grid;gap:5px;border:1px solid #9d86b9;border-radius:12px;padding:12px 18px;background:#181326aa}
+.store-wallet strong{font-size:1.65rem;font-variant-numeric:tabular-nums}
+.store-wallet a{color:#e9d5ff;text-decoration:underline}
+.store-toolbar,#store-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.store-toolbar{justify-content:space-between}
+#store-filters button[aria-pressed=true]{background:#d8c4ff;color:#231339}
+.store-products{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:14px}
+.store-card{min-width:0;border:1px solid #4c506a;border-radius:15px;overflow:hidden;display:flex;flex-direction:column;background:#1d2234}
+.store-preview{min-height:122px;display:grid;place-items:center;background:radial-gradient(ellipse at center,var(--glow,#4c365f),#151b2a);color:#fff4e1;font-size:3.2rem;font-weight:800;letter-spacing:-.1em}
+.store-preview[data-item=skin-chess-ember]{--glow:#894d39}
+.store-preview[data-item=avatar-comet]{--glow:#604499;color:#f7d6ff}
+.store-preview[data-item=theme-aurora]{--glow:#257b79;color:#afffdb}
+.store-preview[data-item=adfree-display]{--glow:#34675a}
+.store-preview[data-item=click-practice]{--glow:#266181}
+.store-copy{display:flex;flex-direction:column;flex:1;padding:15px;gap:6px}
+.store-copy h2,.store-copy p{margin:0}
+.store-copy h2{font-size:1.17rem}
+.store-copy small{color:#cfb8f2}
+.store-copy p{color:#c2cce5}
+.store-copy .store-action{margin-top:auto;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding-top:8px}
+.store-action button:disabled{opacity:.66;cursor:default}
+.store-action a{text-decoration:underline;color:#e7d2ff}
+.store-note{font-size:.9rem}
+@media(max-width:520px){.store-head{padding:18px}.store-wallet{width:100%}.store-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.store-copy{padding:10px}.store-copy h2{font-size:1rem}.store-preview{min-height:85px;font-size:2.3rem}.store-action button{padding:8px 9px}}
+.store-preview[data-item=skin-chess-ember]{background:repeating-conic-gradient(#89543f 0 25%,#e0b590 0 50%) 50%/36px 36px;color:#fff2e1;text-shadow:0 2px 4px #381910}
+.store-preview[data-item=theme-aurora]{background:linear-gradient(145deg,#1a3237 28%,#254449 28% 61%,#487371 61%);color:#e3fff6}
+.store-preview[data-item=theme-violet]{background:linear-gradient(145deg,#281b43 28%,#453163 28% 61%,#7452ad 61%);color:#f4e6ff}

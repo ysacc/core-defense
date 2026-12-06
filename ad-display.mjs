@@ -69,7 +69,11 @@ async function init(){
     choice.onchange=()=>localStorage.setItem(setting,choice.checked?'yes':'no');
     document.querySelector('#ads-status').textContent='El catálogo dispone de publicidad opcional.';
   }
-  if(container && localStorage.getItem(setting)==='yes' && await consent())render(placement);
+  if(container && localStorage.getItem(setting)==='yes'){
+    const client=await import('/nexus-auth.mjs');
+    if(await client.session()&&(await client.api('/me')).ad_free)return;
+    if(await consent())render(placement);
+  }
 }
 
 init().catch(()=>{});

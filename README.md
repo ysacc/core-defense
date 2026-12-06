@@ -51,3 +51,7 @@ Al elegir **Dos jugadores en línea**, el vestíbulo muestra las salas públicas
 ### Rankings y Click Sprint
 
 Cada página de juego muestra hasta diez puntuaciones verificadas. En la página **Rankings**, accesible desde la navegación, se puede cambiar de juego y consultar hasta cincuenta puestos. Click Sprint mide los clics o toques de diez segundos y guarda el récord local. Los jugadores con cuenta pueden sincronizar su récord y enviarlo a revisión desde las herramientas del juego. Las puntuaciones se publican en el ranking cuando se verifican. Aplica `db/013-click-sprint.sql` antes de publicar el catálogo en producción.
+
+### Nexus Store
+
+La tienda en `/tienda/` usa créditos virtuales y reutiliza el historial de transacciones de Nexus Wallet. La adquisición se realiza una sola vez por artículo. Se equipan avatares, temas y skins desde **Mi colección**, y las preferencias se guardan en el perfil. El entrenamiento de Click Sprint y la pista de Sudoku son casuales. **Nexus sin anuncios** es permanente para la cuenta y solo se ofrece para compra si el piloto display está activo. Aplica `db/014-nexus-store.sql` antes de desplegar la función que lee las preferencias.

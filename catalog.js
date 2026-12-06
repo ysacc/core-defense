@@ -156,11 +156,19 @@ document.addEventListener('keydown', event => {
 function theme(value) {
   document.body.classList.toggle('light', value === 'light');
   document.body.classList.toggle('violet', value === 'violet');
+  document.body.classList.toggle('aurora', value === 'aurora');
   $('theme').textContent = value === 'light' ? '☀' : '☾';
   $('theme').setAttribute('aria-pressed',String(value === 'light'));
 }
 theme(local.read('nexus-theme','dark'));
-$('theme').onclick = () => { const value = document.body.classList.contains('light') ? 'dark' : 'light'; theme(value); local.write('nexus-theme',value); };
+$('theme').onclick = async () => {
+  const value = document.body.classList.contains('light') ? 'dark' : 'light';
+  try {
+    if(api)await api('/me/appearance',{method:'PUT',body:{theme:value}});
+    theme(value);
+    local.write('nexus-theme',value);
+  }catch{$('catalog-status').textContent='No pudimos cambiar el tema de tu cuenta.';}
+};
 
 async function get(path) {
   const response = await fetch(path, { signal: AbortSignal.timeout(4500) });
@@ -182,7 +190,12 @@ get('/api/categories').then(items => { for (const {slug,name} of items) genres.s
 get('/api/activity/popular').then(items => { popularity = new Map(items.map(row => [row.game_slug, Number(row.plays)])); if (filter === 'popular') render(); }).catch(() => {});
 import('/nexus-auth.mjs').then(async client => {
   if (!await client.session()) return;
-  const synced = await client.api('/me/favorites');
+  const [synced,profile]=await Promise.all([client.api('/me/favorites'),client.api('/me').catch(()=>null)]);
+  if(profile?.portal_theme){theme(profile.portal_theme);local.write('nexus-theme',profile.portal_theme);}
+  if(profile?.avatar){
+    const glyph={nova:'✦',orbit:'◉',comet:'☄'}[profile.avatar];
+    if(glyph)document.querySelector('.profile-link span').textContent=glyph;
+  }
   favorites = new Set(synced.map(game => game.slug)); api = client.api; render();
   const records = await api('/me/sessions').catch(() => []);
   history = [...new Set([...records.map(entry => entry.game_slug), ...history])];

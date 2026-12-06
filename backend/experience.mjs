@@ -98,10 +98,25 @@ export function installExperience({ pool, route, authenticate, admin, walletOper
     SELECT coalesce(sum(amount) FILTER (WHERE amount>0),0)::text AS earned,
       coalesce(-sum(amount) FILTER (WHERE amount<0),0)::text AS spent
     FROM wallet_transactions WHERE profile_id=$1`,[req.profile]));
-  route('PUT','/api/me/avatar',authenticate,null,object({avatar:{enum:['nova','orbit']}}),async req => {
-    if (req.body.avatar==='orbit' && !await one(pool,
-      "SELECT 1 FROM shop_purchases WHERE profile_id=$1 AND item_slug='avatar-orbit'",[req.profile])) fail(403,'item_required');
-    return one(pool,'UPDATE profiles SET avatar=$2 WHERE id=$1 RETURNING avatar',[req.profile,req.body.avatar]);
+  async function requireItem(profile,item){
+    if(!await one(pool,'SELECT 1 FROM shop_purchases WHERE profile_id=$1 AND item_slug=$2',[profile,item]))
+      fail(403,'item_required');
+  }
+  route('PUT','/api/me/avatar',authenticate,null,object({avatar:{enum:['nova','orbit','comet']}}),async req=>{
+    const {avatar}=req.body;
+    if(avatar!=='nova')await requireItem(req.profile,'avatar-'+avatar);
+    return one(pool,'UPDATE profiles SET avatar=$2 WHERE id=$1 RETURNING avatar',[req.profile,avatar]);
+  });
+  route('PUT','/api/me/appearance',authenticate,null,object({
+    theme:{enum:['dark','light','violet','aurora']},chessSkin:{enum:['classic','ember']},avatar:{enum:['nova','orbit','comet']},
+  },[]),async req=>{
+    const {theme,chessSkin,avatar}=req.body;
+    if(!theme&&!chessSkin&&!avatar)fail(400,'invalid_input');
+    if(['violet','aurora'].includes(theme))await requireItem(req.profile,'theme-'+theme);
+    if(chessSkin==='ember')await requireItem(req.profile,'skin-chess-ember');
+    if(avatar&&avatar!=='nova')await requireItem(req.profile,'avatar-'+avatar);
+    return one(pool,`UPDATE profiles SET portal_theme=coalesce($2,portal_theme),chess_skin=coalesce($3,chess_skin),avatar=coalesce($4,avatar)
+      WHERE id=$1 RETURNING portal_theme,chess_skin,avatar`,[req.profile,theme??null,chessSkin??null,avatar??null]);
   });
   route('POST','/api/activity/visit',null,null,object({id:uuid,catalogViewId:uuid},['id']),async req=>{
     const {id,catalogViewId}=req.body;

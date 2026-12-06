@@ -29,6 +29,7 @@ before(async () => {
   await db.exec(await readFile(new URL('../../db/011-multiplayer-games.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/012-multiplayer-lobby.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/013-click-sprint.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../../db/014-nexus-store.sql',import.meta.url),'utf8'));
   // PGlite has one underlying connection. Hold its transaction lock until release.
   const pool = {
     query: (...args) => db.query(...args),
@@ -362,4 +363,22 @@ test('the daily challenge validates the date and answers and credits the wallet 
   assert.equal(Number(results[0].data.balance),balance+10);
   assert.equal(Number((await request('GET','/api/me/wallet',player)).data.balance),balance+10);
   assert.equal((await request('POST','/api/me/daily/claim',player)).data.transaction_id,results[0].data.transaction_id);
+});
+
+test('the store protects paid cosmetics and leaves the ad-free pass unavailable while ads are off',async()=>{
+  const store=(await request('GET','/api/shop')).data;
+  assert.equal(store.find(item=>item.slug==='adfree-display').available,false);
+  const profile=(await request('GET','/api/me',admin)).data;
+  await db.query(`INSERT INTO wallets(profile_id,balance) VALUES($1,80)
+    ON CONFLICT(profile_id) DO UPDATE SET balance=80`,[profile.id]);
+  assert.equal((await request('PUT','/api/me/appearance',admin,{chessSkin:'ember'})).status,403);
+  assert.equal((await request('PUT','/api/me/avatar',admin,{avatar:'comet'})).status,403);
+  assert.equal((await request('POST','/api/shop/adfree-display/purchase',admin)).status,409);
+  const first=await request('POST','/api/shop/skin-chess-ember/purchase',admin);
+  assert.equal(first.status,200);
+  assert.deepEqual(await request('POST','/api/shop/skin-chess-ember/purchase',admin),first);
+  assert.equal((await request('GET','/api/me/wallet',admin)).data.balance,'25');
+  assert.equal((await request('PUT','/api/me/appearance',admin,{chessSkin:'ember'})).data.chess_skin,'ember');
+  assert.equal((await request('GET','/api/me',admin)).data.chess_skin,'ember');
+  assert.equal((await request('GET','/api/me',admin)).data.ad_free,false);
 });

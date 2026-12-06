@@ -24,3 +24,6 @@
 .recommendation-links{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0 0 14px}
 .recommendation-links a{display:inline-block;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--panel)}
 @media(max-width:530px){.nexus .favorite-toggle{width:28px;height:28px;top:5px;right:5px;font-size:16px}}
+.nexus.aurora{--bg:#101f28;--panel:#1a3237;--raised:#254449;--border:#487371;--ink:#effff6;--muted:#b7d7d0}
+.nexus.aurora .feature{border-color:#639787}
+.nexus.aurora .play-link{background:#b1f4d6;color:#152e2b}

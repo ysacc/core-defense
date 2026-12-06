@@ -39,6 +39,8 @@ export async function api(path, { method = 'GET', body, authenticated = true } =
       reward_not_eligible: 'Esta puntuación aún no cumple los requisitos de la recompensa.',
     };
     const error = new Error(errors[data.error] ?? ({
+      item_required:'Compra este artículo antes de usarlo.',
+      ads_pass_unavailable:'El beneficio estará disponible cuando se activen los anuncios del portal.',
       invalid_token:'Tu sesión no se pudo validar. Vuelve a iniciar sesión.',
       identity_provider_unavailable:'El servicio de inicio de sesión no está disponible. Inténtalo de nuevo.',
       progress_version_conflict:'El progreso cambió en otro dispositivo. Recarga antes de guardar.',
