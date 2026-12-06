@@ -14,7 +14,7 @@ const genres = new Map(offlineCatalog.map(game => [normalize(game.category), gam
 const defaults = offlineCatalog.map(g => ({ slug: g.id, title: g.title, description: g.desc, category: normalize(g.category), url: g.url }));
 const label = { all: 'Explora el catálogo', favorites: 'Tus favoritos', history: 'Tu historial', popular: 'Juegos populares', recent: 'Añadidos recientemente' };
 let games = defaults, category = '', filter = 'all', favorites = new Set(local.read('nexus-favs', []));
-let history = local.read('nexus-history', []), popularity = new Map(), api, catalogLive = false;
+let history = local.read('nexus-history', []), popularity = new Map(), api;
 let busy = new Set();
 
 function node(tag, text, className) {
@@ -106,7 +106,7 @@ function render() {
     history:'Tus partidas de este dispositivo aparecerán aquí.',
     favorites:'Marca un juego con el corazón para guardarlo.',
     popular:'Aún no hay suficientes partidas registradas.',
-    recent: catalogLive ? 'Aún no hay fechas de publicación disponibles.' : 'Las fechas de publicación requieren conexión.',
+    recent: 'No hay juegos recientes para mostrar.',
   }[filter] ?? 'No encontramos juegos con esos filtros.', 'empty-message'));
   const last = games.find(game => game.slug === history[0]);
   const suggestions = last ? games.filter(game => game.slug !== last.slug && game.category === last.category).slice(0,4) : [];
@@ -184,8 +184,8 @@ get('/api/games').then(items => {
     slugs.add(game.slug);
     return true;
   });
-  catalogLive = true; render();
-}).catch(() => { $('catalog-status').textContent = 'Catálogo local. Los cambios recientes requieren conexión.'; render(); });
+  render();
+}).catch(render);
 get('/api/categories').then(items => { for (const {slug,name} of items) genres.set(slug,name); renderCategories(); }).catch(() => {});
 get('/api/activity/popular').then(items => { popularity = new Map(items.map(row => [row.game_slug, Number(row.plays)])); if (filter === 'popular') render(); }).catch(() => {});
 import('/nexus-auth.mjs').then(async client => {

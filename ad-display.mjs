@@ -67,7 +67,6 @@ async function init(){
     choice.closest('section').hidden=false;
     choice.checked=localStorage.getItem(setting)==='yes';
     choice.onchange=()=>localStorage.setItem(setting,choice.checked?'yes':'no');
-    document.querySelector('#ads-status').textContent='El catálogo dispone de publicidad opcional.';
   }
   if(container && localStorage.getItem(setting)==='yes'){
     const client=await import('/nexus-auth.mjs');

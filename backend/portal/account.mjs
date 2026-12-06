@@ -21,7 +21,7 @@ function list(id, values, render) {
   });
   if (!entries.length) {
     const li = document.createElement('li');
-    li.textContent = 'Todavía no hay registros.';
+    li.textContent = ({history:'Aún no tienes movimientos.',scores:'Aún no has enviado puntuaciones.',inventory:'Aún no tienes artículos.',achievements:'Todavía no has desbloqueado logros.',sessions:'Aún no tienes partidas registradas.'}[id] || 'Sin actividad.');
     entries.push(li);
   }
   $(id).replaceChildren(...entries);
@@ -88,7 +88,7 @@ async function refresh() {
       (entry.amount.startsWith('-') ? entry.amount : '+' + entry.amount) + ' NC';
   });
   list('scores', scores, (li, score) => {
-    li.textContent = score.game_slug + ' · ' + score.score + (score.verified ? ' · Verificada' : ' · Pendiente');
+    li.textContent = score.game_slug + ' · ' + score.score + (score.verified ? ' · Verificada' : ' · En revisión');
     for (const rule of rules.filter(rule => score.verified && (!rule.game_slug || rule.game_slug === score.game_slug))) {
       li.append(' ', action('Reclamar ' + rule.credits + ' NC', async () => {
         await api('/rewards/' + rule.slug + '/claim', { method: 'POST', body: { scoreId: score.id } });

@@ -28,7 +28,8 @@ test('store previews a skin, debits the wallet, and equips it from the collectio
   await page.setViewportSize({width:390,height:844});
   await page.goto('/tienda/');
   await expect(page.locator('#store-balance')).toHaveText('80 NC');
-  await expect(page.getByText('Disponible cuando se active la publicidad del portal.')).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Nexus sin anuncios'})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Beneficios'})).toBeHidden();
   await page.getByRole('button',{name:'Skins'}).click();
   await expect(page.getByRole('heading',{name:'Nexus sin anuncios'})).toHaveCount(0);
   page.once('dialog',dialog=>dialog.accept());

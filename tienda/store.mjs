@@ -73,8 +73,6 @@ function card(item){
       const url={'sudoku-hint':'/juegos/sudoku/','click-practice':'/juegos/click-sprint/'}[item.slug];
       if(url){const jump=node('a','Ir al juego');jump.href=url;actions.append(jump);}
     }
-  }else if(item.available===false){
-    actions.append(node('small','Disponible cuando se active la publicidad del portal.'));
   }else if(!profile){
     const signIn=node('a','Inicia sesión · '+item.price+' NC');
     signIn.href='/cuenta/?store=1';actions.append(signIn);
@@ -96,11 +94,18 @@ function card(item){
   return card;
 }
 function render(){
-  for(const button of $('store-filters').children)button.setAttribute('aria-pressed',String(button.dataset.filter===filter));
+  const available=catalog.filter(item=>item.available!==false||owned.has(item.slug));
+  const categories=new Set(available.map(catalogKind));
+  const supported=['all',...categories,...(profile?['owned']:[])];
+  if(!supported.includes(filter))filter='all';
+  for(const button of $('store-filters').children){
+    button.hidden=!supported.includes(button.dataset.filter);
+    button.setAttribute('aria-pressed',String(button.dataset.filter===filter));
+  }
   $('defaults').disabled=busy;
-  const visible=catalog.filter(item=>filter==='all'||(filter==='owned'?owned.has(item.slug):catalogKind(item)===filter));
+  const visible=available.filter(item=>filter==='all'||(filter==='owned'?owned.has(item.slug):catalogKind(item)===filter));
   products.replaceChildren(...visible.map(card));
-  if(!visible.length)products.append(node('p',filter==='owned'?'Tu colección está vacía.':'No hay artículos publicados en esta categoría.'));
+  if(!visible.length)products.append(node('p',filter==='owned'?'Tu colección está vacía.':'No hay artículos disponibles.'));
 }
 for(const [key,title] of Object.entries(filters)){
   const tab=node('button',title);tab.type='button';tab.dataset.filter=key;
