@@ -18,4 +18,7 @@ games.push(
     desc:'Conecta cuatro fichas en una partida local o en una sala privada.',
     url:'/juegos/cuatro-en-linea/',accent:'#ffcc70',glow:'#184373'},
 );
+games.push({id:'click-sprint',title:'Click Sprint',category:'Arcade',
+  desc:'Da todos los clics o toques que puedas en diez segundos y mejora tu récord personal.',
+  url:'/juegos/click-sprint/',accent:'#76e7dc',glow:'#194f65'});
 export default games;

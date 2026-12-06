@@ -147,3 +147,38 @@ test('account saves its display name while an unrelated wallet request fails',as
   await expect(page.getByRole('button',{name:'Cerrar sesión'})).toBeVisible();
   expect(updates).toBe(1);
 });
+
+test('catalog shows distinct covers and gives a game without artwork its own placeholder',async({page})=>{
+  test.skip(Boolean(process.env.NEXUS_TEST_URL), 'Uses a test catalog with a duplicate entry and one title without artwork.');
+  const extra={slug:'demo-nexus',title:'Demo Nexus',description:'Juego de prueba',category:'arcade',url:'/juegos/demo-nexus/'};
+  await page.route('**/api/games',route=>route.fulfill({json:[...fixtures,fixtures[0],extra]}));
+  await page.addInitScript(()=>localStorage.setItem('nexus-history',JSON.stringify(['2048'])));
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/');
+  await expect(page.locator('#games .tile')).toHaveCount(fixtures.length+1);
+  await expect(page.locator('#games .tile-placeholder')).toHaveText('DN');
+  await expect(page.locator('#related a')).toHaveCount(4);
+  await expect(page.locator('#related img')).toHaveCount(0);
+  const images=page.locator('#games img');
+  const paths=await images.evaluateAll(items=>items.map(image=>{image.loading='eager';return image.getAttribute('src')}));
+  expect(new Set(paths).size).toBe(fixtures.length);
+  expect(paths.every(path=>/^\/art\/[a-z0-9-]+-[a-f0-9]{12}\.webp$/.test(path))).toBe(true);
+  await expect.poll(()=>images.evaluateAll(items=>items.every(image=>image.complete&&image.naturalWidth>0))).toBe(true);
+});
+
+test('the home rankings filter by game and link back to the same ranking from the game',async({page})=>{
+  test.skip(Boolean(process.env.NEXUS_TEST_URL),'Uses fixture scores.');
+  await page.route('**/api/games/*/scores',route=>{
+    const slug=new URL(route.request().url()).pathname.split('/')[3];
+    return route.fulfill({json:slug==='click-sprint'?[{display_name:'Jugador Sprint',score:'72'}]:[]});
+  });
+  await page.goto('/?ranking=click-sprint#rankings');
+  const filter=page.getByLabel('Juego',{exact:true});
+  await expect(filter).toHaveValue('click-sprint');
+  await expect(page.locator('#ranking-results')).toContainText('Jugador Sprint');
+  await filter.selectOption('snake');
+  await expect(page.locator('#ranking-results')).toHaveText('Aún no hay puntuaciones verificadas.');
+  await page.goto('/juegos/click-sprint/');
+  await expect(page.locator('.game-ranking')).toContainText('Jugador Sprint');
+  await expect(page.getByRole('link',{name:'Ver ranking completo'})).toHaveAttribute('href','/?ranking=click-sprint#rankings');
+});

@@ -357,3 +357,38 @@ test('classic multiplayer bypasses the old room client and recovers from a misma
   await expect(page.locator('#status')).toHaveText('Esperando al segundo jugador.');
   expect(staleRequested).toBe(false);
 });
+
+test('the desktop game uses more width and puts the guide beside the board',async({page})=>{
+  await page.setViewportSize({width:1440,height:950});
+  await page.goto('/juegos/ajedrez-clasico/');
+  const board=page.locator('.chess-field');
+  const guide=page.locator('.game-tips');
+  await expect(board).toBeVisible();
+  await expect(guide).toBeVisible();
+  const boardBox=await board.boundingBox(), guideBox=await guide.boundingBox();
+  expect(boardBox.width).toBeGreaterThan(690);
+  expect(guideBox.x).toBeGreaterThan(boardBox.x+boardBox.width);
+  await expect(page.getByLabel('Modo de juego')).toHaveCSS('appearance','none');
+  await page.setViewportSize({width:390,height:844});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect((await guide.boundingBox()).y).toBeGreaterThan((await board.boundingBox()).y);
+});
+
+test('Click Sprint counts touch input for ten seconds and keeps the record after reload',async({browser,baseURL})=>{
+  const context=await browser.newContext({baseURL,hasTouch:true,viewport:{width:390,height:844}});
+  const page=await context.newPage();
+  try {
+    await page.clock.install();
+    await page.goto('/juegos/click-sprint/');
+    await page.getByRole('button',{name:'Empezar'}).tap();
+    const target=page.getByRole('button',{name:'Toca o haz clic aquí'});
+    for(let i=0;i<3;i++)await target.tap();
+    await expect(page.locator('#clicks')).toHaveText('3');
+    await page.clock.fastForward(10100);
+    await expect(target).toBeDisabled();
+    await expect(page.locator('#status')).toContainText('Nuevo récord personal');
+    await page.reload();
+    await expect(page.locator('#best')).toHaveText('3');
+    await expect(page.getByRole('heading',{name:'Ranking del juego'})).toBeVisible();
+  } finally { await context.close(); }
+});

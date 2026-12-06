@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Click Sprint · Arcade Nexus</title>
+<meta name="description" content="¿Cuántos clics puedes dar en diez segundos? Juega con el dedo o con el ratón y mejora tu récord.">
+<link rel="stylesheet" href="/portal.css"><link rel="stylesheet" href="./sprint.css"></head>
+<body><main class="page"><a href="/">← Todos los juegos</a>
+<h1>Click Sprint</h1><p>Da todos los clics o toques que puedas en 10 segundos.</p>
+<div id="play" class="sprint">
+  <dl class="sprint-stats">
+    <div><dt>Tiempo restante</dt><dd id="time">10,0 s</dd></div>
+    <div><dt>Clics</dt><dd id="clicks">0</dd></div>
+    <div><dt>Récord personal</dt><dd id="best">0</dd></div>
+  </dl>
+  <progress id="time-bar" max="10000" value="10000" aria-label="Tiempo restante"></progress>
+  <button type="button" id="click-target" disabled>Toca o haz clic aquí</button>
+  <div class="sprint-actions"><button type="button" id="new">Empezar</button><p id="status" role="status">Pulsa Empezar cuando estés listo.</p></div>
+</div>
+</main><script type="module" src="./sprint.mjs"></script></body></html>

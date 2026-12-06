@@ -1,4 +1,5 @@
 import games from './catalog-data.mjs';
+import { createRanking } from './ranking.mjs';
 import {readBoard,validBoard,writeBoard} from './save-2048.mjs';
 import { playSound, records, tutorials } from './game-arcade.mjs';
 
@@ -30,29 +31,23 @@ function install() {
   const copy=document.createElement('p');
   copy.textContent=tutorials[slug];
   help.append(summary,copy);
-  const board = document.createElement('details');
-  const rank = document.createElement('summary');
-  rank.textContent='Clasificación verificada';
-  const ranking = document.createElement('p');
-  board.append(rank,ranking);
-  board.addEventListener('toggle',async()=>{
-    if(!board.open)return;
-    ranking.textContent='Cargando…';
-    try {
-      const res=await fetch('/api/games/'+slug+'/scores',{signal:AbortSignal.timeout(5000)});
-      if(!res.ok) throw new Error();
-      const scores=await res.json();
-      const list=document.createElement('ol');
-      for(const score of scores){
-        const row=document.createElement('li');
-        row.textContent=(score.display_name || 'Jugador')+' · '+score.score;
-        list.append(row);
-      }
-      if(scores.length) ranking.replaceChildren(list);
-      else ranking.textContent='Todavía no hay puntuaciones verificadas.';
-    } catch { ranking.textContent='Clasificación no disponible.'; }
-  });
-  panel.append(actions,status,help,board);
+  const ranking = document.createElement('section');
+  ranking.className='game-ranking';
+  ranking.setAttribute('aria-labelledby','game-ranking-title');
+  const rank = document.createElement('h2');
+  rank.id='game-ranking-title';
+  rank.textContent='Ranking del juego';
+  const results = document.createElement('div');
+  results.setAttribute('aria-live','polite');
+  const rankingLink = document.createElement('a');
+  rankingLink.href='/?ranking='+encodeURIComponent(slug)+'#rankings';
+  rankingLink.textContent='Ver ranking completo';
+  ranking.append(rank,results,rankingLink);
+  const guide = page.querySelector('.game-tips');
+  if(guide)guide.prepend(ranking);
+  panel.append(actions,status,help);
+  if(!guide)panel.append(ranking);
+  void createRanking(results,10)(slug);
   const heading=page.querySelector('h1');
   if(heading) heading.after(panel);
   else page.prepend(panel);

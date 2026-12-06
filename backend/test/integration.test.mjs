@@ -28,6 +28,7 @@ before(async () => {
   await db.exec(await readFile(new URL('../../db/010-chess-rooms.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/011-multiplayer-games.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/012-multiplayer-lobby.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../../db/013-click-sprint.sql',import.meta.url),'utf8'));
   // PGlite has one underlying connection. Hold its transaction lock until release.
   const pool = {
     query: (...args) => db.query(...args),

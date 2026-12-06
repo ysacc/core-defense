@@ -1,4 +1,5 @@
 import offlineCatalog from './catalog-data.mjs';
+import { createRanking } from './ranking.mjs';
 
 const $ = id => document.getElementById(id);
 const local = {
@@ -6,7 +7,10 @@ const local = {
   write(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} },
 };
 const normalize = value => String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
-const art = new Set(offlineCatalog.map(game => game.id));
+const coverPaths = /* BUILT_COVER_PATHS */ {};
+const knownGames = new Set(offlineCatalog.map(game => game.id));
+const coverUrl = slug => Object.hasOwn(coverPaths,slug) ? coverPaths[slug] :
+  knownGames.has(slug) ? '/art/'+slug+'.webp' : null;
 const genres = new Map(offlineCatalog.map(game => [normalize(game.category), game.category]));
 const defaults = offlineCatalog.map(g => ({ slug: g.id, title: g.title, description: g.desc, category: normalize(g.category), url: g.url }));
 const label = { all: 'Explora el catálogo', favorites: 'Tus favoritos', history: 'Tu historial', popular: 'Juegos populares', recent: 'Añadidos recientemente' };
@@ -27,10 +31,19 @@ function card(game) {
   link.href = game.url;
   link.title = game.description;
   const figure = node('figure');
-  const image = node('img');
-  image.src = '/art/' + (art.has(game.slug) ? game.slug : 'overdrive') + '.webp';
-  image.alt = ''; image.loading = 'lazy'; image.decoding = 'async'; image.width = 512; image.height = 320;
-  figure.append(image);
+  const cover = coverUrl(game.slug);
+  function placeholder() {
+    figure.classList.add('tile-placeholder');
+    figure.replaceChildren(node('span',game.title.split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase()));
+    figure.setAttribute('aria-hidden','true');
+  }
+  if(cover){
+    const image = node('img');
+    image.alt = ''; image.loading = 'lazy'; image.decoding = 'async'; image.width = 512; image.height = 320;
+    image.addEventListener('error',placeholder,{once:true});
+    image.src = cover;
+    figure.append(image);
+  }else placeholder();
   const copy = node('div', '', 'tile-copy');
   copy.append(node('small', genres.get(game.category) ?? 'Arcade'), node('h3', game.title));
   link.append(figure, copy);
@@ -99,8 +112,34 @@ function render() {
   const last = games.find(game => game.slug === history[0]);
   const suggestions = last ? games.filter(game => game.slug !== last.slug && game.category === last.category).slice(0,4) : [];
   $('recommendations').hidden = !suggestions.length || Boolean(query || category || filter !== 'all');
-  $('related').replaceChildren(...suggestions.map(card));
+  $('related').replaceChildren(...suggestions.map(game=>{
+    const row=node('li'), link=node('a',game.title);
+    link.href=game.url;
+    row.append(link);
+    return row;
+  }));
 }
+
+const rankingSelect = $('ranking-game');
+const updateRanking = createRanking($('ranking-results'));
+const requestedRanking = new URL(location.href).searchParams.get('ranking');
+function populateRanking(){
+  const previous=rankingSelect.value;
+  const selected=games.find(game=>game.slug===(previous||requestedRanking))?.slug ?? games[0]?.slug;
+  rankingSelect.replaceChildren(...games.map(game=>{
+    const option=node('option',game.title);
+    option.value=game.slug;
+    return option;
+  }));
+  rankingSelect.disabled=!selected;
+  if(selected){
+    rankingSelect.value=selected;
+    if(selected!==previous)void updateRanking(selected);
+  }else $('ranking-results').textContent='Todavía no hay juegos publicados.';
+}
+rankingSelect.onchange=()=>void updateRanking(rankingSelect.value);
+$('ranking-jump').onclick=()=>menu(false);
+populateRanking();
 
 function renderCategories() {
   $('categories').replaceChildren(...[['','Todos los juegos'], ...genres].map(([id,name]) => {
@@ -152,8 +191,14 @@ async function get(path) {
 }
 get('/api/games').then(items => {
   if (!Array.isArray(items)) throw new Error('invalid_catalog');
-  games = items.filter(game => /^\/juegos\/[a-z0-9-]+\/$/.test(game.url));
-  catalogLive = true; render();
+  const urls=new Set(), slugs=new Set();
+  games = items.filter(game => {
+    if(!/^\/juegos\/[a-z0-9-]+\/$/.test(game.url)||urls.has(game.url)||slugs.has(game.slug))return false;
+    urls.add(game.url);
+    slugs.add(game.slug);
+    return true;
+  });
+  catalogLive = true; render(); populateRanking();
 }).catch(() => { $('catalog-status').textContent = 'Catálogo local. Los cambios recientes requieren conexión.'; render(); });
 get('/api/categories').then(items => { for (const {slug,name} of items) genres.set(slug,name); renderCategories(); }).catch(() => {});
 get('/api/activity/popular').then(items => { popularity = new Map(items.map(row => [row.game_slug, Number(row.plays)])); if (filter === 'popular') render(); }).catch(() => {});

@@ -6,6 +6,8 @@ export const categories = [
 ];
 
 export const gameTips = {
+  'click-sprint':['Coloca el dedo o el puntero sobre el botón al comenzar. El contador acepta un clic o toque por acción.',
+    'Con cuenta puedes enviar tu récord a revisión. Los resultados verificados aparecen en el ranking.'],
   'ajedrez-clasico':['Desarrolla tus piezas y protege al rey. El enroque es posible si la trayectoria está libre y segura.', 'Antes de coronar un peón, elige la pieza de promoción en el selector.'],
   'cuatro-en-linea':['Las fichas caen hasta el primer espacio disponible. Controla las columnas centrales para abrir más líneas.', 'Intenta construir dos opciones de victoria simultáneas y bloquea las amenazas directas.'],
   'circuito-lunar':['Pulsar dos veces la misma casilla deshace su efecto. Antes de repetirla, revisa qué vecinas quieres cambiar.',

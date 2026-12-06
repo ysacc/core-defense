@@ -19,7 +19,7 @@ await rm(destination,{recursive:true,force:true});
 await mkdir(destination,{recursive:true});
 const assets = [
   'acerca','admin','art','chess-pro','cuenta','desafio','juegos','multiplayer','privacidad','terminos','zombie-siege',
-  'invite.html','ad-manager.mjs','ad-display.mjs','arena3d.js','catalog.js','catalog-data.mjs','classic.js','game.js','game-shell.mjs','game-shell.css',
+  'ranking.mjs','ranking.css','controls.css','invite.html','ad-manager.mjs','ad-display.mjs','arena3d.js','catalog.js','catalog-data.mjs','classic.js','game.js','game-shell.mjs','game-shell.css',
   'game-arcade.mjs','save-2048.mjs','index.html','manifest.webmanifest','map.js','nexus.css','offline.html','overdrive.html',
   'partners.json','portal.css','privacy.mjs','pwa.mjs','style.css',
 ];
@@ -85,6 +85,31 @@ for (const file of ['chess-pro/index.html','juegos/ajedrez-clasico/index.html','
   for(const [original,replacement] of Object.entries(lobbyAssets)) html = html.replaceAll(original,replacement);
   await writeFile(target,html);
 }
+// Version covers together with their catalog so a previous PWA cache can't show old art.
+const covers = {};
+for(const game of games){
+  const path = 'art/'+game.id+'.webp';
+  const bytes = await readFile(new URL(path,destination));
+  const digest = createHash('sha256').update(bytes).digest('hex').slice(0,12);
+  const cover = path.replace('.webp','-'+digest+'.webp');
+  await writeFile(new URL(cover,destination),bytes);
+  covers[game.id] = '/'+cover;
+}
+const catalogData = await versionedAsset('/catalog-data.mjs');
+const rankingStyle = await versionedAsset('/ranking.css');
+const rankingScript = await versionedAsset('/ranking.mjs');
+const catalog = await versionedAsset('/catalog.js',{
+  './catalog-data.mjs':catalogData,
+  './ranking.mjs':rankingScript,
+  '/* BUILT_COVER_PATHS */ {}':JSON.stringify(covers),
+});
+const catalogStyle = await versionedAsset('/nexus.css');
+const controlsStyle = await versionedAsset('/controls.css');
+const gameStyle = await versionedAsset('/game-shell.css');
+const arcadeScript = await versionedAsset('/game-arcade.mjs');
+const gameShell = await versionedAsset('/game-shell.mjs',{'./catalog-data.mjs':catalogData,'./ranking.mjs':rankingScript,'./game-arcade.mjs':arcadeScript});
+const home = new URL('index.html',destination);
+await writeFile(home,(await readFile(home,'utf8')).replace('/catalog.js',catalog).replace('/nexus.css',catalogStyle).replace('</head>',`<link rel="stylesheet" href="${controlsStyle}"><link rel="stylesheet" href="${rankingStyle}"></head>`));
 await metadata('index.html','/','Arcade Nexus','Videojuegos gratuitos de navegador.','/art/overdrive-hero.webp',
   {'@context':'https://schema.org','@type':'WebSite',name:'Arcade Nexus',url:origin+'/'},adVerification?.meta);
 if (adVerification) await writeFile(new URL('ads.txt',destination),adVerification.adsTxt);
@@ -93,10 +118,10 @@ for (const game of games) {
   await metadata('juegos/'+game.id+'/index.html',game.url,game.title,game.desc,media,
     {'@context':'https://schema.org','@type':'VideoGame',name:game.title,description:game.desc,
       url:origin+game.url,image:origin+media,genre:game.category,gamePlatform:'Web browser',isAccessibleForFree:true},
-    `<link rel="stylesheet" href="/game-shell.css"><meta name="theme-color" content="#11111b">`);
+    `<link rel="stylesheet" href="${gameStyle}"><link rel="stylesheet" href="${controlsStyle}"><link rel="stylesheet" href="${rankingStyle}"><meta name="theme-color" content="#11111b">`);
   const location = new URL('juegos/'+game.id+'/index.html',destination);
   const source = await readFile(location,'utf8');
-  await writeFile(location,source.replace('</body>','<script type="module" src="/game-shell.mjs"></script></body>'));
+  await writeFile(location,source.replace('</body>',`<script type="module" src="${gameShell}"></script></body>`));
 }
 const categoryFor = game => categories.find(category => category.name === game.category);
 const gameList = entries => '<ul>' + entries.map(game =>
@@ -113,7 +138,7 @@ for (const game of games) {
   const more = related.length ? '<h2>Juegos relacionados</h2>' + gameList(related) : '';
   const entry = new URL('juegos/'+game.id+'/index.html',destination);
   const html = await readFile(entry,'utf8');
-  const section = '<section aria-labelledby="game-tips"><h2 id="game-tips">Consejos para jugar</h2><ol>' +
+  const section = '<section class="game-tips" aria-labelledby="game-tips"><h2 id="game-tips">Consejos para jugar</h2><ol>' +
     tips.map(tip => '<li>'+escape(tip)+'</li>').join('') + '</ol><p><a href="' +
     categoryPath(category) + '">Explorar juegos de ' + escape(category.name.toLowerCase()) + '</a></p>' + more + '</section>';
   await writeFile(entry,html.replace('</main>',section+'</main>'));
@@ -143,6 +168,11 @@ for (const file of ['overdrive.html','chess-pro/index.html','zombie-siege/index.
   const html = await readFile(route,'utf8');
   await writeFile(route,html.replace('</head>','<meta name="robots" content="noindex"></head>'));
 }
+for (const file of ['cuenta/index.html','admin/index.html','chess-pro/index.html','zombie-siege/index.html','overdrive.html']){
+  const route = new URL(file,destination);
+  const html = await readFile(route,'utf8');
+  await writeFile(route,html.replace('</head>',`<link rel="stylesheet" href="${controlsStyle}"></head>`));
+}
 const urls = ['/',...categories.map(categoryPath),...games.map(game=>game.url),'/acerca/','/desafio/','/privacidad/','/terminos/'];
 await writeFile(new URL('sitemap.xml',destination),
   '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
@@ -152,9 +182,9 @@ await writeFile(new URL('robots.txt',destination),'User-agent: *\nAllow: /\nDisa
 const offline = ['/',...categories.map(categoryPath), '/offline.html','/desafio/','/overdrive.html','/chess-pro/','/zombie-siege/',
   '/chess-classic.mjs',roomClient,...Object.values(lobbyAssets),'/multiplayer/grid.css','/multiplayer/grid-rules.mjs','/chess-pro/board.css','/chess-pro/rules.mjs',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),
   '/zombie-siege/game.js','/zombie-siege/style.css','/arena3d.js','/vendor/three.module.js',
-  '/catalog.js','/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',
-  '/nexus.css','/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css','/game-shell.mjs','/game-motion.mjs','/game-shell.css','/game-arcade.mjs','/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',
-  ...games.map(game=>game.url),...(await readdir(new URL('art/',root))).map(file=>'/art/'+file)];
+  catalog,catalogData,'/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',
+  catalogStyle,controlsStyle,gameStyle,rankingStyle,'/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css',gameShell,'/game-motion.mjs',rankingScript,'/juegos/click-sprint/sprint.css','/juegos/click-sprint/sprint.mjs',arcadeScript,'/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',
+  ...games.map(game=>game.url),...Object.values(covers),'/art/overdrive-hero.webp','/art/icon-192.png','/art/icon-512.png'];
 const resolved = (await Promise.all(offline.map(async path => {
   const file = path === '/overdrive' ? 'overdrive.html' : path.endsWith('/') ? path.slice(1)+'index.html' : path.slice(1);
   try { return [path,await readFile(new URL(file,destination))]; } catch (error) {

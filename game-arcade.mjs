@@ -2,11 +2,13 @@
 export const records = new Map([
   ['overdrive','core-best'],['2048','nexus-best-2048'],['snake','nexus-best-snake'],
   ['sudoku','nexus-sudoku-best'],['block-puzzle','nexus-best-block-puzzle'],
+  ['click-sprint','nexus-best-click-sprint'],
   ['solitaire','nexus-best-solitaire'],['merge-monsters','nexus-best-merge-monsters'],
   ['idle-business','nexus-best-idle-business'],['word-search','nexus-best-word-search'],
   ['space-survivor','nexus-best-space-survivor'],
 ]);
 export const tutorials = {
+  'click-sprint':'Pulsa Empezar y toca o haz clic en el botón durante diez segundos. El juego guarda tu mejor marca en este dispositivo.',
   'ajedrez-clasico':'Selecciona una pieza y elige el destino marcado. Para jugar en línea, comparte una sala privada con otra cuenta.',
   'cuatro-en-linea':'Elige una columna y conecta cuatro fichas. Puedes compartir el tablero o invitar a otra persona a una sala privada.',
   overdrive:'Elige una torre, toca una plataforma y comienza la oleada. Fusiona torres iguales entre oleadas.',
