@@ -2,6 +2,11 @@ export function createRanking(output, limit = 50) {
   let controller;
   return async function load(game) {
     controller?.abort();
+    if(!game){
+      output.setAttribute('aria-busy','false');
+      output.textContent='Todavía no hay juegos publicados.';
+      return;
+    }
     controller = new AbortController();
     const current = controller;
     output.setAttribute('aria-busy','true');

@@ -1,4 +1,5 @@
 import { one, rows, transaction } from './db.mjs';
+import { dailyQuestions } from '../desafio/questions.mjs';
 import {installMonetization,validDisplayPlacement} from './monetization.mjs';
 
 export function installExperience({ pool, route, authenticate, admin, walletOperation, moveCredits,
@@ -62,19 +63,37 @@ export function installExperience({ pool, route, authenticate, admin, walletOper
         AND ended_at >= date_trunc('day',now(),'UTC')
         AND ended_at-started_at BETWEEN interval '10 seconds' AND interval '4 hours') AS eligible,
       10 AS credits`,[req.profile]));
+  const daySql = "(now() AT TIME ZONE 'UTC')::date";
+  const priorDaily = (db,profile) => one(db,`SELECT transaction_id FROM daily_credit_claims
+    WHERE profile_id=$1 AND day=${daySql}`,[profile]);
+  async function awardDaily(db,profile,reason){
+    const entry = await moveCredits(db,profile,10,reason);
+    return one(db,`INSERT INTO daily_credit_claims(profile_id,day,transaction_id)
+      VALUES($1,${daySql},$2) RETURNING transaction_id`,[profile,entry.id]);
+  }
   route('POST','/api/me/daily/claim',authenticate,null,null,req =>
     walletOperation(req.profile, async db => {
-      const prior = await one(db,`SELECT transaction_id FROM daily_credit_claims
-        WHERE profile_id=$1 AND day=(now() AT TIME ZONE 'UTC')::date`,[req.profile]);
+      const prior = await priorDaily(db,req.profile);
       if (prior) return prior;
       const eligible = await one(db,`SELECT 1 FROM game_sessions WHERE profile_id=$1
         AND ended_at >= date_trunc('day',now(),'UTC')
         AND ended_at-started_at BETWEEN interval '10 seconds' AND interval '4 hours' LIMIT 1`,[req.profile]);
       if (!eligible) fail(409,'daily_not_eligible');
-      const entry = await moveCredits(db,req.profile,10,'mission:daily-session');
-      return one(db,`INSERT INTO daily_credit_claims(profile_id,day,transaction_id)
-        VALUES($1,(now() AT TIME ZONE 'UTC')::date,$2) RETURNING transaction_id`,[req.profile,entry.id]);
+      return awardDaily(db,req.profile,'mission:daily-session');
     }));
+  route('POST','/api/me/daily/challenge',authenticate,null,object({
+    day:{type:'string',pattern:'^[0-9]{4}-[0-9]{2}-[0-9]{2}$'},
+    answers:{type:'array',minItems:10,maxItems:10,items:{type:'integer',minimum:-1000,maximum:1000}},
+  }),req=>walletOperation(req.profile,async db=>{
+    const {day}=await one(db,`SELECT ${daySql}::text AS day`);
+    if(req.body.day!==day)fail(409,'daily_challenge_expired');
+    if(!dailyQuestions(day).every(({answer},index)=>answer===req.body.answers[index]))
+      fail(400,'daily_challenge_incorrect');
+    const prior=await priorDaily(db,req.profile);
+    const transaction=prior??await awardDaily(db,req.profile,'mission:daily-challenge');
+    const {balance}=await one(db,'SELECT balance::text AS balance FROM wallets WHERE profile_id=$1',[req.profile]);
+    return {...transaction,credited:prior?0:10,balance};
+  }));
   route('GET','/api/me/wallet/totals',authenticate,null,null,req => one(pool,`
     SELECT coalesce(sum(amount) FILTER (WHERE amount>0),0)::text AS earned,
       coalesce(-sum(amount) FILTER (WHERE amount<0),0)::text AS spent

@@ -341,3 +341,25 @@ test('the lobby lists waiting rooms only and resolves private invitations withou
   assert.equal((await request('POST',base+'/'+pub.id+'/join',player)).data.ready,true);
   assert.deepEqual((await request('GET',base)).data,[]);
 });
+
+test('the daily challenge validates the date and answers and credits the wallet exactly once',async()=>{
+  const {dailyQuestions}=await import('../../desafio/questions.mjs');
+  const {day}=(await request('GET','/api/me/daily',player)).data;
+  const answers=dailyQuestions(day).map(item=>item.answer);
+  const endpoint='/api/me/daily/challenge';
+  assert.equal((await request('POST',endpoint,null,{day,answers})).status,401);
+  assert.equal((await request('POST',endpoint,player,{day:'2000-01-01',answers})).status,409);
+  const incorrect=[answers[0]+1,...answers.slice(1)];
+  assert.equal((await request('POST',endpoint,player,{day,answers:incorrect})).status,400);
+  const balance=Number((await request('GET','/api/me/wallet',player)).data.balance);
+  const results=await Promise.all([
+    request('POST',endpoint,player,{day,answers}),
+    request('POST',endpoint,player,{day,answers}),
+  ]);
+  assert.deepEqual(results.map(result=>result.status),[200,200]);
+  assert.deepEqual(results.map(result=>result.data.credited).sort((a,b)=>a-b),[0,10]);
+  assert.equal(results[0].data.transaction_id,results[1].data.transaction_id);
+  assert.equal(Number(results[0].data.balance),balance+10);
+  assert.equal(Number((await request('GET','/api/me/wallet',player)).data.balance),balance+10);
+  assert.equal((await request('POST','/api/me/daily/claim',player)).data.transaction_id,results[0].data.transaction_id);
+});

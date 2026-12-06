@@ -42,6 +42,8 @@ export async function api(path, { method = 'GET', body, authenticated = true } =
       invalid_token:'Tu sesión no se pudo validar. Vuelve a iniciar sesión.',
       identity_provider_unavailable:'El servicio de inicio de sesión no está disponible. Inténtalo de nuevo.',
       progress_version_conflict:'El progreso cambió en otro dispositivo. Recarga antes de guardar.',
+      daily_challenge_expired:'Cambió el día del desafío. Recarga para resolver el nuevo.',
+      daily_challenge_incorrect:'Las diez respuestas deben ser correctas para recibir la recompensa.',
       daily_not_eligible:'Termina una sesión antes de reclamar tu recompensa.',
       score_limit:'Espera un minuto antes de enviar otra puntuación.',
       display_locked:'El piloto está bloqueado en el servidor. Puedes guardar los datos de la ubicación con el anuncio apagado.',

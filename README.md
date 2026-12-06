@@ -50,4 +50,4 @@ Al elegir **Dos jugadores en línea**, el vestíbulo muestra las salas públicas
 
 ### Rankings y Click Sprint
 
-Cada página de juego muestra hasta diez puntuaciones verificadas. Desde **Rankings** en la portada se puede cambiar de juego y consultar hasta cincuenta puestos. Click Sprint mide los clics o toques de diez segundos y guarda el récord local. Los jugadores con cuenta pueden sincronizar su récord y enviarlo a revisión desde las herramientas del juego. Las puntuaciones se publican en el ranking cuando se verifican. Aplica `db/013-click-sprint.sql` antes de publicar el catálogo en producción.
+Cada página de juego muestra hasta diez puntuaciones verificadas. En la página **Rankings**, accesible desde la navegación, se puede cambiar de juego y consultar hasta cincuenta puestos. Click Sprint mide los clics o toques de diez segundos y guarda el récord local. Los jugadores con cuenta pueden sincronizar su récord y enviarlo a revisión desde las herramientas del juego. Las puntuaciones se publican en el ranking cuando se verifican. Aplica `db/013-click-sprint.sql` antes de publicar el catálogo en producción.

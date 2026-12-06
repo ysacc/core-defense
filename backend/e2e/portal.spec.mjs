@@ -166,13 +166,13 @@ test('catalog shows distinct covers and gives a game without artwork its own pla
   await expect.poll(()=>images.evaluateAll(items=>items.every(image=>image.complete&&image.naturalWidth>0))).toBe(true);
 });
 
-test('the home rankings filter by game and link back to the same ranking from the game',async({page})=>{
+test('the ranking module filters by game and link back to the same ranking from the game',async({page})=>{
   test.skip(Boolean(process.env.NEXUS_TEST_URL),'Uses fixture scores.');
   await page.route('**/api/games/*/scores',route=>{
     const slug=new URL(route.request().url()).pathname.split('/')[3];
     return route.fulfill({json:slug==='click-sprint'?[{display_name:'Jugador Sprint',score:'72'}]:[]});
   });
-  await page.goto('/?ranking=click-sprint#rankings');
+  await page.goto('/rankings/?juego=click-sprint');
   const filter=page.getByLabel('Juego',{exact:true});
   await expect(filter).toHaveValue('click-sprint');
   await expect(page.locator('#ranking-results')).toContainText('Jugador Sprint');
@@ -180,5 +180,30 @@ test('the home rankings filter by game and link back to the same ranking from th
   await expect(page.locator('#ranking-results')).toHaveText('Aún no hay puntuaciones verificadas.');
   await page.goto('/juegos/click-sprint/');
   await expect(page.locator('.game-ranking')).toContainText('Jugador Sprint');
-  await expect(page.getByRole('link',{name:'Ver ranking completo'})).toHaveAttribute('href','/?ranking=click-sprint#rankings');
+  await expect(page.getByRole('link',{name:'Ver ranking completo'})).toHaveAttribute('href','/rankings/?juego=click-sprint');
+});
+
+test('a perfect daily challenge automatically shows the credited NC and wallet balance',async({page})=>{
+  await page.route('**/nexus-auth.mjs',route=>route.fulfill({
+    contentType:'text/javascript',
+    body:`
+      import {dailyQuestions} from '/desafio/questions.mjs';
+      export async function api(path,{method,body}){
+        if(path!=='/me/daily/challenge' || method!=='POST' ||
+          dailyQuestions(body.day).some(({answer},index)=>answer!==body.answers[index]))throw new Error('Invalid challenge');
+        return {credited:10,balance:'30'};
+      }
+    `,
+  }));
+  const {dailyQuestions}=await import('../../desafio/questions.mjs');
+  const day='2026-12-06';
+  await page.clock.install({time:new Date(day+'T12:00:00.000Z')});
+  await page.goto('/desafio/');
+  for(const {answer} of dailyQuestions(day)){
+    await page.getByRole('spinbutton',{name:'Respuesta'}).fill(String(answer));
+    await page.getByRole('button',{name:'Responder'}).click();
+  }
+  await expect(page.getByRole('heading',{name:'Resultado: 10/10'})).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText('+10 NC acreditados. Saldo: 30 NC.');
+  await expect(page.getByRole('link',{name:'Ver Nexus Wallet'})).toBeVisible();
 });

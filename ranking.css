@@ -1,7 +1,7 @@
-.home-ranking,.game-ranking{border:1px solid var(--border,#56607b);background:var(--panel,#172133);border-radius:14px;padding:16px}
-.home-ranking{margin:22px 0;scroll-margin-top:95px}
-.home-ranking .section-heading{margin-top:0}
-.home-ranking select{margin:0 0 12px 8px;width:min(100%,320px)}
+.rankings-module,.game-ranking{border:1px solid var(--border,#56607b);background:var(--panel,#172133);border-radius:14px;padding:16px}
+.rankings-module{margin:22px 0;scroll-margin-top:95px}
+.rankings-module .section-heading{margin-top:0}
+.rankings-module select{margin:0 0 12px 8px;width:min(100%,320px)}
 .game-ranking{margin-bottom:20px}
 .game-ranking h2{font-size:1.12rem;margin:0 0 10px}
 .game-ranking a{display:inline-block;margin-top:10px}
@@ -9,4 +9,4 @@
 .ranking-list li{padding:8px 7px;border-bottom:1px solid var(--border,#414e6a);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .ranking-list li::marker{font-weight:750;color:var(--muted,#bfd4e7)}
 .ranking-list strong{float:inline-end;margin-inline-start:8px;color:var(--ink,#f4f0ff)}
-@media(max-width:450px){.home-ranking select{display:block;margin:6px 0 12px}}
+@media(max-width:450px){.rankings-module select{display:block;margin:6px 0 12px}}

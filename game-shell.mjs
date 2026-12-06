@@ -40,7 +40,7 @@ function install() {
   const results = document.createElement('div');
   results.setAttribute('aria-live','polite');
   const rankingLink = document.createElement('a');
-  rankingLink.href='/?ranking='+encodeURIComponent(slug)+'#rankings';
+  rankingLink.href='/rankings/?juego='+encodeURIComponent(slug);
   rankingLink.textContent='Ver ranking completo';
   ranking.append(rank,results,rankingLink);
   const guide = page.querySelector('.game-tips');

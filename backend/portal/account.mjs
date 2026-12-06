@@ -11,6 +11,8 @@ const targetGames = new Map([
 const chessUrl = new URL(targetGames.get(accountUrl.searchParams.get('game')) ?? '/chess-pro/', location.origin);
 chessUrl.searchParams.set('mode', 'online');
 if (/^(?:[a-fA-F0-9-]{36}|[A-Za-z0-9_-]{12})$/.test(afterLogin ?? '')) chessUrl.searchParams.set('room', afterLogin);
+const returnUrl=accountUrl.searchParams.get('daily')==='1'?new URL('/desafio/',location.origin):
+  afterLogin!==null?chessUrl:null;
 function list(id, values, render) {
   const entries = values.map(value => {
     const li = document.createElement('li');
@@ -76,7 +78,7 @@ async function refresh() {
     li.textContent=entry.game_slug+' · '+new Date(entry.started_at).toLocaleDateString('es')+
       (entry.ended_at ? ' · Finalizada' : ' · Sin cierre');
   });
-  $('mission').textContent = mission.claimed ? 'Recompensa de hoy reclamada.' : 'Finaliza una sesión de al menos 10 segundos para recibir '+mission.credits+' NC.';
+  $('mission').textContent = mission.claimed ? 'Recompensa diaria acreditada.' : 'Completa el desafío de cálculo mental o registra y finaliza una partida de al menos 10 segundos para recibir '+mission.credits+' NC.';
   $('mission-actions').replaceChildren();
   if(mission.eligible && !mission.claimed)$('mission-actions').append(action('Reclamar recompensa diaria',async()=>{
     await api('/me/daily/claim',{method:'POST'});await refresh();$('status').textContent='Recompensa diaria registrada.';
@@ -137,7 +139,7 @@ $('session-form').onsubmit = event => {
     const user = await session();
     if (user) {
       $('session-form').reset();
-      if (afterLogin !== null) { location.assign(chessUrl); return; }
+      if (returnUrl) { location.assign(returnUrl); return; }
       await refresh();
     } else if (submitter.value === 'register' || result.error?.code === 'EMAIL_NOT_VERIFIED') {
       $('verification-form').elements.email.value = email;
@@ -156,7 +158,7 @@ $('verification-form').onsubmit = event => {
     if (result.error) throw new Error('El código no es válido o ha caducado.');
     $('verification-form').reset();
     $('verification-form').hidden = true;
-    if (afterLogin !== null && await session()) { location.assign(chessUrl); return; }
+    if (returnUrl && await session()) { location.assign(returnUrl); return; }
     await refresh();
     if (!$('session-form').hidden) $('status').textContent = 'Correo confirmado. Ya puedes iniciar sesión.';
   });

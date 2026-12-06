@@ -1,5 +1,4 @@
 import offlineCatalog from './catalog-data.mjs';
-import { createRanking } from './ranking.mjs';
 
 const $ = id => document.getElementById(id);
 const local = {
@@ -120,27 +119,6 @@ function render() {
   }));
 }
 
-const rankingSelect = $('ranking-game');
-const updateRanking = createRanking($('ranking-results'));
-const requestedRanking = new URL(location.href).searchParams.get('ranking');
-function populateRanking(){
-  const previous=rankingSelect.value;
-  const selected=games.find(game=>game.slug===(previous||requestedRanking))?.slug ?? games[0]?.slug;
-  rankingSelect.replaceChildren(...games.map(game=>{
-    const option=node('option',game.title);
-    option.value=game.slug;
-    return option;
-  }));
-  rankingSelect.disabled=!selected;
-  if(selected){
-    rankingSelect.value=selected;
-    if(selected!==previous)void updateRanking(selected);
-  }else $('ranking-results').textContent='Todavía no hay juegos publicados.';
-}
-rankingSelect.onchange=()=>void updateRanking(rankingSelect.value);
-$('ranking-jump').onclick=()=>menu(false);
-populateRanking();
-
 function renderCategories() {
   $('categories').replaceChildren(...[['','Todos los juegos'], ...genres].map(([id,name]) => {
     const button = node('button', name);
@@ -198,7 +176,7 @@ get('/api/games').then(items => {
     slugs.add(game.slug);
     return true;
   });
-  catalogLive = true; render(); populateRanking();
+  catalogLive = true; render();
 }).catch(() => { $('catalog-status').textContent = 'Catálogo local. Los cambios recientes requieren conexión.'; render(); });
 get('/api/categories').then(items => { for (const {slug,name} of items) genres.set(slug,name); renderCategories(); }).catch(() => {});
 get('/api/activity/popular').then(items => { popularity = new Map(items.map(row => [row.game_slug, Number(row.plays)])); if (filter === 'popular') render(); }).catch(() => {});
