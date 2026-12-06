@@ -105,7 +105,7 @@ test('Memoria completes all eight pairs',async({page})=>{
   await expect(page.locator('#status')).toContainText('¡Completado en 8 intentos!');
 });
 
-test('2048 lets a player recover a different cloud board',async({page})=>{
+test('2048 automatically restores a cloud board on a fresh device',async({page})=>{
   await page.route('**/nexus-auth.mjs',route=>route.fulfill({
     contentType:'text/javascript',
     body:`export async function session(){return {id:'fixture'};}
@@ -116,8 +116,7 @@ test('2048 lets a player recover a different cloud board',async({page})=>{
       }`,
   }));
   await page.goto('/juegos/2048/');
-  await expect(page.locator('.nexus-game-tools [role=status]')).toContainText('otro tablero');
-  await page.getByRole('button',{name:'Recuperar progreso'}).click();
+  await expect(page.getByRole('button',{name:'Recuperar progreso'})).toHaveCount(0);
   await expect(page.locator('#status')).toContainText('Puntos: 240');
   await expect(page.locator('#play .tile').nth(3)).toHaveText('16');
 });
