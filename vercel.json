@@ -13,7 +13,11 @@
           "value": "nexodistrito.lat"
         }
       ],
-      "destination": "/inicio"
+      "destination": "/inicio/"
+    },
+    {
+      "source": "/",
+      "destination": "/arcade-home"
     },
     {
       "source": "/r/:code",

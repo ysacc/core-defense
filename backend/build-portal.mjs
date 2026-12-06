@@ -1,4 +1,4 @@
-import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -217,3 +217,7 @@ hash.update(template);
 for (const [path, contents] of resolved) hash.update(path).update(contents);
 await writeFile(new URL('sw.js',destination),template.replace('__VERSION__',hash.digest('hex').slice(0,16))
   .replace('__PUBLIC_PATHS__',JSON.stringify(resolved.map(([path])=>path))));
+
+if (process.env.VERCEL === '1') {
+  await rename(portal, new URL('arcade-home.html', destination));
+}
