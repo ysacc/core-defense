@@ -382,3 +382,14 @@ test('the store protects paid cosmetics and leaves the ad-free pass unavailable 
   assert.equal((await request('GET','/api/me',admin)).data.chess_skin,'ember');
   assert.equal((await request('GET','/api/me',admin)).data.ad_free,false);
 });
+
+test('automatic record submissions keep a single score and expose it only after verification',async()=>{
+  const path='/api/games/click-sprint/scores';
+  const body={score:42,bestOnly:true};
+  const submitted=await request('POST',path,player,body);
+  assert.equal(submitted.status,201);
+  assert.equal(submitted.data.verified,false);
+  assert.deepEqual(await request('POST',path,player,body),submitted);
+  assert.deepEqual(await request('POST',path,player,{...body,score:35}),submitted);
+  assert.deepEqual((await request('GET',path)).data,[]);
+});

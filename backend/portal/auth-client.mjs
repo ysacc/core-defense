@@ -19,7 +19,7 @@ function requestToken() {
   return pendingToken;
 }
 
-export async function api(path, { method = 'GET', body, authenticated = true } = {}) {
+export async function api(path, { method = 'GET', body, authenticated = true, keepalive = false } = {}) {
   const headers = {};
   if (authenticated) {
     const { data, error } = await requestToken();
@@ -29,7 +29,7 @@ export async function api(path, { method = 'GET', body, authenticated = true } =
     headers.Authorization = 'Bearer ' + data.token;
   }
   if (body !== undefined) headers['Content-Type'] = 'application/json';
-  const response = await fetch('/api' + path, { method, headers, body: JSON.stringify(body) });
+  const response = await fetch('/api' + path, { method, headers, body: JSON.stringify(body), keepalive });
   if (response.status === 204) return;
   const data = await response.json();
   if (!response.ok) {

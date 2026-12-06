@@ -178,10 +178,16 @@ export function createApp(pool, verify, { origin, adsensePublisher = null } = {}
     });
 
   route('POST', '/api/games/:game/scores', authenticate, game,
-    object({ score: integer(0, Number.MAX_SAFE_INTEGER) }), async (req, reply) => {
+    object({ score: integer(0, Number.MAX_SAFE_INTEGER), bestOnly: boolean }, ['score']), async (req, reply) => {
       const submitted = await transaction(pool,async db=>{
         await db.query('SELECT 1 FROM profiles WHERE id=$1 FOR UPDATE',[req.profile]);
         await activeGame(db,req.params.game);
+        if(req.body.bestOnly){
+          const prior=await one(db,`SELECT id::text,score::text,verified,created_at FROM leaderboards
+            WHERE profile_id=$1 AND game_slug=$2 AND score >= $3 ORDER BY score DESC,id LIMIT 1`,
+            [req.profile,req.params.game,req.body.score]);
+          if(prior)return prior;
+        }
         const recent = await one(db,`SELECT count(*)::int AS count FROM leaderboards
           WHERE profile_id=$1 AND created_at>=now()-interval '1 minute'`,[req.profile]);
         if(recent.count>=8){reply.header('retry-after','60');fail(429,'score_limit');}

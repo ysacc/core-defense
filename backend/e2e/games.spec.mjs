@@ -392,3 +392,35 @@ test('Click Sprint counts touch input for ten seconds and keeps the record after
     await expect(page.getByRole('heading',{name:'Ranking del juego'})).toBeVisible();
   } finally { await context.close(); }
 });
+
+test('personal records appear and save and submit automatically with a session',async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('nexus-best-click-sprint','18'));
+  await page.route('**/nexus-auth.mjs',route=>route.fulfill({
+    contentType:'text/javascript',body:`
+      export async function session(){return {id:'auto-progress-fixture'};}
+      export async function api(path,options={}){
+        const response=await fetch('/api'+path,{method:options.method,body:JSON.stringify(options.body)});
+        if(!response.ok)throw Object.assign(new Error('fixture'),{status:response.status});
+        return response.json();
+      }
+    `,
+  }));
+  let saved=0,submitted=0;
+  await page.route('**/api/**',route=>{
+    const request=route.request(), pathname=new URL(request.url()).pathname;
+    if(pathname==='/api/me/progress/click-sprint'){
+      if(request.method()==='GET')return route.fulfill({json:{state:{record:12},version:1}});
+      expect(request.postDataJSON()).toEqual({state:{record:18},version:1});saved++;
+      return route.fulfill({json:{state:{record:18},version:2}});
+    }
+    if(pathname==='/api/games/click-sprint/scores'&&request.method()==='POST'){
+      expect(request.postDataJSON()).toEqual({score:18,bestOnly:true});submitted++;
+      return route.fulfill({status:201,json:{score:'18',verified:false}});
+    }
+    return route.fulfill({json:[]});
+  });
+  await page.goto('/juegos/click-sprint/');
+  await expect(page.locator('.nexus-personal-record')).toHaveText('Récord personal: 18 clics');
+  await expect.poll(()=>[saved,submitted]).toEqual([1,1]);
+  await expect(page.getByRole('button',{name:/Guardar progreso|Enviar récord|Recuperar progreso/})).toHaveCount(0);
+});

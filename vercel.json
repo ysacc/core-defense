@@ -5,7 +5,20 @@
   "buildCommand": "npm --prefix backend run build:portal",
   "outputDirectory": "public",
   "rewrites": [
-    { "source": "/r/:code", "destination": "/invite" },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "nexodistrito.lat"
+        }
+      ],
+      "destination": "/inicio"
+    },
+    {
+      "source": "/r/:code",
+      "destination": "/invite"
+    },
     {
       "source": "/identity/:path*",
       "destination": "https://br-square-recipe-bbd2biyf-arcadenexus.compute.c-15.us-east-1.aws.neon.tech/identity/:path*"
@@ -54,6 +67,38 @@
           "value": "no-cache, must-revalidate"
         }
       ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/anime/:path*",
+      "destination": "https://anime.nexodistrito.lat/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/manga/:path*",
+      "destination": "https://manga.nexodistrito.lat/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/mangas/:path*",
+      "destination": "https://manga.nexodistrito.lat/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/manhwa/:path*",
+      "destination": "https://manga.nexodistrito.lat/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/noticias/:path*",
+      "destination": "https://news.nexodistrito.lat/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/news/:path*",
+      "destination": "https://news.nexodistrito.lat/:path*",
+      "permanent": false
     }
   ]
 }

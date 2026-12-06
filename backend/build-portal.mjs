@@ -18,9 +18,9 @@ const adVerification = adsenseVerification(process.env, origin);
 await rm(destination,{recursive:true,force:true});
 await mkdir(destination,{recursive:true});
 const assets = [
-  'acerca','admin','art','chess-pro','cuenta','desafio','juegos','multiplayer','privacidad','rankings','tienda','terminos','zombie-siege',
+  'acerca','admin','art','chess-pro','cuenta','desafio','inicio','juegos','multiplayer','privacidad','rankings','tienda','terminos','zombie-siege',
   'ranking.mjs','ranking.css','controls.css','invite.html','ad-manager.mjs','ad-display.mjs','arena3d.js','catalog.js','catalog-data.mjs','classic.js','game.js','game-shell.mjs','game-shell.css',
-  'game-arcade.mjs','save-2048.mjs','index.html','manifest.webmanifest','map.js','nexus.css','offline.html','overdrive.html',
+  'game-arcade.mjs','game-progress.mjs','save-2048.mjs','index.html','manifest.webmanifest','map.js','nexus.css','offline.html','overdrive.html',
   'partners.json','portal.css','privacy.mjs','pwa.mjs','style.css',
 ];
 for (const asset of assets) await cp(new URL(asset,root),new URL(asset,destination),{recursive:true});
@@ -79,9 +79,10 @@ const lobbyAssets = {
   '/multiplayer/grid-play.mjs': await versionedAsset('/multiplayer/grid-play.mjs',roomDependencies),
   '/multiplayer/lobby.css': await versionedAsset('/multiplayer/lobby.css'),
   '/chess-pro/board.css': await versionedAsset('/chess-pro/board.css'),
+  '/classic.js': await versionedAsset('/classic.js'),
   './sprint.mjs': await versionedAsset('/juegos/click-sprint/sprint.mjs'),
 };
-for (const file of ['chess-pro/index.html','juegos/ajedrez-clasico/index.html','juegos/tres-en-raya/index.html','juegos/cuatro-en-linea/index.html','juegos/click-sprint/index.html']){
+for (const file of ['chess-pro/index.html','juegos/ajedrez-clasico/index.html','juegos/tres-en-raya/index.html','juegos/cuatro-en-linea/index.html','juegos/click-sprint/index.html','juegos/2048/index.html','juegos/memoria/index.html']){
   const target = new URL(file,destination);
   let html = await readFile(target,'utf8');
   for(const [original,replacement] of Object.entries(lobbyAssets)) html = html.replaceAll(original,replacement);
@@ -109,7 +110,8 @@ const displayScript = await versionedAsset('/ad-display.mjs');
 const controlsStyle = await versionedAsset('/controls.css');
 const gameStyle = await versionedAsset('/game-shell.css');
 const arcadeScript = await versionedAsset('/game-arcade.mjs');
-const gameShell = await versionedAsset('/game-shell.mjs',{'./catalog-data.mjs':catalogData,'./ranking.mjs':rankingScript,'./game-arcade.mjs':arcadeScript});
+const gameProgress = await versionedAsset('/game-progress.mjs');
+const gameShell = await versionedAsset('/game-shell.mjs',{'./catalog-data.mjs':catalogData,'./ranking.mjs':rankingScript,'./game-arcade.mjs':arcadeScript,'./game-progress.mjs':gameProgress});
 const home = new URL('index.html',destination);
 await writeFile(home,(await readFile(home,'utf8')).replace('/catalog.js',catalog).replace('/nexus.css',catalogStyle).replace('/ad-display.mjs',displayScript).replace('</head>',`<link rel="stylesheet" href="${controlsStyle}"></head>`));
 const rankingPage = await versionedAsset('/rankings/page.mjs',{'/catalog-data.mjs':catalogData,'/ranking.mjs':rankingScript});
@@ -123,6 +125,10 @@ const storeScript = await versionedAsset('/tienda/store.mjs');
 await writeFile(storePage,(await readFile(storePage,'utf8')).replace('/tienda/store.mjs',storeScript).replace('/controls.css',controlsStyle));
 await metadata('tienda/index.html','/tienda/','Nexus Store | Arcade Nexus','Avatares, skins y mejoras de práctica con Nexus Credits.', '/art/overdrive-hero.webp',
   {'@context':'https://schema.org','@type':'CollectionPage',name:'Nexus Store',url:origin+'/tienda/'});
+await metadata('inicio/index.html','/inicio/','NexoDistrito','Juegos, anime, manga y noticias.','/art/overdrive-hero.webp',
+  {'@context':'https://schema.org','@type':'CollectionPage',name:'NexoDistrito',url:'https://nexodistrito.lat/'});
+const hub = new URL('inicio/index.html',destination);
+await writeFile(hub,(await readFile(hub,'utf8')).replaceAll(origin+'/inicio/','https://nexodistrito.lat/'));
 await metadata('index.html','/','Arcade Nexus','Videojuegos gratuitos de navegador.','/art/overdrive-hero.webp',
   {'@context':'https://schema.org','@type':'WebSite',name:'Arcade Nexus',url:origin+'/'},adVerification?.meta);
 if (adVerification) await writeFile(new URL('ads.txt',destination),adVerification.adsTxt);
@@ -196,7 +202,7 @@ const offline = ['/',...categories.map(categoryPath), '/offline.html','/rankings
   '/chess-classic.mjs',roomClient,...Object.values(lobbyAssets),'/multiplayer/grid.css','/multiplayer/grid-rules.mjs','/chess-pro/rules.mjs',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),
   '/zombie-siege/game.js','/zombie-siege/style.css','/arena3d.js','/vendor/three.module.js',
   catalog,catalogData,'/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',
-  catalogStyle,controlsStyle,gameStyle,rankingStyle,'/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css',gameShell,'/game-motion.mjs',rankingScript,'/juegos/click-sprint/sprint.css',arcadeScript,'/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',
+  catalogStyle,controlsStyle,gameStyle,rankingStyle,'/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css',gameShell,gameProgress,'/game-motion.mjs',rankingScript,'/juegos/click-sprint/sprint.css',arcadeScript,'/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',
   ...games.map(game=>game.url),...Object.values(covers),'/art/overdrive-hero.webp','/art/icon-192.png','/art/icon-512.png'];
 const resolved = (await Promise.all(offline.map(async path => {
   const file = path === '/overdrive' ? 'overdrive.html' : path.endsWith('/') ? path.slice(1)+'index.html' : path.slice(1);

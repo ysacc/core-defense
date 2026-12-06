@@ -2,7 +2,7 @@
 export const records = new Map([
   ['overdrive','core-best'],['2048','nexus-best-2048'],['snake','nexus-best-snake'],
   ['sudoku','nexus-sudoku-best'],['block-puzzle','nexus-best-block-puzzle'],
-  ['click-sprint','nexus-best-click-sprint'],
+  ['memoria','nexus-best-memoria'],['click-sprint','nexus-best-click-sprint'],
   ['solitaire','nexus-best-solitaire'],['merge-monsters','nexus-best-merge-monsters'],
   ['idle-business','nexus-best-idle-business'],['word-search','nexus-best-word-search'],
   ['space-survivor','nexus-best-space-survivor'],

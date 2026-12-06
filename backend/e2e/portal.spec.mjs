@@ -207,3 +207,14 @@ test('a perfect daily challenge automatically shows the credited NC and wallet b
   await expect(page.getByRole('status')).toHaveText('+10 NC acreditados. Saldo: 30 NC.');
   await expect(page.getByRole('link',{name:'Ver Nexus Wallet'})).toBeVisible();
 });
+
+test('NexoDistrito home offers four destinations without mobile overflow',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/inicio/');
+  await expect(page.getByRole('heading',{name:'NexoDistrito',exact:true})).toBeVisible();
+  const links=page.getByRole('navigation',{name:'Explora NexoDistrito'}).getByRole('link');
+  expect(await links.evaluateAll(items=>items.map(item=>item.hostname))).toEqual([
+    'games.nexodistrito.lat','anime.nexodistrito.lat','manga.nexodistrito.lat','news.nexodistrito.lat',
+  ]);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

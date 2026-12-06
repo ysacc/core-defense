@@ -1,6 +1,6 @@
 import games from './catalog-data.mjs';
 import { createRanking } from './ranking.mjs';
-import {readBoard,validBoard,writeBoard} from './save-2048.mjs';
+import { gameProgress } from './game-progress.mjs';
 import { playSound, records, tutorials } from './game-arcade.mjs';
 
 const slug = location.pathname.split('/')[2];
@@ -52,9 +52,18 @@ function install() {
   if(heading) heading.after(panel);
   else page.prepend(panel);
   import('./game-motion.mjs').then(({installGameMotion})=>installGameMotion(page,slug)).catch(()=>{});
-  let api, active, pending, closing, canTrack = false, sound=false, version=0, synchronize;
+  let api, active, pending, closing, playerId, sound=false, interacted=false;
   const key=records.get(slug);
-  const idleKey='nexus-idle-progress-v1';
+  const personal=document.createElement('p');
+  personal.className='nexus-personal-record';
+  if(key)actions.after(personal);
+  const progress=gameProgress({slug,key,showRecord:value=>{
+    if(!key)return;
+    const unit=({sudoku:' s','click-sprint':' clics',memoria:' intentos'})[slug]??'';
+    const label='Récord personal: '+(value?value.toLocaleString('es')+unit:'—');
+    if(personal.textContent!==label)personal.textContent=label;
+  }});
+  const sessionKey=()=> 'nexus-open-session-'+playerId+'-'+slug;
   const button = (label, handler) => {
     const control=document.createElement('button');
     control.type='button'; control.textContent=label;
@@ -79,60 +88,64 @@ function install() {
   }).setAttribute('aria-pressed','false');
 
   async function start(){
-    if (!api || active || pending || !canTrack) return;
+    interacted=true;
+    if(!api||active||pending||!crypto.randomUUID)return;
     const id=crypto.randomUUID();
     pending=api('/games/'+slug+'/sessions',{method:'POST',body:{id}})
-      .then(()=>{active=id; finish.hidden=false;})
-      .catch(()=>{status.textContent='No se pudo registrar el inicio de la sesión.';})
-      .finally(()=>{pending=undefined;});
+      .then(()=>{
+        active=id;
+        try{localStorage.setItem(sessionKey(),id)}catch{}
+      }).catch(()=>{}).finally(()=>{pending=undefined;});
     await pending;
   }
-  async function finishSession() {
+  async function finishSession(){
     if(pending)await pending;
     if(!active||closing)return;
-    closing=api('/me/sessions/'+active,{method:'PUT'});
+    const id=active;
+    closing=api('/me/sessions/'+id,{method:'PUT',keepalive:true});
     try{
       await closing;
-      active=undefined;finish.hidden=true;
-      status.textContent='Sesión registrada.';
-      if(sound)playSound();
-      synchronize?.().catch(()=>{});
+      active=undefined;
+      try{if(localStorage.getItem(sessionKey())===id)localStorage.removeItem(sessionKey())}catch{}
+    }catch(error){
+      if(error?.status===404){
+        active=undefined;
+        try{localStorage.removeItem(sessionKey())}catch{}
+      }
     }finally{closing=undefined;}
   }
-  const finish=button('Finalizar sesión',finishSession);
-  const onFinished=()=>finishSession().catch(()=>{status.textContent='No se pudo cerrar la sesión. Puedes reintentar.';});
+  function onFinished(){
+    void finishSession();
+    void progress.sync(true);
+    if(sound)playSound();
+  }
   document.addEventListener('nexus-game-finished',onFinished);
-  finish.hidden=true;
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden)void finishSession();
+  });
+  window.addEventListener('pagehide',()=>void finishSession());
   page.addEventListener('pointerdown',event=>{
-    if(event.target.closest('canvas,#play,#restart,#new,.board,#grid,#controls,.gameframe'))start();
+    if(event.target.closest('canvas,#play,#area,#restart,#new,.board,#grid,#controls,.gameframe,#match-board'))void start();
   });
   document.addEventListener('keydown',event=>{
     if(!event.repeat && ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(event.key) &&
-      !event.target.closest('button,input,a,summary'))start();
+      !event.target.closest('button,input,a,summary'))void start();
   });
   window.addEventListener('message',event=>{
     if(event.origin!==location.origin || event.source!==frame?.contentWindow)return;
-    if(event.data==='nexus-game-input')start();
+    if(event.data==='nexus-game-input')void start();
     if(event.data==='nexus-game-finished')onFinished();
   });
 
-  function saveState() {
-    const state={};
-    if(slug==='2048'){const board=readBoard();if(board)state.board2048=board;}
-    if(key) {
-      const record=Number(localStorage.getItem(key));
-      if(Number.isSafeInteger(record) && record>0) state.record=record;
-    }
-    if(slug==='idle-business'){
-      const raw=localStorage.getItem(idleKey);
-      if(raw && raw.length<5000) state.idle=JSON.parse(raw);
-    }
-    return state;
-  }
   import('/nexus-auth.mjs').then(async client=>{
-    if(!await client.session())return;
-    api=client.api;canTrack=Boolean(crypto.randomUUID);
-    if(canTrack)button('Registrar sesión',start);
+    const user=await client.session();
+    if(!user)return;
+    api=client.api;
+    playerId=user.id;
+    progress.connect(api,user);
+    try{active=localStorage.getItem(sessionKey())??undefined}catch{}
+    if(active)await finishSession();
+    if(interacted)void start();
     if(slug==='sudoku'){
       const purchases=await api('/me/purchases').catch(()=>[]);
       if(purchases.some(item=>item.item_slug==='sudoku-hint')){
@@ -140,58 +153,5 @@ function install() {
         hint.title='Una pista por tablero. Marcará la partida como asistida.';
       }
     }
-    if(!key)return;
-    let remote;
-    try { remote=await api('/me/progress/'+slug); version=remote.version; }
-    catch(error){ if(error?.status!==404) throw error; }
-    const restore=button('Recuperar progreso',()=>{
-        const state=remote.state;
-        if(slug==='2048'&&validBoard(state.board2048)&&!writeBoard(state.board2048)){
-          throw new Error('No se pudo recuperar el tablero en este dispositivo.');
-        }
-        if(Number.isSafeInteger(state.record) && state.record>0) {
-          const current=Number(localStorage.getItem(key));
-          localStorage.setItem(key,String(current>0 ? (slug==='sudoku'?Math.min(current,state.record):Math.max(current,state.record)) : state.record));
-        }
-        const idle=state.idle;
-        if(slug==='idle-business' && idle && Array.isArray(idle.owned) && idle.owned.length===5 &&
-          idle.owned.every(n=>Number.isSafeInteger(n) && n>=0) &&
-          [idle.cash,idle.last,idle.earned].every(n=>Number.isFinite(n) && n>=0)){
-          const local=saveState().idle;
-          if(!local || Number(local.last)<idle.last)localStorage.setItem(idleKey,JSON.stringify(idle));
-        }
-        location.reload();
-      });
-    restore.hidden=!remote;
-    restore.title='Combina récords y recupera el guardado más reciente disponible.';
-    let saving,lastSaved;
-    const originalRemoteBoard=remote?.state?.board2048;
-    let needsBoardChoice=slug==='2048' && validBoard(originalRemoteBoard) &&
-      JSON.stringify(originalRemoteBoard)!==JSON.stringify(readBoard());
-    if(needsBoardChoice)status.textContent='Hay otro tablero en tu cuenta. Puedes recuperarlo o guardar el tablero de este dispositivo.';
-    synchronize=async (visible=false)=>{
-      const state=saveState();
-      if(needsBoardChoice){
-        if(!visible || !window.confirm('¿Reemplazar el tablero de tu cuenta por el de este dispositivo?'))return;
-      }
-      if(!Object.keys(state).length){if(visible)status.textContent='Todavía no hay un progreso guardable.';return;}
-      const fingerprint=JSON.stringify(state);
-      if(saving)return;
-      if(fingerprint!==lastSaved){
-        saving=api('/me/progress/'+slug,{method:'PUT',body:{state,version}});
-        try{remote=await saving;version=remote.version;lastSaved=fingerprint;needsBoardChoice=false;restore.hidden=false;}
-        finally{saving=undefined;}
-      }
-      if(visible){status.textContent='Progreso sincronizado.';if(sound)playSound();}
-    };
-    button('Guardar progreso',()=>synchronize(true));
-    const autosave=setInterval(()=>{if(!document.hidden&&active)synchronize().catch(()=>{});},45000);
-    window.addEventListener('pagehide',event=>{if(!event.persisted)clearInterval(autosave);});
-    if(slug!=='sudoku' && slug!=='idle-business')button('Enviar récord',async()=>{
-      const score=saveState().record;
-      if(!score){status.textContent='Todavía no has conseguido un récord.';return;}
-      await api('/games/'+slug+'/scores',{method:'POST',body:{score}});
-      status.textContent='Récord enviado a revisión.';
-    });
-  }).catch(()=>{status.textContent='La sincronización de la cuenta no está disponible.';});
+  }).catch(()=>{});
 }

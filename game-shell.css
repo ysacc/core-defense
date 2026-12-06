@@ -89,3 +89,4 @@ body:has(.nexus-game-tools) .daily{border-top:2px solid var(--game-accent,#bc9df
   .nexus-play-page #board:not(.chess-field #board) {max-width:680px}
   .nexus-play-page :is(.tiles,.board,.solcols) {max-width:820px}
 }
+.nexus-personal-record{font-weight:750;color:var(--game-accent,#e4caff);font-variant-numeric:tabular-nums}
