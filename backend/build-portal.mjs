@@ -55,7 +55,7 @@ await rm(destination,{recursive:true,force:true});
 await mkdir(destination,{recursive:true});
 const assets = [
   'acerca','adsterra.mjs','admin','art','chess-pro','cuenta','desafio','inicio','juegos','multiplayer','privacidad','rankings','tienda','terminos','zombie-siege',
-  'avatars.mjs','ranking.mjs','ranking.css','controls.css','invite.html','ad-manager.mjs','ad-display.mjs','arena3d.js','catalog.js','catalog-data.mjs','classic.js','game.js','game-shell.mjs','game-shell.css',
+  'avatars.mjs','hub.css','ranking.mjs','ranking.css','controls.css','invite.html','ad-manager.mjs','ad-display.mjs','arena3d.js','catalog.js','catalog-data.mjs','classic.js','game.js','game-shell.mjs','game-shell.css',
   'game-arcade.mjs','game-progress.mjs','save-2048.mjs','index.html','manifest.webmanifest','map.js','nexus.css','offline.html','overdrive.html',
   'partners.json','portal.css','privacy.mjs','pwa.mjs','style.css',
 ];
@@ -188,7 +188,13 @@ const home = new URL('index.html',destination);
 await writeFile(home,(await readFile(home,'utf8')).replace('/catalog.js',catalog).replace('/nexus.css',catalogStyle).replace('/ad-display.mjs',displayScript).replace('</head>',`<link rel="stylesheet" href="${controlsStyle}"></head>`));
 const privacyPage = new URL('privacidad/index.html', destination);
 await writeFile(privacyPage,(await readFile(privacyPage,'utf8')).replace('/ad-display.mjs',displayScript));
-const rankingPage = await versionedAsset('/rankings/page.mjs',{'/catalog-data.mjs':catalogData,'/ranking.mjs':rankingScript});
+const hubStyle = await versionedAsset('/hub.css');
+for (const page of ['multiplayer', 'rankings', 'desafio']) {
+  const file=new URL(page+'/index.html',destination);
+  await writeFile(file,(await readFile(file,'utf8')).replace('/hub.css',hubStyle).replace('/ad-display.mjs',displayScript));
+}
+const rankingPage = await versionedAsset('/rankings/page.mjs',{'/catalog-data.mjs':catalogData,'/ranking.mjs':rankingScript,
+  '/* RANKING_COVERS */ {}':JSON.stringify(covers)});
 const rankingsDocument = new URL('rankings/index.html',destination);
 await writeFile(rankingsDocument,(await readFile(rankingsDocument,'utf8'))
   .replace('/rankings/page.mjs',rankingPage).replace('/ranking.css',rankingStyle).replace('/controls.css',controlsStyle));
@@ -334,7 +340,7 @@ const offline = ['/',...(partnerStyle?[partnerStyle,...externalGames.map(partner
   '/chess-classic.mjs',roomClient,...Object.values(lobbyAssets),'/multiplayer/grid.css','/multiplayer/grid-rules.mjs','/chess-pro/rules.mjs',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),
   lobbyAssets['/zombie-siege/game.js'],siegeArt,'/zombie-siege/style.css','/arena3d.js','/vendor/three.module.js',
   catalog,catalogData,'/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',
-  catalogStyle,avatarModule,controlsStyle,gameStyle,rankingStyle,'/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css',gameShell,gameProgress,'/game-motion.mjs',rankingScript,'/juegos/click-sprint/sprint.css',arcadeScript,'/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',
+  hubStyle,catalogStyle,avatarModule,controlsStyle,gameStyle,rankingStyle,'/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css',gameShell,gameProgress,'/game-motion.mjs',rankingScript,'/juegos/click-sprint/sprint.css',arcadeScript,'/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',
   '/juegos/umbral-de-sal/style.css','/juegos/umbral-de-sal/play.mjs','/juegos/umbral-de-sal/engine.mjs',
   '/juegos/ruta-de-carga/style.css','/juegos/ruta-de-carga/play.mjs','/juegos/ruta-de-carga/maps.mjs',
   '/juegos/pulso-orbital/style.css','/juegos/pulso-orbital/play.mjs',...games.map(game=>game.url),...Object.values(covers),'/art/overdrive-hero.webp','/art/icon-192.png','/art/icon-512.png','/art/nexo-icon.png'];

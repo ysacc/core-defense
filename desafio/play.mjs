@@ -20,6 +20,7 @@ function clearPending() {
   try { sessionStorage.removeItem(storageKey); } catch {}
 }
 function render() {
+  $('challenge-bar').value=answers.length;
   if(answers.length===questions.length){
     const correct=questions.filter(({answer},index)=>answers[index]===answer).length;
     $('progress').textContent=day;

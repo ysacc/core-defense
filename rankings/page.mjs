@@ -7,10 +7,18 @@ const results=document.querySelector('#ranking-results');
 const load=createRanking(results);
 const requested=new URL(location.href).searchParams.get('juego');
 let games=new Map();
+const covers=/* RANKING_COVERS */ {};
+const cover=document.querySelector('#ranking-cover');
+const title=document.querySelector('#ranking-title');
+const sideTitle=document.querySelector('#ranking-side-title');
 
 function select() {
   const game=games.get(filter.value);
   join.hidden=!game;
+  cover.hidden=!game;
+  title.textContent=game?.title ?? 'Clasificación';
+  sideTitle.textContent=game?.title ?? 'Juego seleccionado';
+  if(game) cover.src=covers[game.slug] ?? '/art/'+game.slug+'.webp';
   if(!game){void load(null);return;}
   join.href=game.url;
   join.textContent='Jugar '+game.title;

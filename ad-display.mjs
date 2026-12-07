@@ -4,7 +4,12 @@ const approvedHost='games.nexodistrito.lat';
 const setting='nexus-display-consent';
 const adsterraSetting='nexus-adsterra-consent';
 const choice=document.querySelector('#display-consent');
-const container=document.querySelector('[data-ad-slot="home-feed"]');
+const moduleSlot=document.querySelector('[data-ad-slot="module-display"]');
+const container=moduleSlot ?? document.querySelector('[data-ad-slot="home-feed"]');
+function contentWidth(element) {
+  const css=getComputedStyle(element);
+  return element.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
+}
 
 function consent(provider) {
   return new Promise(resolve=>{
@@ -37,9 +42,9 @@ function consent(provider) {
 }
 
 function renderAdsterra(units) {
-  const frame = adsterraFrame(units, container.parentElement.clientWidth -
-    parseFloat(getComputedStyle(container.parentElement).paddingLeft) -
-    parseFloat(getComputedStyle(container.parentElement).paddingRight));
+  container.hidden=false;
+  const frame = adsterraFrame(units, contentWidth(container));
+  container.hidden=true;
   if (!frame) return;
   const label = document.createElement('p');
   label.textContent = 'Publicidad';
@@ -87,6 +92,7 @@ async function init(){
   const isAdsterra = placement.provider==='adsterra';
   if(isAdsterra ? !validAdsterraKey(placement.units?.compact) :
     !/^ca-pub-[0-9]{16}$/.test(placement.publisher) || !/^[0-9]{1,20}$/.test(placement.slot))return;
+  if(moduleSlot && !isAdsterra)return;
   const preference = isAdsterra ? adsterraSetting : setting;
   if(choice){
     choice.closest('section').hidden=false;

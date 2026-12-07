@@ -2,15 +2,21 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Desafío diario de cálculo mental | Arcade Nexus</title>
 <meta name="description" content="Resuelve diez operaciones de cálculo mental. Un nuevo desafío gratuito cada día.">
-<link rel="stylesheet" href="/portal.css"><link rel="stylesheet" href="/controls.css"></head>
-<body><main class="page"><a href="/">← Inicio</a><h1>Desafío diario</h1>
-<p>Resuelve las diez operaciones correctamente para recibir 10 NC con tu cuenta. El desafío y la misión de juego comparten una recompensa diaria por día UTC.</p>
-<section class="daily" style="display:block">
-<p id="progress"></p><h2 id="question"></h2>
-<form id="form"><label for="answer">Respuesta</label> <input type="number" id="answer" inputmode="numeric" required><button>Responder</button></form>
+<link rel="stylesheet" href="/portal.css"><link rel="stylesheet" href="/controls.css"><link rel="stylesheet" href="/hub.css"></head>
+<body class="hub hub-desafio">
+<header class="hub-header">
+  <a class="brand" href="/">✦ <span>ARCADE</span> NEXUS</a>
+  <nav aria-label="Arcade Nexus"><a href="/">Catálogo</a><a href="/multiplayer/">Multijugador</a><a href="/rankings/">Rankings</a><a href="/desafio/">Desafío diario</a><a href="/cuenta/">Mi cuenta</a></nav>
+</header>
+<main class="hub-main"><div class="hub-hero"><h1>Desafío diario</h1>
+<p>Resuelve diez operaciones de cálculo mental. El desafío cambia a medianoche UTC y comparte la recompensa con la misión diaria.</p></div>
+<div class="hub-layout">
+<section class="hub-panel challenge-stage" aria-label="Cálculo mental">
+<div class="challenge-progress"><p id="progress"></p><progress id="challenge-bar" value="0" max="10" aria-label="Operaciones respondidas"></progress></div><h2 id="question"></h2>
+<form id="form"><label for="answer">Respuesta</label> <input type="number" id="answer" inputmode="numeric" placeholder="0" required><button class="hub-link">Responder</button></form>
 <p id="result" role="status"></p>
 <div><button id="retry" type="button" hidden>Reintentar desafío</button>
 <button id="retry-credit" type="button" hidden>Reintentar acreditación</button>
 <a id="login" href="/cuenta/?daily=1" hidden>Iniciar sesión y acreditar</a>
 <a id="wallet" href="/cuenta/" hidden>Ver Nexus Wallet</a></div>
-</section></main><script type="module" src="/desafio/play.mjs"></script></body></html>
+</section><aside class="hub-side"><section class="hub-panel challenge-reward"><h2>Recompensa diaria</h2><strong>10 NC</strong><p>Acierta las 10 operaciones para acreditarlos en Nexus Wallet.</p><a class="hub-link" href="/cuenta/">Ver mi saldo →</a></section><section class="hub-ad" data-ad-slot="module-display" aria-label="Publicidad" hidden></section></aside></div></main><script type="module" src="/desafio/play.mjs"></script><script type="module" src="/ad-display.mjs"></script></body></html>

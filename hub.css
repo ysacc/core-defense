@@ -1,0 +1,108 @@
+.hub {
+  --hub-border: #39364f;
+  --hub-panel: #1b2032;
+  --hub-muted: #c6bfd9;
+  --hub-accent: #d0fa79;
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 66% 0, #2b2143 0, #111321 33rem);
+}
+.hub .hub-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px clamp(14px, 3vw, 48px);
+  gap: 10px 20px;
+}
+.hub-header nav { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.hub-header nav a { padding: 6px 0; color: var(--hub-muted); font-size: .9rem; }
+.hub-header nav a:hover { color: white; }
+.hub-main { width: min(100%, 1800px); margin: auto; padding: clamp(14px, 2.8vw, 48px); }
+.hub-hero {
+  padding: clamp(18px, 3vw, 48px);
+  margin-bottom: clamp(16px, 2vw, 30px);
+  border: 1px solid #5c4977;
+  border-radius: 20px;
+  background: linear-gradient(100deg, #211736 12%, #24183ceb 48%, #24183c40), var(--hub-art) center right / cover;
+}
+.hub-multiplayer { --hub-art: url('/art/zombie-siege.webp'); }
+.hub-rankings { --hub-art: url('/art/overdrive-hero.webp'); }
+.hub-desafio { --hub-art: url('/art/2048.webp'); }
+.hub .hub-hero h1 { font-size: clamp(2rem, 5vw, 4.3rem); letter-spacing: -.055em; line-height: 1.04; margin: 0; }
+.hub-hero p { max-width: 67ch; margin: 10px 0 0; color: #f2e9ff; }
+.hub-layout { display: grid; grid-template-columns: minmax(0, 1fr) 324px; gap: clamp(14px, 2vw, 28px); align-items: start; }
+.hub-primary { min-width: 0; }
+.hub-primary h2, .hub-panel h2 { font-size: 1.3rem; margin: 0 0 12px; }
+.hub-side { min-width: 0; min-height: 0; display: grid; gap: 14px; padding: 0; border: 0; }
+.hub-side p { margin: 0 0 12px; padding: 0; font-size: inherit; font-weight: 400; letter-spacing: normal; color: var(--hub-muted); }
+.hub-side a { width: auto; text-align: center; }
+.hub-side .hub-link:hover { background: #e4ffa8; color: #1b2312; }
+.hub-panel, .hub .rankings-module {
+  padding: clamp(15px, 2.3vw, 30px);
+  background: var(--hub-panel);
+  border: 1px solid var(--hub-border);
+  border-radius: 16px;
+  min-width: 0;
+}
+.hub .rankings-module { margin: 0; }
+.hub-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 15px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--hub-accent);
+  color: #1b2312;
+  font-weight: 800;
+}
+.hub-ad {
+  box-sizing: border-box;
+  min-width: 0;
+  border: 1px solid var(--hub-border);
+  border-radius: 14px;
+  padding: 8px;
+  text-align: center;
+  background: #171b2b;
+}
+.hub-ad p { font-size: .75rem; margin: 0 0 6px; }
+.hub-ad a { color: var(--hub-muted); text-decoration: underline; text-align: center; padding: 5px; }
+.hub [hidden] { display: none !important; }
+.hub .multiplayer-games { margin: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.online-card-copy { padding: 12px 14px; }
+.hub .online-card-copy strong { padding: 0; overflow-wrap: anywhere; }
+.online-card-copy span { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: var(--hub-muted); margin-top: 5px; font-size: .8rem; }
+.online-card-copy b { color: var(--hub-accent); }
+.rankings-toolbar { display: grid; gap: 6px; margin-bottom: 20px; }
+.hub .rankings-toolbar select { width: min(100%, 560px); margin: 0; }
+.hub .ranking-game-card { padding: 0; overflow: hidden; }
+.ranking-game-card img { width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; display: block; }
+.ranking-game-card div { padding: 16px; }
+.hub .ranking-list { margin: 0; }
+.hub .ranking-list li { padding-block: 12px; }
+.challenge-stage {
+  min-height: 310px;
+  background: radial-gradient(ellipse at 28% 0, #38274e, var(--hub-panel) 58%);
+}
+.challenge-progress { display: grid; gap: 6px; }
+.challenge-progress p { margin: 0; }
+.challenge-progress progress { width: 100%; height: 8px; accent-color: var(--hub-accent); }
+.challenge-stage #question { font-size: clamp(2rem, 6vw, 4rem); letter-spacing: -.04em; margin: 20px 0; }
+.challenge-stage #form { display: grid; grid-template-columns: minmax(0, 250px) max-content; gap: 8px; align-items: stretch; }
+.challenge-stage #form label { grid-column: 1 / -1; }
+.challenge-stage #answer { width: 100%; min-height: 44px; }
+.challenge-stage #result { min-height: 1.6em; margin: 12px 0; }
+.challenge-stage #login, .challenge-stage #wallet { text-decoration: underline; text-underline-offset: 3px; }
+.challenge-reward strong { color: #ffda81; font-size: 2.5rem; }
+@media (max-width: 1020px) {
+  .hub-layout { grid-template-columns: minmax(0,1fr); }
+  .hub-side { grid-template-columns: repeat(auto-fit,minmax(min(100%,320px),1fr)); }
+}
+@media (max-width: 620px) {
+  .hub .hub-header { position: relative; }
+  .hub-header nav { gap: 2px 10px; }
+  .hub .multiplayer-games { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .online-card-copy { padding: 8px; }
+  .hub .online-card-copy strong { font-size: .95rem; }
+  .challenge-stage { min-height: 0; }
+}

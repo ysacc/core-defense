@@ -7,18 +7,25 @@
   <meta name="description" content="Entra a una sala pública o invita a un amigo a jugar en Arcade Nexus.">
   <link rel="stylesheet" href="/portal.css">
   <link rel="stylesheet" href="/multiplayer/directory.css">
-</head>
-<body><main class="page multiplayer-directory">
-  <a href="/">← Todos los juegos</a>
-  <h1>Multijugador</h1>
-  <p>Elige un juego para ver sus salas públicas o crear una invitación privada. Para jugar en línea, cada participante necesita una cuenta.</p>
+<link rel="stylesheet" href="/hub.css"></head>
+<body class="hub hub-multiplayer">
+<header class="hub-header">
+  <a class="brand" href="/">✦ <span>ARCADE</span> NEXUS</a>
+  <nav aria-label="Arcade Nexus"><a href="/">Catálogo</a><a href="/multiplayer/">Multijugador</a><a href="/rankings/">Rankings</a><a href="/desafio/">Desafío diario</a><a href="/cuenta/">Mi cuenta</a></nav>
+</header>
+<main class="hub-main multiplayer-directory">
+  <div class="hub-hero"><h1>Multijugador</h1>
+  <p>Elige un juego para ver sus salas públicas o crear una invitación privada. Para jugar en línea, cada participante necesita una cuenta.</p></div>
+  <div class="hub-layout"><section class="hub-primary" aria-labelledby="online-games">
+  <h2 id="online-games">Juegos en línea</h2>
   <ul class="multiplayer-games">
-    <li><a href="/zombie-siege/?mode=online"><img src="/art/zombie-siege.webp" alt="" width="640" height="360"><strong>Zombie Siege</strong></a></li>
-    <li><a href="/juegos/gomoku/?mode=online"><img src="/art/gomoku.webp" alt="" width="640" height="360"><strong>Gomoku</strong></a></li>
-    <li><a href="/juegos/ajedrez-clasico/?mode=online"><img src="/art/ajedrez-clasico.webp" alt="" width="640" height="360"><strong>Ajedrez clásico</strong></a></li>
-    <li><a href="/chess-pro/?mode=online"><img src="/art/chess-pro.webp" alt="" width="640" height="360"><strong>Chess Pro</strong></a></li>
-    <li><a href="/juegos/cuatro-en-linea/?mode=online"><img src="/art/cuatro-en-linea.webp" alt="" width="640" height="360"><strong>Cuatro en Línea</strong></a></li>
-    <li><a href="/juegos/tres-en-raya/?mode=online"><img src="/art/tres-en-raya.webp" alt="" width="640" height="360"><strong>Tres en Raya</strong></a></li>
-  </ul>
-</main></body>
+    <li><a href="/zombie-siege/?mode=online"><img src="/art/zombie-siege.webp" alt="" width="640" height="360"><div class="online-card-copy"><strong>Zombie Siege</strong><span aria-hidden="true">Defensa por oleadas <b>↗</b></span></div></a></li>
+    <li><a href="/juegos/gomoku/?mode=online"><img src="/art/gomoku.webp" alt="" width="640" height="360"><div class="online-card-copy"><strong>Gomoku</strong><span aria-hidden="true">Cinco en línea <b>↗</b></span></div></a></li>
+    <li><a href="/juegos/ajedrez-clasico/?mode=online"><img src="/art/ajedrez-clasico.webp" alt="" width="640" height="360"><div class="online-card-copy"><strong>Ajedrez clásico</strong><span aria-hidden="true">Reglas clásicas <b>↗</b></span></div></a></li>
+    <li><a href="/chess-pro/?mode=online"><img src="/art/chess-pro.webp" alt="" width="640" height="360"><div class="online-card-copy"><strong>Chess Pro</strong><span aria-hidden="true">Piezas especiales <b>↗</b></span></div></a></li>
+    <li><a href="/juegos/cuatro-en-linea/?mode=online"><img src="/art/cuatro-en-linea.webp" alt="" width="640" height="360"><div class="online-card-copy"><strong>Cuatro en Línea</strong><span aria-hidden="true">Estrategia rápida <b>↗</b></span></div></a></li>
+    <li><a href="/juegos/tres-en-raya/?mode=online"><img src="/art/tres-en-raya.webp" alt="" width="640" height="360"><div class="online-card-copy"><strong>Tres en Raya</strong><span aria-hidden="true">Duelo clásico <b>↗</b></span></div></a></li>
+  </ul></section>
+<aside class="hub-side"><section class="hub-panel"><h2>Salas públicas y privadas</h2><p>Comparte el código de una sala privada con tus amigos para que puedan unirse.</p><a class="hub-link" href="/cuenta/">Mi cuenta →</a></section><section class="hub-ad" data-ad-slot="module-display" aria-label="Publicidad" hidden></section></aside></div>
+</main><script type="module" src="/ad-display.mjs"></script></body>
 </html>

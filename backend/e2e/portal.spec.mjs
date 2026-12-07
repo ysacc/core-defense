@@ -312,3 +312,20 @@ test('discovery shows cover links and measured popularity without crowding mobil
   await expect(page.locator('#spotlight')).toBeHidden();
   await expect(page.locator('#games .tile')).toHaveCount(2);
 });
+
+test('multiplayer, rankings and daily challenge use the desktop width and fit narrow screens',async({page})=>{
+  for(const path of ['/multiplayer/','/rankings/','/desafio/']){
+    await page.setViewportSize({width:1440,height:900});
+    await page.goto(path);
+    await expect(page.locator('.hub-hero h1')).toBeVisible();
+    expect((await page.locator('.hub-main').boundingBox()).width).toBe(1440);
+    const sidebar=await page.locator('.hub-side').boundingBox();
+    const primary=await page.locator('.hub-layout > :first-child').boundingBox();
+    expect(sidebar.x).toBeGreaterThan(primary.x+primary.width);
+    await expect(page.locator('[data-ad-slot="module-display"]')).toBeHidden();
+    for(const width of [768,390,320]){
+      await page.setViewportSize({width,height:850});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+    }
+  }
+});
