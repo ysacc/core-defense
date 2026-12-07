@@ -3,7 +3,7 @@ import { partnerProviders } from '../partner-providers.mjs';
 export function partnerCatalog(env) {
   if (env.PUBLIC_PARTNER_PILOT !== '1') return [];
   const input = JSON.parse(env.PUBLIC_PARTNER_GAMES || '[]');
-  if (!Array.isArray(input) || input.length > 12) throw new Error('Se permiten hasta 12 juegos asociados.');
+  if (!Array.isArray(input) || input.length > 64) throw new Error('Se permiten hasta 64 juegos asociados.');
   const slugs = new Set();
   return input.map(record => {
     const {provider, slug, title, description, mode, url, sponsored=false} = record;
