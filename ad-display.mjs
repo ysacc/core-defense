@@ -8,7 +8,8 @@ const container=document.querySelector('[data-ad-slot="home-feed"]');
 
 function consent(provider) {
   return new Promise(resolve=>{
-    if(typeof window.__tcfapi!=='function'){resolve(false);return;}
+    if(provider==='adsterra' && navigator.globalPrivacyControl===true){resolve(false);return;}
+    if(typeof window.__tcfapi!=='function'){resolve(provider==='adsterra');return;}
     let done=false;
     let listener;
     const timeout=setTimeout(()=>finish(false),2000);
@@ -42,6 +43,14 @@ function renderAdsterra(units) {
   if (!frame) return;
   const label = document.createElement('p');
   label.textContent = 'Publicidad';
+  const failed = event => {
+    if(event.source!==frame.contentWindow || event.data!=='nexus-adsterra-loader-error')return;
+    container.hidden=true;
+    frame.remove();
+    window.removeEventListener('message',failed);
+  };
+  window.addEventListener('message',failed);
+  setTimeout(()=>window.removeEventListener('message',failed),10000);
   container.replaceChildren(label, frame);
   container.hidden = false;
 }
@@ -71,8 +80,6 @@ function render({publisher,slot}) {
 
 async function init(){
   if(location.hostname!==approvedHost || (!choice&&!container))return;
-  // Only the settings page needs to check status before consent is given.
-  if(!choice && ![setting,adsterraSetting].some(key=>localStorage.getItem(key)==='yes'))return;
   const response=await fetch('/api/ads/display',{cache:'no-store',signal:AbortSignal.timeout(5000)});
   if(!response.ok)return;
   const {placement}=await response.json();
@@ -83,9 +90,19 @@ async function init(){
   const preference = isAdsterra ? adsterraSetting : setting;
   if(choice){
     choice.closest('section').hidden=false;
-    if(isAdsterra) choice.parentElement.lastChild.textContent=' Permitir anuncios opcionales de Adsterra en el catálogo';
+    if(isAdsterra){
+      choice.parentElement.lastChild.textContent=' Permitir anuncios opcionales de Adsterra en el catálogo';
+      document.querySelector('#adsterra-privacy').hidden=false;
+    }
     choice.checked=localStorage.getItem(preference)==='yes';
     choice.onchange=()=>localStorage.setItem(preference,choice.checked?'yes':'no');
+  }
+  if(container && isAdsterra && localStorage.getItem(preference)===null && navigator.globalPrivacyControl!==true){
+    const link=document.createElement('a');
+    link.href='/privacidad/#preferencia-publicidad';
+    link.textContent='Configurar publicidad opcional';
+    container.replaceChildren(link);
+    container.hidden=false;
   }
   if(container && localStorage.getItem(preference)==='yes'){
     const client=await import('/nexus-auth.mjs');
