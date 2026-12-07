@@ -43,3 +43,11 @@
 .humble-card a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 850px) { .nexus .shell { grid-template-columns: minmax(0,1fr); } .nexus .rail button, .nexus .rail a { min-height: 40px; } }
 .nexus .rail button:hover:not([aria-current=true]), .nexus .rail a:hover { background: transparent; border-color: var(--border); color: var(--ink); }
+.nexus .sidebar footer {
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  justify-content: start;
+  align-content: start;
+  min-height: 0;
+}
+.nexus .sidebar footer a { width: auto; min-height: 0; padding: 4px 0; line-height: 1.25; }
