@@ -1,3 +1,4 @@
+import { partnerProviders } from '../partner-providers.mjs';
 import { one, rows, transaction } from './db.mjs';
 import { dailyQuestions } from '../desafio/questions.mjs';
 import {installMonetization,validDisplayPlacement} from './monetization.mjs';
@@ -128,6 +129,40 @@ export function installExperience({ pool, route, authenticate, admin, walletOper
     }
     return {recorded:true};
   });
+  route('POST','/api/activity/partner-game',authenticate,null,object({
+    id:uuid,provider:{enum:Object.keys(partnerProviders)},game:{type:'string',pattern:'^[a-z0-9-]{1,45}$'},
+    stage:{enum:['request','frame-load','early-exit']},
+  }),async req=>{
+    const {id,provider,game,stage}=req.body;
+    if(stage==='request') {
+      return transaction(pool,async db=>{
+        await db.query('SELECT id FROM profiles WHERE id=$1 FOR UPDATE',[req.profile]);
+        const previous=await one(db,'SELECT profile_id,provider,game_slug FROM partner_game_attempts WHERE id=$1',[id]);
+        if(previous) {
+          if(previous.profile_id!==req.profile||previous.provider!==provider||previous.game_slug!==game)fail(404,'attempt_not_found');
+          return {recorded:true};
+        }
+        const rate=await one(db,`SELECT count(*)::int AS total FROM partner_game_attempts
+          WHERE profile_id=$1 AND requested_at>now()-interval '1 hour'`,[req.profile]);
+        if(rate.total>=40)fail(429,'attempt_limit_reached');
+        await db.query(`INSERT INTO partner_game_attempts(id,profile_id,provider,game_slug)
+          VALUES($1,$2,$3,$4)`,[id,req.profile,provider,game]);
+        return {recorded:true};
+      });
+    }
+    const updated=await one(pool,`UPDATE partner_game_attempts
+      SET loaded_at=CASE WHEN $5='frame-load' AND early_exit_at IS NULL THEN coalesce(loaded_at,now()) ELSE loaded_at END,
+          early_exit_at=CASE WHEN $5='early-exit' AND loaded_at IS NULL THEN coalesce(early_exit_at,now()) ELSE early_exit_at END
+      WHERE id=$1 AND profile_id=$2 AND provider=$3 AND game_slug=$4
+        AND requested_at>=now()-interval '1 hour' RETURNING id`,[id,req.profile,provider,game,stage]);
+    if(!updated)fail(404,'attempt_not_found');
+    return {recorded:true};
+  });
+  route('GET','/api/admin/partner-traffic',admin,null,null,()=>rows(pool,`
+    SELECT provider,game_slug,count(*)::int AS launch_requests,count(loaded_at)::int AS frames_loaded,
+           count(early_exit_at)::int AS exits_before_load
+    FROM partner_game_attempts WHERE requested_at>=now()-interval '30 days'
+    GROUP BY provider,game_slug ORDER BY launch_requests DESC LIMIT 100`));
   route('POST','/api/me/activity/conversion',authenticate,null,object({id:uuid}),async req=>{
     await pool.query(`UPDATE consented_visits v SET converted_profile=p.id,converted_at=now()
       FROM profiles p WHERE p.id=$1 AND v.id=$2 AND v.converted_at IS NULL AND p.created_at>=v.first_seen

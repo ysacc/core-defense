@@ -31,6 +31,7 @@ before(async () => {
   await db.exec(await readFile(new URL('../../db/013-click-sprint.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/014-nexus-store.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/015-gomoku.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../../db/018-partner-pilot.sql',import.meta.url),'utf8'));
   // PGlite has one underlying connection. Hold its transaction lock until release.
   const pool = {
     query: (...args) => db.query(...args),
@@ -447,4 +448,19 @@ test('Zombie Siege shares host snapshots and consumes guest commands once', asyn
   const synchronized = (await request('GET',path,guest)).data;
   assert.deepEqual(synchronized.board,[snapshot]);
   assert.deepEqual((await request('GET',path,host)).data.commands,[]);
+});
+
+test('partner pilot stores consented-client launch stages once and restricts reporting to admins',async()=>{
+  const id='1573f12a-ad43-423a-b77b-df69c772c456';
+  const path='/api/activity/partner-game';
+  const event={id,provider:'playgama',game:'fixture',stage:'request'};
+  assert.equal((await request('POST',path,undefined,event)).status,401);
+  for(let retry=0;retry<2;retry++)assert.equal((await request('POST',path,player,event)).status,200);
+  assert.equal((await request('POST',path,other,{...event,stage:'frame-load'})).status,404);
+  assert.equal((await request('POST',path,player,{...event,stage:'early-exit'})).status,200);
+  assert.equal((await request('POST',path,player,{...event,stage:'frame-load'})).status,200);
+  assert.equal((await request('GET','/api/admin/partner-traffic',player)).status,403);
+  assert.deepEqual((await request('GET','/api/admin/partner-traffic',admin)).data,[{
+    provider:'playgama',game_slug:'fixture',launch_requests:1,frames_loaded:0,exits_before_load:1,
+  }]);
 });

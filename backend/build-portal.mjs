@@ -5,6 +5,7 @@ import { build } from 'esbuild';
 import games from '../catalog-data.mjs';
 import {categories,gameTips,categoryPath} from './game-discovery.mjs';
 import { ecosystemNavigation } from './ecosystem.mjs';
+import { partnerCatalog } from './partner-catalog.mjs';
 import { adsenseVerification } from './adsense.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -15,6 +16,7 @@ if (url.protocol !== 'https:' || url.username || url.password) throw new Error('
 const origin = url.origin;
 const ecosystem = ecosystemNavigation(process.env, origin);
 const adVerification = adsenseVerification(process.env, origin);
+const externalGames = partnerCatalog(process.env);
 function humbleEditorial() {
   const fallback = 'https://www.humblebundle.com/store';
   let href = fallback;
@@ -40,6 +42,7 @@ const assets = [
   'partners.json','portal.css','privacy.mjs','pwa.mjs','style.css',
 ];
 for (const asset of assets) await cp(new URL(asset,root),new URL(asset,destination),{recursive:true});
+if (externalGames.length) await cp(new URL('colaboradores/',root),new URL('colaboradores/',destination),{recursive:true});
 const three = new URL('./node_modules/three/',import.meta.url);
 await mkdir(new URL('vendor/',destination));
 for (const file of ['three.module.js']) {
@@ -200,7 +203,7 @@ for (const category of categories) {
 
 const portal = new URL('index.html', destination);
 const portalHtml = await readFile(portal, 'utf8');
-await writeFile(portal, portalHtml.replace('<!-- ecosystem-navigation -->', ecosystem).replace('<!-- humble-editorial -->',humbleEditorial()).replace('<!-- category-directory -->','<nav aria-label="Guías por categoría"><h2>Explora por categoría</h2><ul>'+categoryLinks+'</ul></nav>').replace('<!-- game-directory -->',gameList(games)));
+await writeFile(portal, portalHtml.replace('<!-- partner-navigation -->',externalGames.length?'<a href="/colaboradores/"><span aria-hidden="true">↗</span> Juegos asociados</a>':'').replace('<!-- ecosystem-navigation -->', ecosystem).replace('<!-- humble-editorial -->',humbleEditorial()).replace('<!-- category-directory -->','<nav aria-label="Guías por categoría"><h2>Explora por categoría</h2><ul>'+categoryLinks+'</ul></nav>').replace('<!-- game-directory -->',gameList(games)));
 for (const file of ['overdrive.html','chess-pro/index.html','zombie-siege/index.html','offline.html']) {
   const route = new URL(file,destination);
   const html = await readFile(route,'utf8');
@@ -211,7 +214,41 @@ for (const file of ['cuenta/index.html','admin/index.html','chess-pro/index.html
   const html = await readFile(route,'utf8');
   await writeFile(route,html.replace('</head>',`<link rel="stylesheet" href="${controlsStyle}"></head>`));
 }
-const urls = ['/',...categories.map(categoryPath),...games.map(game=>game.url),'/acerca/','/desafio/','/rankings/','/tienda/','/multiplayer/','/privacidad/','/terminos/'];
+if (externalGames.length) {
+  const layout = (title,description,contents,frameOrigin='') => `<!doctype html><html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} | Arcade Nexus</title>
+<meta name="description" content="${escape(description)}"><link rel="stylesheet" href="/portal.css">
+<link rel="stylesheet" href="/colaboradores/style.css">
+${frameOrigin?`<meta http-equiv="Content-Security-Policy" content="frame-src ${frameOrigin}; object-src 'none'; base-uri 'none'">`:''}</head><body><main class="page partner-page">
+${contents}</main></body></html>`;
+  const title = 'Juegos asociados';
+  const description = 'Descubre juegos de editores asociados en Arcade Nexus.';
+  const paths = externalGames.map(item=>'/colaboradores/'+item.slug+'/');
+  const list = externalGames.map((item,index)=>`<li><p>${item.name}</p><h2><a href="${paths[index]}">${escape(item.title)}</a></h2><p>${escape(item.description)}</p></li>`).join('');
+  await writeFile(new URL('colaboradores/index.html',destination),layout(title,description,
+    `<a href="/">← Arcade Nexus</a><h1>${title}</h1><ul class="partner-list">${list}</ul>`));
+  await metadata('colaboradores/index.html','/colaboradores/',title,description,'/art/overdrive-hero.webp',
+    {'@context':'https://schema.org','@type':'CollectionPage',name:title,url:origin+'/colaboradores/'});
+  for (const [index,item] of externalGames.entries()) {
+    const path = paths[index];
+    const action = item.mode==='embed'
+      ? `<p>Al abrirlo, se conectará con ${item.name}. El proveedor puede mostrar anuncios. <a href="/privacidad/">Privacidad</a></p>
+<p><button id="partner-launch" data-provider="${item.provider}" data-game="${item.slug}" data-title="${escape(item.title)}" data-url="${escape(item.url)}">Abrir juego</button>
+<button id="partner-stop" type="button" hidden>Cerrar juego</button></p>
+<p id="partner-status" role="status"></p><div id="partner-frame"></div><script type="module" src="/colaboradores/play.mjs"></script>`
+      : `<a class="primary" rel="${item.sponsored?'sponsored ':''}noopener" href="${escape(item.url)}">Jugar en ${item.name} ↗</a>
+${item.sponsored?'<p>Podemos recibir una comisión por este enlace.</p>':''}`;
+    await mkdir(new URL(path.slice(1),destination),{recursive:true});
+    const file = path.slice(1)+'index.html';
+    await writeFile(new URL(file,destination),layout(item.title,item.description,
+      `<a href="/colaboradores/">← Juegos asociados</a><h1>${escape(item.title)}</h1><p>${escape(item.description)}</p>
+<section class="partner-panel" aria-label="${item.name}">${action}</section>`,item.mode==='embed'?new URL(item.url).origin:''));
+    await metadata(file,path,item.title,item.description,'/art/overdrive-hero.webp',
+      {'@context':'https://schema.org','@type':'VideoGame',name:item.title,description:item.description,
+       url:origin+path,gamePlatform:'Web browser'});
+  }
+}
+const urls = ['/',...(externalGames.length?['/colaboradores/',...externalGames.map(x=>'/colaboradores/'+x.slug+'/')]:[]),...categories.map(categoryPath),...games.map(game=>game.url),'/acerca/','/desafio/','/rankings/','/tienda/','/multiplayer/','/privacidad/','/terminos/'];
 await writeFile(new URL('sitemap.xml',destination),
   '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
   urls.map(path=>'<url><loc>'+origin+path+'</loc></url>').join('')+'</urlset>');
