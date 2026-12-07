@@ -1,3 +1,4 @@
+import { validAdsterraKey } from '../adsterra.mjs';
 import { one, rows } from './db.mjs';
 
 const publisherId = /^ca-pub-[0-9]{16}$/;
@@ -8,19 +9,30 @@ export function displayConfig(env) {
   return env.ADSENSE_DISPLAY_ENABLED === 'true' && publisherId.test(publisher ?? '') ? publisher : null;
 }
 
-export function validDisplayPlacement(slug, provider, externalId) {
-  return slug === 'home-feed' && provider === 'adsense' && slotId.test(externalId ?? '');
+export function adsterraConfig(env) {
+  const compact = env.ADSTERRA_BANNER_300X250;
+  const wide = env.ADSTERRA_BANNER_468X60;
+  if (env.ADSTERRA_DISPLAY_ENABLED !== 'true' || !validAdsterraKey(compact)) return null;
+  return { compact, wide: validAdsterraKey(wide) ? wide : null };
 }
 
-export function installMonetization({pool,route,admin,audited,object,fail,publisher}) {
+export function validDisplayPlacement(slug, provider, externalId) {
+  return slug === 'home-feed' && (
+    (provider === 'adsense' && slotId.test(externalId ?? '')) ||
+    (provider === 'adsterra' && externalId === 'banner')
+  );
+}
+
+export function installMonetization({pool,route,admin,audited,object,fail,publisher,adsterra}) {
   const date = {type:'string',pattern:'^\\d{4}-\\d{2}-\\d{2}$'};
   const count = {type:'integer',minimum:0,maximum:100000000};
   const fields = 'day::text AS day,revenue_cents,cost_cents,ad_impressions';
   route('GET','/api/ads/display',null,null,null,async()=>{
-    if(!publisher)return {placement:null};
+    if(!publisher && !adsterra)return {placement:null};
     const row=await one(pool,"SELECT provider,external_id FROM ad_placements WHERE slug='home-feed' AND enabled");
     if(!row || !validDisplayPlacement('home-feed',row.provider,row.external_id))return {placement:null};
-    return {placement:{name:'home-feed',publisher,slot:row.external_id}};
+    if(row.provider==='adsterra')return {placement:adsterra ? {name:'home-feed',provider:'adsterra',units:adsterra} : null};
+    return {placement:publisher ? {name:'home-feed',publisher,slot:row.external_id} : null};
   });
   const recent = "day >= (now() AT TIME ZONE 'UTC')::date - 29 AND day <= (now() AT TIME ZONE 'UTC')::date";
   route('GET','/api/admin/monetization',admin,null,null,async()=>{
@@ -37,7 +49,7 @@ export function installMonetization({pool,route,admin,audited,object,fail,publis
         WHERE s.profile_id IS NOT NULL AND s.started_at>=now()-interval '30 days'
         GROUP BY g.slug,g.title ORDER BY starts DESC,g.slug LIMIT 100`),
     ]);
-    return {display_ready:Boolean(publisher),totals,games};
+    return {display_ready:Boolean(publisher || adsterra),totals,games};
   });
   route('GET','/api/admin/monetization-reports',admin,null,null,()=>rows(pool,`
     SELECT ${fields} FROM daily_monetization_reports ORDER BY day DESC LIMIT 90`));

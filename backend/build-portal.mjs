@@ -54,7 +54,7 @@ function humbleEditorial() {
 await rm(destination,{recursive:true,force:true});
 await mkdir(destination,{recursive:true});
 const assets = [
-  'acerca','admin','art','chess-pro','cuenta','desafio','inicio','juegos','multiplayer','privacidad','rankings','tienda','terminos','zombie-siege',
+  'acerca','adsterra.mjs','admin','art','chess-pro','cuenta','desafio','inicio','juegos','multiplayer','privacidad','rankings','tienda','terminos','zombie-siege',
   'avatars.mjs','ranking.mjs','ranking.css','controls.css','invite.html','ad-manager.mjs','ad-display.mjs','arena3d.js','catalog.js','catalog-data.mjs','classic.js','game.js','game-shell.mjs','game-shell.css',
   'game-arcade.mjs','game-progress.mjs','save-2048.mjs','index.html','manifest.webmanifest','map.js','nexus.css','offline.html','overdrive.html',
   'partners.json','portal.css','privacy.mjs','pwa.mjs','style.css',
@@ -176,7 +176,8 @@ const catalog = await versionedAsset('/catalog.js',{
   '/* BUILT_PARTNER_GAMES */ []':JSON.stringify(partnerTiles),
 });
 const catalogStyle = await versionedAsset('/nexus.css');
-const displayScript = await versionedAsset('/ad-display.mjs');
+const adsterraScript = await versionedAsset('/adsterra.mjs');
+const displayScript = await versionedAsset('/ad-display.mjs',{'./adsterra.mjs':adsterraScript});
 const controlsStyle = await versionedAsset('/controls.css');
 const accountStyle = await versionedAsset('/cuenta/account.css');
 const gameStyle = await versionedAsset('/game-shell.css');
@@ -185,6 +186,8 @@ const gameProgress = await versionedAsset('/game-progress.mjs');
 const gameShell = await versionedAsset('/game-shell.mjs',{'./catalog-data.mjs':catalogData,'./ranking.mjs':rankingScript,'./game-arcade.mjs':arcadeScript,'./game-progress.mjs':gameProgress});
 const home = new URL('index.html',destination);
 await writeFile(home,(await readFile(home,'utf8')).replace('/catalog.js',catalog).replace('/nexus.css',catalogStyle).replace('/ad-display.mjs',displayScript).replace('</head>',`<link rel="stylesheet" href="${controlsStyle}"></head>`));
+const privacyPage = new URL('privacidad/index.html', destination);
+await writeFile(privacyPage,(await readFile(privacyPage,'utf8')).replace('/ad-display.mjs',displayScript));
 const rankingPage = await versionedAsset('/rankings/page.mjs',{'/catalog-data.mjs':catalogData,'/ranking.mjs':rankingScript});
 const rankingsDocument = new URL('rankings/index.html',destination);
 await writeFile(rankingsDocument,(await readFile(rankingsDocument,'utf8'))

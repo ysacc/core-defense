@@ -32,7 +32,7 @@ async function moveCredits(db, profile, amount, reason) {
   return entry;
 }
 
-export function createApp(pool, verify, { origin, adsensePublisher = null } = {}) {
+export function createApp(pool, verify, { origin, adsensePublisher = null, adsterra = null } = {}) {
   const app = Fastify({
     bodyLimit: 32768,
     ajv: { customOptions: { coerceTypes: false, removeAdditional: false } },
@@ -209,9 +209,9 @@ export function createApp(pool, verify, { origin, adsensePublisher = null } = {}
     rows(pool, `SELECT id,amount::text,reason,created_at FROM wallet_transactions
       WHERE profile_id=$1 ORDER BY created_at DESC,id DESC LIMIT 100`, [req.profile]));
   async function adsAreActive(db){
-    if(!adsensePublisher)return false;
+    if(!adsensePublisher && !adsterra)return false;
     const slot=await one(db,`SELECT provider,external_id FROM ad_placements WHERE slug='home-feed' AND enabled`);
-    return Boolean(slot&&validDisplayPlacement('home-feed',slot.provider,slot.external_id));
+    return Boolean(slot && (slot.provider==='adsterra'?adsterra:adsensePublisher) && validDisplayPlacement('home-feed',slot.provider,slot.external_id));
   }
   route('GET', '/api/shop', null, null, null, async () => {
     const [items,adsActive]=await Promise.all([
@@ -309,6 +309,6 @@ export function createApp(pool, verify, { origin, adsensePublisher = null } = {}
   });
   installChessRooms({pool,route,authenticate,object,fail});
   installExperience({pool,route,authenticate,admin,walletOperation,moveCredits,activeGame,fail,
-    slug,object,text,boolean,adsensePublisher});
+    slug,object,text,boolean,adsensePublisher,adsterra});
   return app;
 }

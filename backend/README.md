@@ -58,3 +58,11 @@ El panel de anuncios permite preparar metadatos de una ubicación. El adaptador 
 - `006-score-rate-index.sql` añade un índice aditivo para consultar envíos recientes por perfil. Se admiten hasta ocho puntuaciones por minuto y por perfil. El servidor serializa solicitudes concurrentes y responde `429` con `Retry-After` cuando corresponde. La aprobación de una puntuación sigue siendo manual.
 - `GET /api/admin/retention` devuelve cohortes por fecha UTC del primer inicio registrado de un perfil. D1 y D7 cuentan un nuevo inicio exactamente uno o siete días después. Se incluyen cohortes de los últimos 30 días que ya completaron el día de observación.
 - En 2048 se conserva el tablero y su puntuación localmente. La API de progreso existente los sincroniza bajo `state.board2048`. El jugador elige qué tablero conservar cuando el local y el remoto son diferentes. Las escrituras conservan la comprobación de versión.
+
+### Banner Adsterra del catálogo
+
+El adaptador está desactivado por defecto. Configura los identificadores de unidad en el entorno del backend mediante `ADSTERRA_BANNER_300X250` y, opcionalmente, `ADSTERRA_BANNER_468X60`. Ambos deben corresponder al sitio aprobado y al formato indicado. Mantén `ADSTERRA_DISPLAY_ENABLED` en `false` hasta verificar el dominio de entrega con soporte de Adsterra y probar la compatibilidad del script con el iframe aislado.
+
+Tras desplegar el backend y el portal, la activación requiere `ADSTERRA_DISPLAY_ENABLED=true` y la ubicación `home-feed` habilitada en **Administración → Publicidad**, con proveedor `adsterra` e identificador externo `banner`. Se sirve un banner por carga del catálogo, de 468×60 si está configurado y cabe, o de 300×250 si cabe. Deshabilitar la ubicación o el proveedor detiene las nuevas cargas. La misma ubicación admite AdSense con su configuración existente.
+
+El catálogo exige una preferencia explícita para Adsterra, respeta el beneficio sin anuncios y carga únicamente si la señal TCF confirma que el RGPD no aplica. Los escenarios con RGPD aplicable o señal ausente quedan desactivados hasta validar el proveedor con la plataforma de consentimiento. Las pruebas locales usan claves de prueba y no contactan al proveedor. Los identificadores son públicos para el navegador únicamente cuando se publica la ubicación.

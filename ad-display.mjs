@@ -1,9 +1,12 @@
+import { adsterraFrame, validAdsterraKey } from './adsterra.mjs';
+
 const approvedHost='games.nexodistrito.lat';
 const setting='nexus-display-consent';
+const adsterraSetting='nexus-adsterra-consent';
 const choice=document.querySelector('#display-consent');
 const container=document.querySelector('[data-ad-slot="home-feed"]');
 
-function consent() {
+function consent(provider) {
   return new Promise(resolve=>{
     if(typeof window.__tcfapi!=='function'){resolve(false);return;}
     let done=false;
@@ -25,10 +28,22 @@ function consent() {
       if(!success || !['tcloaded','useractioncomplete'].includes(tc?.eventStatus))return;
       if(tc.gdprApplies===false){finish(true);return;}
       if(tc.gdprApplies===true){
+        if(provider==='adsterra'){finish(false);return;}
         finish(Boolean(tc.vendor?.consents?.[755] && tc.purpose?.consents?.[1]));
       }
     });
   });
+}
+
+function renderAdsterra(units) {
+  const frame = adsterraFrame(units, container.parentElement.clientWidth -
+    parseFloat(getComputedStyle(container.parentElement).paddingLeft) -
+    parseFloat(getComputedStyle(container.parentElement).paddingRight));
+  if (!frame) return;
+  const label = document.createElement('p');
+  label.textContent = 'Publicidad';
+  container.replaceChildren(label, frame);
+  container.hidden = false;
 }
 
 function render({publisher,slot}) {
@@ -57,21 +72,28 @@ function render({publisher,slot}) {
 async function init(){
   if(location.hostname!==approvedHost || (!choice&&!container))return;
   // Only the settings page needs to check status before consent is given.
-  if(!choice && localStorage.getItem(setting)!=='yes')return;
+  if(!choice && ![setting,adsterraSetting].some(key=>localStorage.getItem(key)==='yes'))return;
   const response=await fetch('/api/ads/display',{cache:'no-store',signal:AbortSignal.timeout(5000)});
   if(!response.ok)return;
   const {placement}=await response.json();
-  if(placement?.name!=='home-feed' || !/^ca-pub-[0-9]{16}$/.test(placement.publisher) ||
-      !/^[0-9]{1,20}$/.test(placement.slot))return;
+  if(placement?.name!=='home-feed')return;
+  const isAdsterra = placement.provider==='adsterra';
+  if(isAdsterra ? !validAdsterraKey(placement.units?.compact) :
+    !/^ca-pub-[0-9]{16}$/.test(placement.publisher) || !/^[0-9]{1,20}$/.test(placement.slot))return;
+  const preference = isAdsterra ? adsterraSetting : setting;
   if(choice){
     choice.closest('section').hidden=false;
-    choice.checked=localStorage.getItem(setting)==='yes';
-    choice.onchange=()=>localStorage.setItem(setting,choice.checked?'yes':'no');
+    if(isAdsterra) choice.parentElement.lastChild.textContent=' Permitir anuncios opcionales de Adsterra en el catálogo';
+    choice.checked=localStorage.getItem(preference)==='yes';
+    choice.onchange=()=>localStorage.setItem(preference,choice.checked?'yes':'no');
   }
-  if(container && localStorage.getItem(setting)==='yes'){
+  if(container && localStorage.getItem(preference)==='yes'){
     const client=await import('/nexus-auth.mjs');
     if(await client.session()&&(await client.api('/me')).ad_free)return;
-    if(await consent())render(placement);
+    if(await consent(placement.provider)){
+      if(isAdsterra)renderAdsterra(placement.units);
+      else render(placement);
+    }
   }
 }
 

@@ -1,0 +1,25 @@
+const unitKey = /^[a-f0-9]{32}$/;
+export const validAdsterraKey = key => typeof key === 'string' && unitKey.test(key);
+
+export function adsterraFrame(units, availableWidth) {
+  const wide = availableWidth >= 468 && validAdsterraKey(units?.wide);
+  const key = wide ? units.wide : units?.compact;
+  const width = wide ? 468 : 300;
+  const height = wide ? 60 : 250;
+  if (!validAdsterraKey(key) || availableWidth < width) return null;
+
+  const frame = document.createElement('iframe');
+  frame.title = 'Publicidad de Adsterra';
+  frame.width = width;
+  frame.height = height;
+  frame.loading = 'lazy';
+  frame.setAttribute('sandbox', 'allow-scripts');
+  frame.referrerPolicy = 'strict-origin-when-cross-origin';
+  frame.style.cssText = 'display:block;border:0;max-width:100%;margin-inline:auto';
+  const options = JSON.stringify({ key, format: 'iframe', height, width, params: {} });
+  frame.srcdoc = `<!doctype html><html lang="es"><meta charset="utf-8">
+    <style>body{margin:0;overflow:hidden}</style>
+    <script>window.atOptions=${options};</script>
+    <script data-cfasync="false" src="https://bauval.org/22/${key}"></script></html>`;
+  return frame;
+}

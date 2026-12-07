@@ -4,7 +4,7 @@ import { dailyQuestions } from '../desafio/questions.mjs';
 import {installMonetization,validDisplayPlacement} from './monetization.mjs';
 
 export function installExperience({ pool, route, authenticate, admin, walletOperation, moveCredits,
-  activeGame, fail, slug, object, text, boolean, adsensePublisher }) {
+  activeGame, fail, slug, object, text, boolean, adsensePublisher, adsterra }) {
   const uuid = { type: 'string', pattern: '^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$' };
   const id = { type: 'string', pattern: '^[1-9][0-9]{0,18}$' };
   const https = { type: 'string', minLength: 9, maxLength: 300 };
@@ -257,13 +257,14 @@ export function installExperience({ pool, route, authenticate, admin, walletOper
       const enabled=req.body.enabled??previous.enabled;
       const provider=req.body.provider??previous.provider;
       const externalId=req.body.externalId??previous.external_id;
-      if(enabled && !adsensePublisher)fail(409,'display_locked');
+      if(enabled && !adsensePublisher && !adsterra)fail(409,'display_locked');
       if(enabled && !validDisplayPlacement(req.params.slot,provider,externalId))fail(400,'invalid_display_placement');
+      if(enabled && !(provider==='adsterra'?adsterra:adsensePublisher))fail(409,'display_locked');
       const result = await one(db,`UPDATE ad_placements SET provider=$2,external_id=$3,enabled=$4
         WHERE slug=$1 RETURNING slug,enabled,provider,external_id`,[req.params.slot,provider,externalId,enabled]);
       return result ?? fail(404,'placement_not_found');
     });
-  installMonetization({pool,route,admin,audited,object,fail,publisher:adsensePublisher});
+  installMonetization({pool,route,admin,audited,object,fail,publisher:adsensePublisher,adsterra});
   route('GET','/api/admin/affiliates',admin,null,null,()=>rows(pool,
     'SELECT id::text,title,url,published FROM affiliate_links ORDER BY id DESC LIMIT 100'));
   const affiliate = object({title:text(120),url:https,published:boolean});
