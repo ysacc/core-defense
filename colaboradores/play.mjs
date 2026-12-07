@@ -36,6 +36,11 @@ if (button) {
     loaded = false;
     const generation = ++token;
     measure(attempt,'request');
+    try {
+      const history=JSON.parse(localStorage.getItem('nexus-history') || '[]');
+      const key='partner-'+button.dataset.provider+'-'+button.dataset.game;
+      localStorage.setItem('nexus-history',JSON.stringify([key,...(Array.isArray(history)?history:[]).filter(item=>item!==key)].slice(0,30)));
+    } catch {}
     frame = document.createElement('iframe');
     frame.title = button.dataset.title;
     frame.referrerPolicy = 'origin';

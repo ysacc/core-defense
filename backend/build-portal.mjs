@@ -141,9 +141,27 @@ for(const game of games){
 const catalogData = await versionedAsset('/catalog-data.mjs');
 const rankingStyle = await versionedAsset('/ranking.css');
 const rankingScript = await versionedAsset('/ranking.mjs');
+const partnerCoverFiles = new Set(externalGames.length ? await readdir(new URL('art/playgama/',destination)) : []);
+const partnerPath = item => '/colaboradores/'+item.slug+'/';
+const partnerCover = item => item.provider==='playgama' && partnerCoverFiles.has(item.slug+'.webp')
+  ? '/art/playgama/'+item.slug+'.webp' : null;
+const playgamaGenres = {
+  'plants-vs-zombies-fusion-edition':'Estrategia', 'age-of-heroes':'Estrategia',
+  'rivals-fps-online-shooter':'Acción', 'hazmob-fps-online-shooter':'Acción',
+  'bubble-shooter-tap--pop':'Lógica', '4-colors':'Lógica',
+  '1-speed-escape-prison':'Arcade', 'moto-x3m':'Carreras',
+  'grand-trade-miami-open-world-simulator':'Simulación', 'minni-family-home-play-house':'Simulación',
+  'anime-lifting-simulator':'Simulación', 'sprunki-2c27-1':'Música', 'dead-land-survival':'Supervivencia',
+};
+const partnerTiles = externalGames.map(item=>({
+  slug:'partner-'+item.provider+'-'+item.slug, title:item.title, description:item.description,
+  categoryName:item.provider==='playgama' ? playgamaGenres[item.slug] ?? 'Arcade' : 'Arcade',
+  url:partnerPath(item), cover:partnerCover(item), provider:item.name,
+}));
 const catalog = await versionedAsset('/catalog.js',{
   './catalog-data.mjs':catalogData,
   '/* BUILT_COVER_PATHS */ {}':JSON.stringify(covers),
+  '/* BUILT_PARTNER_GAMES */ []':JSON.stringify(partnerTiles),
 });
 const catalogStyle = await versionedAsset('/nexus.css');
 const displayScript = await versionedAsset('/ad-display.mjs');
@@ -219,11 +237,8 @@ for (const category of categories) {
   });
 }
 
-const partnerCoverFiles = new Set(externalGames.length ? await readdir(new URL('art/playgama/',destination)) : []);
-const partnerPath = item => '/colaboradores/'+item.slug+'/';
-const partnerCover = item => item.provider==='playgama' && partnerCoverFiles.has(item.slug+'.webp')
-  ? '/art/playgama/'+item.slug+'.webp' : null;
 const partnerStyle = externalGames.length ? await versionedAsset('/colaboradores/style.css') : '';
+const partnerPlayer = externalGames.length ? await versionedAsset('/colaboradores/play.mjs') : '';
 function partnerCards() {
   return externalGames.map(item => {
     const cover = partnerCover(item);
@@ -234,14 +249,9 @@ function partnerCards() {
     </a></li>`;
   }).join('');
 }
-const partnerShowcase = externalGames.length ? `<section class="partner-showcase" aria-labelledby="partner-showcase-title">
-  <div class="partner-showcase-heading"><h2 id="partner-showcase-title">Juegos asociados</h2>
-    <a href="/colaboradores/">Ver todos →</a></div>
-  <ul class="partner-list">${partnerCards()}</ul></section>` : '';
-
 const portal = new URL('index.html', destination);
 const portalHtml = await readFile(portal, 'utf8');
-await writeFile(portal, portalHtml.replace('</head>',partnerStyle?`<link rel="stylesheet" href="${partnerStyle}"></head>`:'</head>').replace('<!-- partner-showcase -->',partnerShowcase).replace('<!-- partner-navigation -->',externalGames.length?'<a href="/colaboradores/"><span aria-hidden="true">↗</span> Juegos asociados</a>':'').replace('<!-- ecosystem-navigation -->', ecosystem).replace('<!-- humble-editorial -->',humbleEditorial()).replace('<!-- category-directory -->','<nav aria-label="Guías por categoría"><h2>Explora por categoría</h2><ul>'+categoryLinks+'</ul></nav>').replace('<!-- game-directory -->',gameList(games)));
+await writeFile(portal, portalHtml.replace('<!-- ecosystem-navigation -->', ecosystem).replace('<!-- humble-editorial -->',humbleEditorial()).replace('<!-- category-directory -->','<nav aria-label="Guías por categoría"><h2>Explora por categoría</h2><ul>'+categoryLinks+'</ul></nav>').replace('<!-- game-directory -->',gameList([...games,...partnerTiles.map(item=>({...item,desc:item.description}))])));
 for (const file of ['overdrive.html','chess-pro/index.html','zombie-siege/index.html','offline.html']) {
   const route = new URL(file,destination);
   const html = await readFile(route,'utf8');
@@ -271,13 +281,13 @@ ${contents}</main></body></html>`;
       ? `<p>Al abrirlo, se conectará con ${item.name}. El proveedor puede mostrar anuncios. <a href="/privacidad/">Privacidad</a></p>
 <p><button id="partner-launch" data-provider="${item.provider}" data-game="${item.slug}" data-title="${escape(item.title)}" data-url="${escape(item.url)}">Abrir juego</button>
 <button id="partner-stop" type="button" hidden>Cerrar juego</button></p>
-<p id="partner-status" role="status"></p><div id="partner-frame"></div><script type="module" src="/colaboradores/play.mjs"></script>`
+<p id="partner-status" role="status"></p><div id="partner-frame"></div><script type="module" src="${partnerPlayer}"></script>`
       : `<a class="primary" rel="${item.sponsored?'sponsored ':''}noopener" href="${escape(item.url)}">Jugar en ${item.name} ↗</a>
 ${item.sponsored?'<p>Podemos recibir una comisión por este enlace.</p>':''}`;
     await mkdir(new URL(path.slice(1),destination),{recursive:true});
     const file = path.slice(1)+'index.html';
     await writeFile(new URL(file,destination),layout(item.title,item.description,
-      `<a href="/colaboradores/">← Juegos asociados</a><h1>${escape(item.title)}</h1><p>${escape(item.description)}</p>
+      `<a href="/#games">← Catálogo de juegos</a><h1>${escape(item.title)}</h1><p>${escape(item.description)}</p>
 <section class="partner-panel" aria-label="${item.name}">${action}</section>`,item.mode==='embed'?new URL(item.url).origin:''));
     await metadata(file,path,item.title,item.description,partnerCover(item) ?? '/art/overdrive-hero.webp',
       {'@context':'https://schema.org','@type':'VideoGame',name:item.title,description:item.description,

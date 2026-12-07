@@ -7,13 +7,20 @@ const local = {
 };
 const normalize = value => String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase();
 const coverPaths = /* BUILT_COVER_PATHS */ {};
+const partnerGames = (/* BUILT_PARTNER_GAMES */ []).map(game=>({...game,category:normalize(game.categoryName)}));
 const knownGames = new Set(offlineCatalog.map(game => game.id));
 const coverUrl = slug => Object.hasOwn(coverPaths,slug) ? coverPaths[slug] :
   knownGames.has(slug) ? '/art/'+slug+'.webp' : null;
 const genres = new Map(offlineCatalog.map(game => [normalize(game.category), game.category]));
+for (const game of partnerGames) genres.set(game.category,game.categoryName);
+function combinedGames(nativeGames) {
+  return [...nativeGames,...partnerGames].sort((a,b)=>a.title.localeCompare(b.title,'es',{numeric:true}));
+}
 const defaults = offlineCatalog.map(g => ({ slug: g.id, title: g.title, description: g.desc, category: normalize(g.category), url: g.url }));
 const label = { all: 'Explora el catálogo', favorites: 'Tus favoritos', history: 'Tu historial', popular: 'Juegos populares', recent: 'Añadidos recientemente' };
-let games = defaults, category = '', filter = 'all', favorites = new Set(local.read('nexus-favs', []));
+let games = combinedGames(defaults), category = '', filter = 'all', favorites = new Set(local.read('nexus-favs', []));
+const partnerFavorites = new Set(local.read('nexus-partner-favs', []));
+const isFavorite = game => (game.provider ? partnerFavorites : favorites).has(game.slug);
 let history = local.read('nexus-history', []), popularity = new Map(), api;
 let busy = new Set();
 
@@ -30,7 +37,7 @@ function card(game) {
   link.href = game.url;
   link.title = game.description;
   const figure = node('figure');
-  const cover = coverUrl(game.slug);
+  const cover = game.provider ? game.cover : coverUrl(game.slug);
   function placeholder() {
     figure.classList.add('tile-placeholder');
     figure.replaceChildren(node('span',game.title.split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase()));
@@ -44,29 +51,32 @@ function card(game) {
     figure.append(image);
   }else placeholder();
   const copy = node('div', '', 'tile-copy');
-  copy.append(node('small', genres.get(game.category) ?? 'Arcade'), node('h3', game.title));
+  const genre = genres.get(game.category) ?? 'Arcade';
+  copy.append(node('small',game.provider ? genre+' · '+game.provider : genre),node('h3',game.title));
   link.append(figure, copy);
-  const button = node('button', favorites.has(game.slug) ? '♥' : '♡', 'favorite-toggle');
+  const button = node('button', isFavorite(game) ? '♥' : '♡', 'favorite-toggle');
   button.type = 'button';
   button.setAttribute('aria-label', 'Favorito: ' + game.title);
-  button.setAttribute('aria-pressed', String(favorites.has(game.slug)));
+  button.setAttribute('aria-pressed', String(isFavorite(game)));
   button.disabled = busy.has(game.slug);
   button.onclick = async () => {
     if (busy.has(game.slug)) return;
-    const remove = favorites.has(game.slug);
+    const remove = isFavorite(game);
+    const selection = game.provider ? partnerFavorites : favorites;
     busy.add(game.slug); button.disabled = true;
     try {
-      if (api) await api('/me/favorites/' + game.slug, { method: remove ? 'DELETE' : 'PUT' });
-      if (remove) favorites.delete(game.slug);
-      else favorites.add(game.slug);
-      if (!api) local.write('nexus-favs', [...favorites]);
+      if (api && !game.provider) await api('/me/favorites/' + game.slug, { method: remove ? 'DELETE' : 'PUT' });
+      if (remove) selection.delete(game.slug);
+      else selection.add(game.slug);
+      if (game.provider) local.write('nexus-partner-favs', [...selection]);
+      else if (!api) local.write('nexus-favs', [...selection]);
       $('catalog-status').textContent = '';
     } catch { $('catalog-status').textContent = 'No se pudo actualizar el favorito.'; }
     finally {
       busy.delete(game.slug);
-      if (filter === 'favorites' && remove && !favorites.has(game.slug)) { render(); $('list-title').focus(); }
+      if (filter === 'favorites' && remove && !isFavorite(game)) { render(); $('list-title').focus(); }
       else {
-        const pressed = favorites.has(game.slug);
+        const pressed = isFavorite(game);
         for (const control of document.querySelectorAll('.favorite-toggle')) {
           if (control.getAttribute('aria-label') !== button.getAttribute('aria-label')) continue;
           control.textContent = pressed ? '♥' : '♡';
@@ -83,11 +93,11 @@ function card(game) {
 function selectGames(query) {
   const words = normalize(query).trim().split(/\s+/).filter(Boolean);
   let result = games.filter(game => {
-    const terms = normalize([game.title, game.slug, game.description, genres.get(game.category)].join(' '));
+    const terms = normalize([game.title, game.slug, game.description, game.provider, genres.get(game.category)].join(' '));
     return (!category || game.category === category) && words.every(word => terms.includes(word));
   });
   if (words.length) result.sort((a,b) => Number(normalize(b.title).startsWith(words[0])) - Number(normalize(a.title).startsWith(words[0])));
-  if (filter === 'favorites') result = result.filter(game => favorites.has(game.slug));
+  if (filter === 'favorites') result = result.filter(isFavorite);
   if (filter === 'history') result = result.filter(game => history.includes(game.slug)).sort((a,b) => history.indexOf(a.slug) - history.indexOf(b.slug));
   if (filter === 'popular') result = result.filter(game => popularity.has(game.slug)).sort((a,b) => popularity.get(b.slug)-popularity.get(a.slug));
   if (filter === 'recent') result = result.filter(game => game.created_at).sort((a,b) => Date.parse(b.created_at)-Date.parse(a.created_at));
@@ -178,12 +188,12 @@ async function get(path) {
 get('/api/games').then(items => {
   if (!Array.isArray(items)) throw new Error('invalid_catalog');
   const urls=new Set(), slugs=new Set();
-  games = items.filter(game => {
+  games = combinedGames(items.filter(game => {
     if(!/^\/juegos\/[a-z0-9-]+\/$/.test(game.url)||urls.has(game.url)||slugs.has(game.slug))return false;
     urls.add(game.url);
     slugs.add(game.slug);
     return true;
-  });
+  }));
   render();
 }).catch(render);
 get('/api/categories').then(items => { for (const {slug,name} of items) genres.set(slug,name); renderCategories(); }).catch(() => {});
