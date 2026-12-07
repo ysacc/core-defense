@@ -74,9 +74,10 @@ async function versionedAsset(path, dependencies = {}){
 }
 const roomClient = await versionedAsset('/chess-pro/online.mjs');
 const roomDependencies = {'/chess-pro/online.mjs':roomClient};
+const siegeArt = await versionedAsset('/zombie-siege/arena-art.mjs');
 const lobbyAssets = {
   '/chess-pro/play.mjs': await versionedAsset('/chess-pro/play.mjs',roomDependencies),
-  '/zombie-siege/game.js': await versionedAsset('/zombie-siege/game.js',roomDependencies),
+  '/zombie-siege/game.js': await versionedAsset('/zombie-siege/game.js',{...roomDependencies,'./arena-art.mjs':siegeArt}),
   '/multiplayer/grid-play.mjs': await versionedAsset('/multiplayer/grid-play.mjs',roomDependencies),
   '/multiplayer/lobby.css': await versionedAsset('/multiplayer/lobby.css'),
   '/chess-pro/board.css': await versionedAsset('/chess-pro/board.css'),
@@ -201,7 +202,7 @@ await writeFile(new URL('robots.txt',destination),'User-agent: *\nAllow: /\nDisa
 
 const offline = ['/',...categories.map(categoryPath), '/offline.html','/rankings/',rankingPage,'/desafio/','/desafio/play.mjs','/desafio/questions.mjs','/controls.css','/overdrive.html','/chess-pro/','/zombie-siege/',
   '/chess-classic.mjs',roomClient,...Object.values(lobbyAssets),'/multiplayer/grid.css','/multiplayer/grid-rules.mjs','/chess-pro/rules.mjs',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),
-  lobbyAssets['/zombie-siege/game.js'],'/zombie-siege/style.css','/arena3d.js','/vendor/three.module.js',
+  lobbyAssets['/zombie-siege/game.js'],siegeArt,'/zombie-siege/style.css','/arena3d.js','/vendor/three.module.js',
   catalog,catalogData,'/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',
   catalogStyle,controlsStyle,gameStyle,rankingStyle,'/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css',gameShell,gameProgress,'/game-motion.mjs',rankingScript,'/juegos/click-sprint/sprint.css',arcadeScript,'/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',
   ...games.map(game=>game.url),...Object.values(covers),'/art/overdrive-hero.webp','/art/icon-192.png','/art/icon-512.png'];

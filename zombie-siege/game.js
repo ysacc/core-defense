@@ -1,5 +1,6 @@
 import { onlineChess } from '/chess-pro/online.mjs';
 import * as T from '/vendor/three.module.js';
+import {buildOutpost, defenseModel, infectedModel, paintGround, groundWidth, groundDepth} from './arena-art.mjs';
 const $=x=>document.getElementById(x),canvas=$('board');
 const defs=[['Barricada',10,0,1,0,0x94633d,'block'],['Mina',15,95,1,.6,0xe4ad44,'mine'],['Púas',20,5,.5,.65,0x9caebc,'spike'],['Cañón',35,30,1.1,3.3,0xffb45b,'gun'],['Ametralladora',45,8,.23,2.8,0x52d8ff,'rapid'],['Lanzagranadas',55,24,1.35,3.2,0xc8ed65,'area'],['Lanzallamas',65,9,.3,1.65,0xff713e,'flame'],['Francotirador',70,72,2.1,5,0xd4e5ff,'sniper'],['Tesla',85,28,.85,3,0xb38aff,'chain'],['Lanzacohetes',95,65,2.1,4,0xff7488,'area'],['Bombardeo',120,180,1,2.5,0xffdc76,'bomb']];
 const names=['Tú','Atlas · BOT','Nova · BOT'],colors=[0x4ba9ff,0xf2ba57,0xbe90ff],zlane=i=>(i-1)*3.65;
@@ -7,52 +8,49 @@ const gl=canvas.getContext('webgl2',{antialias:true});
 const renderer=gl?new T.WebGLRenderer({canvas,context:gl,antialias:true}):createFlatRenderer(canvas);
 if(gl){
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;
-  renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+  renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;
 }
-const scene=new T.Scene();scene.background=new T.Color(0x0b151b);const cam=new T.OrthographicCamera(-11,11,7,-7,.1,100);cam.position.set(0,24,16);cam.lookAt(0,0,0);scene.add(new T.HemisphereLight(0xaedcff,0x35464a,1.8));const sun=new T.DirectionalLight(0xffd19a,2.3);sun.position.set(-9,16,-7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:1,far:45});sun.shadow.bias=-.0005;scene.add(sun);
+const scene=new T.Scene();scene.background=new T.Color(0x0b151b);const cam=new T.OrthographicCamera(-11,11,7,-7,.1,100);cam.position.set(0,26,15);cam.lookAt(0,0,0);scene.add(new T.HemisphereLight(0xc9e4f3,0x655241,1.67));const sun=new T.DirectionalLight(0xffd19a,2.3);sun.position.set(-11,17,-9);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:1,far:45});sun.shadow.bias=-.0005;scene.add(sun);
 const materials=new Map();function mat(c){if(!materials.has(c))materials.set(c,new T.MeshStandardMaterial({color:c,roughness:.65,metalness:.12}));return materials.get(c)}
 const cube=new T.BoxGeometry(1,1,1),cylinder=new T.CylinderGeometry(1,1,1,14),ball=new T.SphereGeometry(1,12,8);function mesh(p,geo,c,x,y,z,a,b,d){const m=new T.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(a,b,d);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
 const box=(p,c,x,y,z,a,b,d)=>mesh(p,cube,c,x,y,z,a,b,d),cyl=(p,c,x,y,z,a,b)=>mesh(p,cylinder,c,x,y,z,a,b,a),orb=(p,c,x,y,z,a,b=a,d=a)=>mesh(p,ball,c,x,y,z,a,b,d);
 const slots = [], pickables = [];
 const pathTypes = ['block', 'mine', 'spike', 'bomb'];
+const shapes = {mesh,box,cyl,orb};
+const lanes = colors.map((_,lane)=>zlane(lane));
+const ground = paintGround(zlane);
 const terrain = new T.Group();
 scene.add(terrain);
-box(terrain, 0x18232b, 0, -.55, 0, 18.8, 1, 12.3);
-box(terrain, 0x253438, 0, -.05, 0, 18.5, .14, 12);
-box(terrain, 0x0b151b, 0, -1.1, 0, 100, .1, 100);
-for (let lane = 0; lane < 3; lane++) {
-  const z = zlane(lane);
-  const team = colors[lane];
-  box(terrain, 0x161e24, 0, .04, z, 17.5, .09, 1.65);
-  for (const side of [-1, 1]) {
-    box(terrain, lane === 0 ? 0x459cc1 : 0x50636c, 0, .11, z + side * .83, 17.5, .04, .06);
-    for (let x = -8; x <= 8; x += 2) {
-      box(terrain, 0x62696a, x, .10, z + side * .58, .63, .018, .056);
-    }
-    for (let x = -7.8; x <= 8; x += 2.6) {
-      box(terrain, 0x2a373e, x, .18, z + side * 1.7, 1.9, .29, .21);
-      box(terrain, 0x60747a, x, .34, z + side * 1.7, 1.78, .025, .21);
-    }
-  }
+if (gl) buildOutpost(terrain,ground,lanes,colors,shapes);
+
+const hitGeometry = new T.PlaneGeometry(.95,.92);
+const hitMaterial = new T.MeshBasicMaterial({visible:false,side:T.DoubleSide});
+const bracket = new T.BufferGeometry();
+const bracketPoints = [];
+for (const x of [-1,1]) for (const z of [-1,1]) {
+  const tip = new T.Vector3(x*.33,0,z*.33);
+  bracketPoints.push(tip,new T.Vector3(x*.13,0,z*.33),tip,new T.Vector3(x*.33,0,z*.13));
+}
+bracket.setFromPoints(bracketPoints);
+const bracketMaterials = colors.map(color=>new T.LineBasicMaterial({color,transparent:true,opacity:.96}));
+
+for (let lane = 0; lane < lanes.length; lane++) {
   for (let column = 0; column < 6; column++) {
-    for (const side of [-1, 0, 1]) {
-      const x = -6.5 + column * 2.15;
-      const zz = z + side * 1.18;
-      const marker = cyl(terrain, lane === 0 ? (side ? 0x416b85 : 0x315264) : 0x37464c, x, .12, zz, side ? .42 : .33, .10);
-      cyl(terrain, lane === 0 ? (side ? 0x84d9ff : 0x71a9c9) : 0x627376, x, .174, zz, side ? .31 : .23, .012);
-      const slot = { id: slots.length, lane, x, z: zz, path: side === 0 };
-      marker.userData.slot = slot;
+    for (const side of [-1,0,1]) {
+      const x = -6.5 + column*2.15;
+      const z = lanes[lane] + side*1.18;
+      const hint = new T.LineSegments(bracket,bracketMaterials[lane]);
+      hint.position.set(x,.052,z);
+      hint.visible = false;
+      terrain.add(hint);
+      const slot = {id:slots.length,lane,x,z,path:side===0,hint};
       slots.push(slot);
-      pickables.push(marker);
-    }
-  }
-  for (const x of [-8.35, 8.3]) {
-    box(terrain, 0x26343d, x, .5, z, .8, 1, 1.86);
-    box(terrain, x < 0 ? team : 0xff7747, x, .68, z, .83, .10, 1.82);
-    box(terrain, 0x425763, x, 1.02, z, .95, .16, 2.0);
-    for (const side of [-1, 1]) {
-      box(terrain, 0x182329, x, .55, z + side * .76, 1.04, 1.05, .18);
-      box(terrain, x < 0 ? team : 0xff7747, x, 1.13, z + side * .76, .40, .12, .22);
+      const hit = new T.Mesh(hitGeometry,hitMaterial);
+      hit.position.set(x,.06,z);
+      hit.rotation.x = -Math.PI/2;
+      hit.userData.slot = slot;
+      terrain.add(hit);
+      pickables.push(hit);
     }
   }
 }
@@ -103,8 +101,24 @@ document.addEventListener('fullscreenchange', () => {
   fullscreen.textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa';
 });
 const world=new T.Group();scene.add(world);const ray=new T.Raycaster(),mouse=new T.Vector2();let players,wave,phase,paused,selected,last=0,token=0,fx=[],clock=0,bonusTimer;
-function towerModel(t){let g=new T.Group(),d=defs[t.type],c=d[5];world.add(g);g.position.set(t.slot.x,.17,t.slot.z);if(d[6]==='block'){for(let j=0;j<3;j++)box(g,c,0,.22+j*.19,0,.32,.17,.85);for(let z of [-.32,.32])box(g,0x5d4b36,0,.38,z,.37,.75,.09)}else if(d[6]==='mine'||d[6]==='spike'){cyl(g,c,0,.08,0,.26,.14);for(let j=0;j<5;j++)cyl(g,0x384c54,0,.16,-.26+j*.13,.035,.17)}else{cyl(g,0x364849,0,.12,0,.39,.24);cyl(g,c,0,.27,0,.34,.09);box(g,0x51636a,0,.52,0,.48,.4,.45);box(g,c,0,.76,0,.38,.12,.35);for(let j=0;j<(d[6]==='rapid'?2:1);j++)box(g,0x26343a,.42,.58,j*.18,.7,.14,.14)}return g}
-function zombie(p,k){let g=new T.Group(),size=[1,.78,1.45,1.1][k];world.add(g);const skin=[0x8da960,0xabb777,0x718d68,0x9d8a58][k];const coat=[0x3b564b,0x74513d,0x46566a,0x655375][k];box(g,coat,0,.47,0,.33,.45,.37);orb(g,skin,0,.84,0,.19,.20,.19);for(const z of [-.075,.075])box(g,0xf7b866,-.16,.87,z,.052,.032,.037);box(g,0x263434,0,.58,0,.34,.05,.4);for(let z of [-.13,.13]){box(g,0x454a50,0,.15,z,.12,.3,.12);box(g,skin,-.2,.52,z,.44,.12,.12)}g.scale.setScalar(size);const hp=[30,18,110,65][k]+wave*7;return {g,id:++enemyId,x:7.6,hp,max:hp,k,slow:0}}
+function towerModel(t) {
+  const def = defs[t.type];
+  return defenseModel({kind:def[6],color:def[5],world,slot:t.slot,shapes});
+}
+function zombie(p,k) {
+  const {group:g,limbs} = infectedModel(k,world,shapes);
+  const hp = [30,18,110,65][k]+wave*7;
+  return {g,limbs,id:++enemyId,x:7.6,hp,max:hp,k,slow:0};
+}
+function walking(enemy, elapsed) {
+  if (reducedMotion || paused) return;
+  const stride = Math.sin(elapsed*9+enemy.id*.37);
+  for (const {arm,leg,side} of enemy.limbs) {
+    arm.rotation.z = stride*side*.18;
+    leg.rotation.z = -stride*side*.42;
+  }
+  enemy.g.rotation.z = stride*.045;
+}
 function build(p,slot,type){let d=defs[type];if(!p.alive||p.coins<d[1]||p.towers.some(t=>t.slot===slot)||slot.lane!==p.id)return false;let path=['block','mine','spike','bomb'].includes(d[6]);if(slot.path!==path)return false;p.coins-=d[1];if(d[6]==='bomb'){for(let e of p.enemies)if(Math.abs(e.x-slot.x)<d[4])e.hp-=d[2];effect(slot.x,zlane(p.id),slot.x,zlane(p.id),d[5],d[6]);return true}let t={type,slot,hp:100,cd:0};t.g=towerModel(t);p.towers.push(t);return true}
 const glowMaterials = new Map();
 function effect(x, z, xx, zz, color, kind) {
@@ -147,6 +161,12 @@ function ui() {
     card.querySelector('small').textContent = p.alive ? p.score + ' puntos' : 'Base eliminada';
   }
   const self = players[activeLane()];
+  const openPositions = hasMatch() && self.alive && !paused && ['prep','fight'].includes(phase);
+  const isTrap = pathTypes.includes(defs[selected][6]);
+  for (const slot of slots) {
+    slot.hint.visible = openPositions && slot.lane===self.id && slot.path===isTrap &&
+      !self.towers.some(tower=>tower.slot===slot);
+  }
   $('start').disabled = !hasMatch() || isGuest() || phase !== 'prep';
   $('pause').disabled = !hasMatch() || isGuest() || phase !== 'fight';
   $('reset').hidden = isOnline();
@@ -196,7 +216,7 @@ function pointSlot(event) {
   mouse.set((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
   ray.setFromCamera(mouse, cam);
   return gl ? ray.intersectObjects(pickables).map(hit=>hit.object.userData.slot).find(slot=>slot.lane===activeLane()) :
-    playerSlots.find(slot => Math.hypot(slot.x - mouse.x * 9, slot.z + mouse.y * 6) < .58);
+    playerSlots.find(slot => Math.hypot(slot.x - mouse.x * groundWidth/2, slot.z + mouse.y * groundDepth/2) < .58);
 }
 canvas.onclick = event => chooseSlot(pointSlot(event));
 canvas.onpointermove = event => {
@@ -365,33 +385,98 @@ function bonus(){phase='bonus';let mine=++token;let p=players[0];if(!p.alive){ne
 function next(){token++;wave++;dirty=true;phase='prep';$('bonus').hidden=true;ui()}
 function tick(dt){for(let f of fx){f.ttl-=dt;if(f.ttl<=0)world.remove(f.m);else if(f.pulse)f.m.scale.setScalar(1+(1-f.ttl/.25)*2.5);}fx=fx.filter(f=>f.ttl>0);if (isGuest()) {
   for (const player of players) for (const enemy of player.enemies) {
-    enemy.g.position.x += (enemy.x-enemy.g.position.x)*Math.min(1,dt*7);
+    const offset = enemy.x-enemy.g.position.x;
+    enemy.g.position.x += offset*Math.min(1,dt*7);
+    if (Math.abs(offset)>.015) walking(enemy,last/1000);
   }
   return;
 }if(phase!=='fight'||paused)return;clock+=dt;for(let p of players.filter(p=>p.alive)){p.spawn-=dt;if(p.left>0&&p.spawn<=0){let k=wave%5===0&&p.left===1?2:(p.left%5===0?2:p.left%3===0?1:wave>3&&p.left%4===0?3:0);p.enemies.push(zombie(p,k));p.left--;p.spawn=Math.max(.42,1.1-wave*.04)}for(let t of p.towers){let d=defs[t.type];t.cd-=dt;if(t.cd>0||d[6]==='block')continue;let targets=p.enemies.filter(e=>e.hp>0&&Math.hypot(e.x-t.slot.x,zlane(p.id)-t.slot.z)<=d[4]).sort((a,b)=>a.x-b.x);if(!targets.length)continue;let first=targets[0],hit=d[6]==='area'?targets.filter(e=>Math.abs(e.x-first.x)<1.2):d[6]==='chain'?targets.slice(0,3):d[6]==='flame'||d[6]==='mine'?targets:targets.slice(0,1);for(let e of hit){e.hp-=d[2];if(d[6]==='spike')e.slow=1;effect(t.slot.x,t.slot.z,e.x,zlane(p.id),d[5],d[6])}t.cd=d[3];if(d[6]==='mine')t.hp=0}
-for(let e of p.enemies){if(e.hp<=0){p.coins+=[3,4,10,7][e.k];p.score+=10;world.remove(e.g);continue}let block=p.towers.find(t=>defs[t.type][6]==='block'&&t.hp>0&&Math.abs(t.slot.x-e.x)<.42);if(block){block.hp-=dt*(e.k===2?45:18)}else e.x-=dt*[.8,1.5,.45,.72][e.k]*(e.slow>0?.5:1);e.slow-=dt;e.g.position.set(e.x,.1,zlane(p.id));if(!reducedMotion){const stride=Math.sin(clock*10+e.x);e.g.position.y+=Math.abs(stride)*.05;e.g.rotation.z=stride*.12;}if(e.x< -7.7){p.hp-=e.k===2?20:8;e.hp=0;world.remove(e.g)}}p.enemies=p.enemies.filter(e=>e.hp>0);for(let t of p.towers)if(t.hp<=0)world.remove(t.g);p.towers=p.towers.filter(t=>t.hp>0);if(p.hp<=0){p.alive=false;for(let e of p.enemies)world.remove(e.g);p.enemies=[];p.left=0}}
+for(let e of p.enemies){if(e.hp<=0){p.coins+=[3,4,10,7][e.k];p.score+=10;world.remove(e.g);continue}let block=p.towers.find(t=>defs[t.type][6]==='block'&&t.hp>0&&Math.abs(t.slot.x-e.x)<.42);if(block){block.hp-=dt*(e.k===2?45:18)}else e.x-=dt*[.8,1.5,.45,.72][e.k]*(e.slow>0?.5:1);e.slow-=dt;e.g.position.set(e.x,.1,zlane(p.id));if (!block) walking(e,clock);if(e.x< -7.7){p.hp-=e.k===2?20:8;e.hp=0;world.remove(e.g)}}p.enemies=p.enemies.filter(e=>e.hp>0);for(let t of p.towers)if(t.hp<=0)world.remove(t.g);p.towers=p.towers.filter(t=>t.hp>0);if(p.hp<=0){p.alive=false;for(let e of p.enemies)world.remove(e.g);p.enemies=[];p.left=0}}
 let live=players.filter(p=>p.alive);if(live.length<=1){phase='end';dirty=true;reportEnd();ui();return}if(live.every(p=>!p.left&&!p.enemies.length)){for(let p of live)p.coins+=25+(p.hp===p.startHP?15:0);if(isOnline())next();else bonus()}}
-let w=0,h=0,lastUI=0;function frame(t){let dt=Math.min(.05,(t-last)/1000||0);last=t;tick(dt);void publish(t);if(t-lastUI>200){ui();lastUI=t}if(canvas.clientWidth!==w||canvas.clientHeight!==h){w=canvas.clientWidth;h=canvas.clientHeight;renderer.setSize(w,h,false);let a=w/Math.max(1,h),v=Math.max(5.7,9.65/a);Object.assign(cam,{left:-v*a,right:v*a,top:v,bottom:-v});cam.updateProjectionMatrix()}renderer.render(scene,cam);requestAnimationFrame(frame)}changeMode();requestAnimationFrame(frame);
+let width = 0, height = 0, lastUI = 0;
+function resizeBoard() {
+  width = canvas.clientWidth;
+  height = canvas.clientHeight;
+  renderer.setSize(width,height,false);
+  const aspect = width/Math.max(1,height);
+  const tilt = Math.max(0,Math.min(1,(aspect-1.8)/1.1));
+  const vertical = Math.max(5.7-1.35*tilt,10/aspect);
+  cam.position.set(0,26-9.5*tilt,15+9*tilt);
+  cam.lookAt(0,0,0);
+  Object.assign(cam,{left:-vertical*aspect,right:vertical*aspect,top:vertical,bottom:-vertical});
+  cam.updateProjectionMatrix();
+}
+function frame(time) {
+  const dt = Math.min(.05,(time-last)/1000||0);
+  last = time;
+  tick(dt);
+  void publish(time);
+  if (time-lastUI>200) {
+    ui();
+    lastUI = time;
+  }
+  if (canvas.clientWidth!==width || canvas.clientHeight!==height) resizeBoard();
+  renderer.render(scene,cam);
+  requestAnimationFrame(frame);
+}
+changeMode();
+requestAnimationFrame(frame);
 
 function createFlatRenderer(surface) {
-  const ctx=surface.getContext('2d');
-  const color=value=>'#'+value.toString(16).padStart(6,'0');
-  function pos(x,z){return[(x+9)/18*surface.width,(z+6)/12*surface.height];}
-  function mark(x,z,r,paint){ctx.beginPath();ctx.fillStyle=paint;ctx.arc(...pos(x,z),r,0,Math.PI*2);ctx.fill();}
+  const ctx = surface.getContext('2d');
+  const color = value => '#'+value.toString(16).padStart(6,'0');
+  const pos = (x,z) => [(x/groundWidth+.5)*surface.width,(z/groundDepth+.5)*surface.height];
+  function marker(x,z,unit,paint) {
+    const [px,py] = pos(x,z);
+    ctx.strokeStyle = paint;
+    ctx.lineWidth = Math.max(1,unit*.06);
+    ctx.strokeRect(px-unit*.26,py-unit*.26,unit*.52,unit*.52);
+  }
+  function silhouette(x,z,unit,coat) {
+    const [px,py] = pos(x,z);
+    ctx.fillStyle = '#0c1111';
+    ctx.beginPath();
+    ctx.ellipse(px,py+unit*.18,unit*.36,unit*.21,0,0,Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = coat;
+    ctx.fillRect(px-unit*.11,py-unit*.16,unit*.34,unit*.32);
+    ctx.fillStyle = '#a4a775';
+    ctx.beginPath();
+    ctx.arc(px-unit*.15,py,unit*.13,0,Math.PI*2);
+    ctx.fill();
+  }
   return {
-    setSize(width,height){surface.width=Math.max(1,width);surface.height=Math.max(1,height);},
-    render(){
-      const w=surface.width,h=surface.height,unit=Math.min(w/18,h/12);
-      ctx.fillStyle='#17262c';ctx.fillRect(0,0,w,h);
-      for(const p of players){
-        const z=zlane(p.id),y=pos(0,z)[1];
-        ctx.fillStyle='#344450';ctx.fillRect(w*.03,y-unit*.55,w*.94,unit*1.1);
-        mark(-8,z,unit*.5,color(colors[p.id]));
-        for(const slot of slots.filter(slot=>slot.lane===p.id))mark(slot.x,slot.z,unit*.29,slot.path?'#547486':p.id?'#52616a':'#8ddfff');
-        if (ring.visible && p.id === activeLane()) mark(ring.position.x, ring.position.z, unit*.43, '#d8f478');
-        for(const t of p.towers)mark(t.slot.x,t.slot.z,unit*.4,color(defs[t.type][5]));
-        for(const e of p.enemies)mark(e.x,z,unit*(e.k===2?.38:.23),'#a8db77');
+    setSize(width,height) {
+      surface.width = Math.max(1,width);
+      surface.height = Math.max(1,height);
+    },
+    render() {
+      const w = surface.width, h = surface.height, unit = Math.min(w/groundWidth,h/groundDepth);
+      ctx.drawImage(ground,0,0,w,h);
+      for (const p of players) {
+        const z = zlane(p.id);
+        const [baseX,baseY] = pos(-8.45,z);
+        const [gateX,gateY] = pos(8.3,z);
+        ctx.fillStyle = '#4b5c56';
+        ctx.fillRect(baseX-unit*.54,baseY-unit*.69,unit*1.08,unit*1.38);
+        ctx.fillStyle = color(colors[p.id]);
+        ctx.fillRect(baseX-unit*.35,baseY-unit*.12,unit*.7,unit*.24);
+        ctx.fillStyle = '#c78b52';
+        ctx.fillRect(gateX-unit*.14,gateY-unit*.76,unit*.28,unit*1.52);
+        for (const slot of playerSlots) {
+          if (p.id===slot.lane && slot.hint.visible) marker(slot.x,slot.z,unit,color(colors[p.id]));
+        }
+        for (const t of p.towers) {
+          const [tx,ty]=pos(t.slot.x,t.slot.z);
+          ctx.fillStyle='#1b2525';
+          ctx.fillRect(tx-unit*.31,ty-unit*.28,unit*.62,unit*.56);
+          ctx.fillStyle=color(defs[t.type][5]);
+          ctx.fillRect(tx-unit*.2,ty-unit*.15,unit*.4,unit*.30);
+          if (!t.slot.path) ctx.fillRect(tx,ty-unit*.045,unit*.58,unit*.09);
+        }
+        for (const e of p.enemies) silhouette(e.g.position.x,z,unit*(e.k===2?1.45:1),['#81795c','#9a6546','#738d8d','#897088'][e.k]);
       }
+      if (ring.visible) marker(ring.position.x,ring.position.z,unit*1.35,'#d8f478');
     },
   };
 }
