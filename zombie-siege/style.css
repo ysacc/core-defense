@@ -1,0 +1,89 @@
+:root {
+  color-scheme: dark;
+  font-family: "Arial", sans-serif;
+  color: #edf3f2;
+  background: #0b1114;
+  --panel: #121d20;
+  --line: #304044;
+  --muted: #a9babb;
+  --accent: #d8f478;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+.siege { max-width: 1640px; margin: auto; padding: clamp(10px, 2vw, 28px); }
+.masthead {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 14px;
+  padding: clamp(16px, 4vw, 38px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(90deg,#0d1a1de8 24%,#0d1a1d40), url("/art/zombie-siege.webp") center 42% / cover;
+}
+.masthead h1 { font-size: clamp(2rem, 6vw, 4.25rem); letter-spacing: -.065em; line-height: 1; margin: 12px 0 8px; }
+.masthead h1 span { color: var(--accent); }
+.masthead p, .raids p { margin: 0; color: var(--muted); }
+.back { color: #d5e4e3; font-size: .85rem; text-underline-offset: 3px; }
+.toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+button {
+  min-height: 42px;
+  border: 1px solid #42565a;
+  border-radius: 9px;
+  background: #1a292d;
+  color: inherit;
+  font: inherit;
+  font-size: .86rem;
+  font-weight: 700;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+button:not(:disabled):hover { border-color: var(--accent); }
+button:disabled { opacity: .55; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #17200d; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.players { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 10px 0; }
+.player { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 11px; padding: clamp(7px, 1.4vw, 14px); }
+.player b { color: var(--team); font-size: .9rem; }
+.player small { display: block; color: var(--muted); font-size: .72rem; margin-top: 5px; }
+.metrics { display: flex; gap: 8px; flex-wrap: wrap; font-size: .77rem; margin: 5px 0; font-variant-numeric: tabular-nums; }
+.metrics strong { color: var(--accent); }
+.health { display: block; width: 100%; height: 6px; border: 0; accent-color: var(--team); }
+.layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(235px, 280px); gap: 12px; align-items: start; }
+.arena, .arsenal, .help { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; min-width: 0; }
+.arenahead, .arenafoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; }
+.arenahead strong { font-size: 1rem; }
+#phase { border-radius: 30px; background: #293535; color: var(--accent); padding: 5px 9px; font-size: .75rem; }
+.field { background: #0a1418; }
+canvas { display: block; width: 100%; height: auto; aspect-ratio: 1.75; cursor: crosshair; touch-action: manipulation; }
+canvas:focus-visible { outline-offset: -3px; }
+#notice { color: var(--muted); font-size: .85rem; }
+.arsenal { padding: 12px; }
+.arsenal h2, .bonus h2 { margin: 0 0 10px; font-size: 1.15rem; }
+.shop, .raids { display: grid; gap: 6px; }
+.shop button, .raids button { display: flex; align-items: center; justify-content: space-between; gap: 6px; text-align: left; }
+.shop button.selected { border-color: var(--accent); background: #334029; }
+.shop small, .raids span { color: var(--accent); font-variant-numeric: tabular-nums; }
+.raids { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.raids h3 { font-size: .9rem; margin: 0; }
+.raids p { font-size: .75rem; }
+.bonus { border-top: 1px solid var(--line); padding: 14px; }
+.targets { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; }
+.targets .active { background: var(--accent); color: #17200d; }
+.help { margin-top: 12px; padding: 12px; color: var(--muted); font-size: .88rem; }
+.help summary { color: #edf3f2; cursor: pointer; }
+.siege:fullscreen { overflow: auto; background: #0b1114; max-width: none; }
+@media (max-width: 780px) {
+  .layout { grid-template-columns: minmax(0,1fr); }
+  .shop { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .masthead { align-items: start; flex-direction: column; }
+}
+@media (max-width: 430px) {
+  .arenafoot { align-items: stretch; flex-direction: column; }
+  .arenafoot .toolbar button { flex: 1; }
+  .metrics { gap: 4px; }
+}
+.health::-webkit-progress-bar { background: #26383b; border-radius: 8px; }
+.health::-webkit-progress-value { background: var(--team); border-radius: 8px; }
+.health::-moz-progress-bar { background: var(--team); border-radius: 8px; }

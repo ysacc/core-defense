@@ -423,3 +423,22 @@ test('personal records appear and save and submit automatically with a session',
   await expect.poll(()=>[saved,submitted]).toEqual([1,1]);
   await expect(page.getByRole('button',{name:/Guardar progreso|Enviar récord|Recuperar progreso/})).toHaveCount(0);
 });
+
+test('Zombie Siege fits a phone and supports building, pausing and restarting', async ({page}) => {
+  await page.setViewportSize({width: 390, height: 844});
+  await page.goto('/zombie-siege/');
+  const board = page.locator('#board');
+  await expect(board).toBeVisible();
+  expect(await page.locator('body').evaluate(body => body.scrollWidth)).toBe(390);
+  await page.getByRole('button', {name: /Barricada/}).click();
+  await board.press('Enter');
+  await expect(page.locator('#notice')).toHaveText('Barricada desplegada.');
+  await expect(page.locator('#players strong').first()).toHaveText('90 monedas');
+  await page.getByRole('button', {name: 'Iniciar oleada'}).click();
+  await page.getByRole('button', {name: 'Pausa'}).click();
+  await expect(page.locator('#phase')).toHaveText('En pausa');
+  await page.getByRole('button', {name: 'Reanudar'}).click();
+  await expect(page.locator('#phase')).toHaveText('Combate');
+  await page.getByRole('button', {name: 'Nueva partida'}).click();
+  await expect(page.locator('#players strong').first()).toHaveText('100 monedas');
+});

@@ -1,1 +1,73 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zombie Siege | Core Defense</title><link rel="stylesheet" href="../style.css"><style>body{background:radial-gradient(ellipse at top,#334c38,#101b19 70%)}main{max-width:1250px}header h1 span{color:#b5ed78}.players{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.player{background:#162b25;border:1px solid #54705b;border-radius:12px;padding:12px}.player b{display:block;font-size:18px}.player small{letter-spacing:0}.player strong{color:#ffdc78}.shop{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.shop button{min-width:0;padding:10px}.shop button.selected{outline:2px solid #b5ed78}.arena canvas{width:100%;height:auto;aspect-ratio:16/9}.actions{align-items:center}#bonus button{margin:4px}.back{color:#a7d5be;text-decoration:none}#message{color:#e9d9a7}@media(max-width:600px){.player{padding:7px;font-size:11px}.player b{font-size:13px}.shop{grid-template-columns:repeat(3,1fr)}.arena canvas{aspect-ratio:4/3}}</style></head><body><main><a class="back" href="../">← Core Defense / Overdrive</a><header><div><small>THREE FRONTLINES / SURVIVAL ARENA</small><h1>ZOMBIE <span>SIEGE</span></h1><p>Tres jugadores. Tres caminos. Un superviviente.</p></div><button id="reset">Nueva partida</button></header><div class="players" id="players"></div><section class="arena"><div class="arenahead"><span id="wave">OLEADA 1</span><span id="phase">PREPARACIÓN</span></div><canvas id="board" width="1100" height="620"></canvas><div id="notice" role="status">Selecciona una defensa y colócala en tu territorio azul.</div></section><section id="shop" class="shop"></section><div class="actions"><button id="start">Iniciar oleada</button><button id="pause">Pausa</button><button id="send1">Enviar zombis a Atlas · 20</button><button id="send2">Enviar zombis a Nova · 20</button></div><section id="bonus" hidden><small>DESAFÍO ARCADE</small><h2 id="bonusTitle">Tiro al blanco</h2><p id="message"></p><div id="mini"></div></section><p class="help">Modo local: tú contra Atlas y Nova (bots). Construye en los puntos iluminados de tu línea; los obstáculos van sobre el camino. Los ataques a rivales se desbloquean en la oleada 3.</p></main><script type="module" src="./game.js"></script><script>if(window!==parent){const send=()=>parent.postMessage("nexus-game-input",location.origin);document.addEventListener("pointerdown",send);document.addEventListener("keydown",send);document.addEventListener("nexus-game-finished",()=>parent.postMessage("nexus-game-finished",location.origin));}</script></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Zombie Siege | Arcade Nexus</title>
+  <link rel="stylesheet" href="/zombie-siege/style.css">
+</head>
+<body>
+<main class="siege" id="siege">
+  <header class="masthead">
+    <div>
+      <a class="back" href="/">← Arcade Nexus</a>
+      <h1>Zombie <span>Siege</span></h1>
+      <p>Defiende tu base y sobrevive a Atlas y Nova.</p>
+    </div>
+    <div class="toolbar">
+      <button id="fullscreen" type="button" hidden>Pantalla completa</button>
+      <button id="reset" type="button">Nueva partida</button>
+    </div>
+  </header>
+
+  <div class="players" id="players" aria-label="Estado de las bases"></div>
+
+  <div class="layout">
+    <section class="arena" aria-label="Arena de combate">
+      <div class="arenahead"><strong id="wave">Oleada 1</strong><span id="phase">Preparación</span></div>
+      <div class="field">
+        <canvas id="board" width="1100" height="620" tabindex="0" aria-label="Arena. Usa las flechas para elegir una posición y Enter para construir." aria-describedby="notice"></canvas>
+      </div>
+      <div class="arenafoot">
+        <div id="notice" role="status"></div>
+        <div class="toolbar">
+          <button id="pause" type="button">Pausa</button>
+          <button id="start" type="button" class="primary">Iniciar oleada</button>
+        </div>
+      </div>
+      <section id="bonus" class="bonus" hidden aria-labelledby="bonusTitle">
+        <h2 id="bonusTitle">Tiro al blanco</h2>
+        <p id="message" role="status"></p>
+        <div id="mini"></div>
+      </section>
+    </section>
+
+    <aside class="arsenal" aria-labelledby="arsenal-title">
+      <h2 id="arsenal-title">Arsenal</h2>
+      <div id="shop" class="shop"></div>
+      <div class="raids">
+        <h3>Ataques a rivales</h3>
+        <p>Disponibles desde la tercera oleada.</p>
+        <button id="send1" type="button">Enviar a Atlas <span>20</span></button>
+        <button id="send2" type="button">Enviar a Nova <span>20</span></button>
+      </div>
+    </aside>
+  </div>
+
+  <details class="help">
+    <summary>Controles y reglas</summary>
+    <p>Juegas en la línea azul contra dos bots. Selecciona una defensa y toca su posición en el mapa. Con teclado, enfoca el mapa y usa las flechas y Enter.</p>
+    <p>Las trampas y barricadas van en el camino. Las torretas van a los lados. Supera cada oleada y juega el desafío de puntería para ganar monedas.</p>
+  </details>
+</main>
+<script type="module" src="./game.js"></script>
+<script>
+  if (window !== parent) {
+    const send = () => parent.postMessage("nexus-game-input", location.origin);
+    document.addEventListener("pointerdown", send);
+    document.addEventListener("keydown", send);
+    document.addEventListener("nexus-game-finished", () => parent.postMessage("nexus-game-finished", location.origin));
+  }
+</script>
+</body>
+</html>
