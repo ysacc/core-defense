@@ -1,3 +1,4 @@
+import { showAvatar } from './avatars.mjs';
 import offlineCatalog from './catalog-data.mjs';
 
 const $ = id => document.getElementById(id);
@@ -200,11 +201,12 @@ get('/api/categories').then(items => { for (const {slug,name} of items) genres.s
 get('/api/activity/popular').then(items => { popularity = new Map(items.map(row => [row.game_slug, Number(row.plays)])); if (filter === 'popular') render(); }).catch(() => {});
 import('/nexus-auth.mjs').then(async client => {
   if (!await client.session()) return;
-  const [synced,profile]=await Promise.all([client.api('/me/favorites'),client.api('/me').catch(()=>null)]);
+  const [synced,profile]=await Promise.all([client.api('/me/favorites').catch(()=>[]),client.api('/me').catch(()=>null)]);
   if(profile?.portal_theme){theme(profile.portal_theme);local.write('nexus-theme',profile.portal_theme);}
   if(profile?.avatar){
-    const glyph={nova:'✦',orbit:'◉',comet:'☄'}[profile.avatar];
-    if(glyph)document.querySelector('.profile-link span').textContent=glyph;
+    const portrait = document.createElement('img');
+    showAvatar(portrait, profile.avatar, 32);
+    document.querySelector('.profile-icon').replaceChildren(portrait);
   }
   favorites = new Set(synced.map(game => game.slug)); api = client.api; render();
   const records = await api('/me/sessions').catch(() => []);

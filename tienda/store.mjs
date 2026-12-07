@@ -1,3 +1,5 @@
+import { showAvatar } from '../avatars.mjs';
+
 const $=id=>document.getElementById(id);
 const products=$('store-products'), status=$('store-status');
 const filters={all:'Todo',avatar:'Avatares',theme:'Temas',skin:'Skins',casual:'Mejoras casuales',badge:'Insignias',benefit:'Beneficios',owned:'Mi colección'};
@@ -6,7 +8,7 @@ const previews={
   'skin-chess-ember':'♜','click-practice':'20″','sudoku-hint':'▦','adfree-display':'◇',
 };
 const catalogKind=item=>item.slug==='skin-chess-ember'?'skin':item.slug==='adfree-display'?'benefit':item.kind;
-let catalog=[], owned=new Set(), profile, client, busy=false, filter='all', balance='0';
+let catalog=[], owned=new Set(), profile, client, busy=false, filter=new URLSearchParams(location.search).get('categoria') === 'avatar' ? 'avatar' : 'all', balance='0';
 
 function node(tag,text,cls){
   const element=document.createElement(tag);
@@ -47,6 +49,11 @@ async function perform(operation){
 function card(item){
   const card=node('article',null,'store-card');
   const preview=node('div',previews[item.slug]||'◈','store-preview');
+  if (item.kind === 'avatar') {
+    const portrait = document.createElement('img');
+    showAvatar(portrait, item.slug.slice('avatar-'.length), 128);
+    preview.replaceChildren(portrait);
+  }
   preview.dataset.item=item.slug;
   preview.setAttribute('aria-hidden','true');
   const copy=node('div',null,'store-copy');

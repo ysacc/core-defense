@@ -30,3 +30,11 @@
 .store-preview[data-item=skin-chess-ember]{background:repeating-conic-gradient(#89543f 0 25%,#e0b590 0 50%) 50%/36px 36px;color:#fff2e1;text-shadow:0 2px 4px #381910}
 .store-preview[data-item=theme-aurora]{background:linear-gradient(145deg,#1a3237 28%,#254449 28% 61%,#487371 61%);color:#e3fff6}
 .store-preview[data-item=theme-violet]{background:linear-gradient(145deg,#281b43 28%,#453163 28% 61%,#7452ad 61%);color:#f4e6ff}
+
+.store-preview img {
+  width: min(128px, 75%);
+  height: auto;
+  border-radius: 50%;
+  border: 2px solid #b29ad8;
+  box-shadow: 0 10px 25px #08071480;
+}

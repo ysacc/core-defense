@@ -1,4 +1,5 @@
 import { api, auth, session } from './auth-client.mjs';
+import { avatarNames, showAvatar } from '../../avatars.mjs';
 import games from '../../catalog-data.mjs';
 
 const $ = id => document.getElementById(id);
@@ -65,6 +66,71 @@ async function run(button, operation) {
   }
 }
 
+const avatarDialog = $('avatar-dialog');
+let equippedAvatar = 'nova';
+let selectedAvatar = 'nova';
+let ownedAvatars = new Set();
+let savingAvatar = false;
+
+function updateAvatar(avatar) {
+  equippedAvatar = Object.hasOwn(avatarNames, avatar) ? avatar : 'nova';
+  $('avatar').textContent = showAvatar($('avatar-image'), equippedAvatar, 56);
+}
+
+function previewAvatar(avatar) {
+  selectedAvatar = avatar;
+  const equipped = avatar === equippedAvatar;
+  const owned = avatar === 'nova' || ownedAvatars.has('avatar-' + avatar);
+  $('avatar-name').textContent = showAvatar($('avatar-preview'), avatar);
+  $('avatar-state').textContent = equipped ? 'Equipado' : owned ? 'En tu colección' : 'Disponible en Nexus Store';
+  $('equip-avatar').hidden = !owned && !equipped;
+  $('equip-avatar').disabled = equipped || savingAvatar;
+  $('equip-avatar').textContent = equipped ? 'Avatar equipado' : savingAvatar ? 'Equipando…' : 'Equipar avatar';
+  $('shop-avatars').hidden = owned || equipped;
+  for (const button of $('avatar-options').children) {
+    button.setAttribute('aria-pressed', String(button.dataset.avatar === avatar));
+    button.disabled = savingAvatar;
+  }
+}
+
+for (const [avatar, name] of Object.entries(avatarNames)) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.avatar = avatar;
+  const portrait = document.createElement('img');
+  showAvatar(portrait, avatar, 64);
+  button.append(portrait, name);
+  button.onclick = () => {
+    $('avatar-feedback').textContent = '';
+    previewAvatar(avatar);
+  };
+  $('avatar-options').append(button);
+}
+
+$('change-avatar').onclick = () => {
+  $('avatar-feedback').textContent = '';
+  previewAvatar(equippedAvatar);
+  avatarDialog.showModal();
+};
+
+$('equip-avatar').onclick = async () => {
+  if (savingAvatar) return;
+  savingAvatar = true;
+  $('avatar-feedback').textContent = '';
+  previewAvatar(selectedAvatar);
+  try {
+    const updated = await api('/me/avatar', { method: 'PUT', body: { avatar: selectedAvatar } });
+    updateAvatar(updated.avatar);
+    $('avatar-feedback').textContent = avatarNames[equippedAvatar] + ' equipado.';
+  } catch (error) {
+    $('avatar-feedback').textContent = error.message || 'No se pudo equipar el avatar.';
+  } finally {
+    savingAvatar = false;
+    previewAvatar(selectedAvatar);
+    if (avatarDialog.open) $('avatar-options').querySelector('[aria-pressed="true"]').focus();
+  }
+};
+
 async function refresh() {
   const user = await session();
   $('session-form').hidden = Boolean(user);
@@ -84,11 +150,16 @@ async function refresh() {
   $('reset-form').hidden = true;
   $('display-name').value = profile.display_name ?? '';
   $('admin-link').hidden = profile.role !== 'admin';
-  $('avatar').textContent = ({orbit:'Avatar Órbita',comet:'Avatar Cometa'}[profile.avatar] || 'Avatar Nova');
+  ownedAvatars = new Set();
+  updateAvatar(profile.avatar);
   $('signed-in').hidden = false;
   const [wallet, history, scores, shop, purchases, rules, totals, activity, sessions, mission] = await Promise.all([
     api('/me/wallet'), api('/me/wallet/transactions'), api('/me/scores'),
-    api('/shop', { authenticated: false }), api('/me/purchases'), api('/rewards', { authenticated: false }),
+    api('/shop', { authenticated: false }), api('/me/purchases').then(items => {
+      ownedAvatars = new Set(items.map(item => item.item_slug));
+      if (avatarDialog.open) previewAvatar(selectedAvatar);
+      return items;
+    }), api('/rewards', { authenticated: false }),
     api('/me/wallet/totals'), api('/me/activity'), api('/me/sessions'), api('/me/daily'),
   ]);
   $('balance').textContent = formatNumber.format(wallet.balance) + ' NC';

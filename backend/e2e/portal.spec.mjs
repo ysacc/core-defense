@@ -229,7 +229,8 @@ test('the account dashboard uses desktop width and fits on mobile',async({page})
     return route.fulfill({json:{token:'fixture.player.token'}});
   });
   const payloads={
-    '/api/me':{display_name:'Jugador Nexus',avatar:'orbit',role:'player'},
+    '/api/me':{display_name:'Jugador Nexus',avatar:'nova',role:'player'},
+    '/api/me/purchases':[{item_slug:'avatar-orbit'}],
     '/api/me/wallet':{balance:'10'},
     '/api/me/wallet/transactions':[{amount:'10',created_at:'2026-12-07T12:00:00Z'}],
     '/api/me/wallet/totals':{earned:'10',spent:'0'},
@@ -240,6 +241,13 @@ test('the account dashboard uses desktop width and fits on mobile',async({page})
   };
   await page.route('**/api/**',route=>{
     const path=new URL(route.request().url()).pathname;
+    if(path==='/api/me/avatar'){
+      expect(route.request().method()).toBe('PUT');
+      const {avatar}=route.request().postDataJSON();
+      expect(avatar).toBe('orbit');
+      payloads['/api/me'].avatar=avatar;
+      return route.fulfill({json:{avatar}});
+    }
     if(path==='/api/me/daily/claim')payloads['/api/me/daily'].claimed=true;
     return route.fulfill({json:payloads[path]??[]});
   });
@@ -261,7 +269,24 @@ test('the account dashboard uses desktop width and fits on mobile',async({page})
     await page.setViewportSize({width,height:760});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
   }
+  const openAvatar=page.getByRole('button',{name:'Cambiar avatar'});
+  await openAvatar.click();
+  const picker=page.getByRole('dialog',{name:'Elige tu avatar'});
+  await picker.getByRole('button',{name:'Cometa',exact:true}).click();
+  await expect(picker.getByRole('link',{name:'Ver avatares en la tienda'})).toHaveAttribute('href','/tienda/?categoria=avatar');
+  await expect(picker.getByRole('button',{name:'Equipar avatar'})).toBeHidden();
+  await picker.getByRole('button',{name:'Órbita',exact:true}).click();
+  await expect(page.locator('#avatar-preview')).toHaveJSProperty('naturalWidth',256);
+  await picker.getByRole('button',{name:'Equipar avatar'}).click();
+  await expect(page.locator('#avatar-feedback')).toHaveText('Órbita equipado.');
+  await page.keyboard.press('Escape');
+  await expect(picker).toBeHidden();
+  await expect(openAvatar).toBeFocused();
+  await expect(page.locator('#avatar-image')).toHaveAttribute('src','/art/avatars/orbit.webp');
   await page.getByRole('button',{name:'Reclamar recompensa diaria'}).click();
   await expect(page.locator('#mission')).toHaveText('Recompensa diaria acreditada.');
   await expect(page.locator('#mission-reward')).toBeHidden();
+  await page.goto('/');
+  await expect(page.getByRole('link',{name:'Mi cuenta',exact:true}).first().locator('img'))
+    .toHaveAttribute('src','/art/avatars/orbit.webp');
 });

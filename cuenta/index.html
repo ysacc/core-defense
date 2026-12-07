@@ -44,7 +44,7 @@
       <div class="account-grid">
         <section class="account-panel account-profile">
           <h2>Perfil</h2>
-          <div class="account-avatar"><span aria-hidden="true">✦</span><p id="avatar"></p></div>
+          <div class="account-avatar"><img id="avatar-image" width="56" height="56" alt="" src="/art/avatars/nova.webp"><div><p id="avatar"></p><button id="change-avatar" type="button">Cambiar avatar</button></div></div>
           <form id="profile-form">
             <label>Nombre visible <input id="display-name" maxlength="80" required></label>
             <button type="submit">Guardar nombre</button>
@@ -97,6 +97,22 @@
           <ul id="inventory" class="account-list"></ul>
         </section>
       </div>
+      <dialog id="avatar-dialog" aria-labelledby="avatar-heading">
+        <form method="dialog" class="avatar-dialog-header">
+          <h2 id="avatar-heading">Elige tu avatar</h2>
+          <button aria-label="Cerrar selector de avatares" type="submit">×</button>
+        </form>
+        <div class="avatar-stage">
+          <img id="avatar-preview" alt="" width="128" height="128">
+          <div><h3 id="avatar-name"></h3><p id="avatar-state"></p></div>
+        </div>
+        <div id="avatar-options" role="group" aria-label="Avatares"></div>
+        <div class="avatar-dialog-actions">
+          <button id="equip-avatar" type="button">Equipar avatar</button>
+          <a id="shop-avatars" href="/tienda/?categoria=avatar" hidden>Ver avatares en la tienda →</a>
+        </div>
+        <p id="avatar-feedback" role="status"></p>
+      </dialog>
     </section>
   </main>
   <script type="module" src="/nexus-account.mjs"></script>

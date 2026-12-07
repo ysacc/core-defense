@@ -114,17 +114,6 @@
 .account-panel-heading { justify-content: space-between; margin-bottom: 16px; }
 .account-panel-heading h2 { margin: 0; }
 .account-actions { margin-top: 12px; }
-.account-avatar span {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid #8464aa;
-  border-radius: 14px;
-  background: #3b2a56;
-  color: #e3cbff;
-  font-size: 23px;
-}
 .account-avatar p { margin: 0; overflow-wrap: anywhere; }
 .account-caption { font-size: .85rem; margin: 0; }
 .account .balance { color: #ffdb90; font-size: clamp(2.2rem, 4vw, 3.25rem); font-weight: 850; line-height: 1.15; margin: 4px 0; }
@@ -163,3 +152,47 @@
     gap: 12px;
   }
 }
+
+.account-avatar img {
+  border-radius: 50%;
+  border: 2px solid #ab89f6;
+  object-fit: cover;
+}
+.account-avatar p { font-weight: 750; }
+.account-avatar button { margin: 4px 0 0; }
+#avatar-dialog {
+  width: min(520px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: clamp(14px, 4vw, 28px);
+  background: #18152a;
+  color: #f7f2ff;
+  border: 1px solid #6d538f;
+  border-radius: 22px;
+  box-shadow: 0 24px 85px #090713b0;
+}
+#avatar-dialog::backdrop { background: #080711c9; backdrop-filter: blur(5px); }
+.avatar-dialog-header, .avatar-dialog-actions { display: flex; align-items: center; gap: 12px; }
+.avatar-dialog-header { justify-content: space-between; margin-bottom: 12px; }
+.avatar-dialog-header h2 { margin: 0; font-size: 1.3rem; }
+.avatar-dialog-header button { min-width: 44px; min-height: 44px; font-size: 1.2rem; }
+.avatar-stage {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 4vw, 26px);
+  padding: clamp(12px, 4vw, 22px);
+  border: 1px solid #56426e;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 25% 50%, #543978, #211a34 75%);
+}
+.avatar-stage img { width: clamp(72px, 24vw, 128px); height: auto; border-radius: 50%; border: 2px solid #bd9bf7; }
+.avatar-stage h3 { margin: 0; font-size: clamp(1.4rem, 5vw, 2.15rem); }
+.avatar-stage p { margin: 4px 0 0; }
+#avatar-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-block: 14px; }
+#avatar-options button { display: grid; justify-items: center; gap: 6px; min-width: 0; padding: 8px 4px; }
+#avatar-options button[aria-pressed=true] { border-color: #c0a1fa; background: #3a2b53; }
+#avatar-options img { width: min(100%, 64px); height: auto; border-radius: 50%; }
+.avatar-dialog-actions { flex-wrap: wrap; min-height: 44px; }
+#equip-avatar:not(:disabled) { background: #dfceff; border-color: #dfceff; color: #211431; font-weight: 800; }
+#shop-avatars { color: #dfceff; text-decoration: underline; text-underline-offset: 3px; }
+#avatar-feedback { margin: 8px 0 0; }
+#avatar-feedback:empty { margin: 0; }
