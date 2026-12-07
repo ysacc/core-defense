@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ruta de Carga | Arcade Nexus</title>
+<meta name="description" content="Guía un dron entre muros y estaciones de recarga en un rompecabezas de rutas.">
+<link rel="stylesheet" href="/portal.css"><link rel="stylesheet" href="./style.css">
+</head>
+<body><main class="page charge">
+<a href="/">← Arcade Nexus</a>
+<h1>Ruta de Carga</h1>
+<p>Lleva el dron a la salida. Cada paso gasta una unidad. Las estaciones rellenan la batería.</p>
+<section id="play" aria-label="Ruta del dron">
+  <div class="controls"><label>Mapa <select id="level"><option>El depósito</option><option>La aduana</option><option>El ferrocarril</option></select></label><button id="reset">Reiniciar</button></div>
+  <p id="status" role="status"></p>
+  <div id="board" class="board" role="group" aria-label="Mapa. Usa las flechas o toca una casilla vecina." tabindex="0"></div>
+  <p class="legend">▰ Muro · ◇ Recarga · ◎ Salida · ▲ Dron</p>
+  <button id="next" hidden>Siguiente mapa</button>
+</section>
+</main><script type="module" src="./play.mjs"></script></body>
+</html>

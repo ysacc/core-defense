@@ -9,6 +9,8 @@ export const gameTips = {
   'click-sprint':['Coloca el dedo o el puntero sobre el botón al comenzar. El contador acepta un clic o toque por acción.',
     'Con cuenta puedes enviar tu récord a revisión. Los resultados verificados aparecen en el ranking.'],
   'ajedrez-clasico':['Desarrolla tus piezas y protege al rey. El enroque es posible si la trayectoria está libre y segura.', 'Antes de coronar un peón, elige la pieza de promoción en el selector.'],
+  'ruta-de-carga':['Cuenta los pasos antes de salir de una estación.', 'Puedes regresar a una estación para recuperar la batería.', 'Llegar a la salida con la última unidad de energía cuenta como victoria.'],
+  'pulso-orbital':['Observa la primera pasada antes de emitir el pulso.', 'La velocidad aumenta después de cada intento.', 'Puedes usar Espacio o tocar el botón de emisión.'],
   gomoku:['Conecta cinco piedras del mismo color en horizontal, vertical o diagonal.', 'Bloquea una línea abierta de cuatro antes de que el rival pueda cerrarla.', 'Crea amenazas en dos direcciones para obligar al rival a dividir su defensa.'],
   'cuatro-en-linea':['Las fichas caen hasta el primer espacio disponible. Controla las columnas centrales para abrir más líneas.', 'Intenta construir dos opciones de victoria simultáneas y bloquea las amenazas directas.'],
   'circuito-lunar':['Pulsar dos veces la misma casilla deshace su efecto. Antes de repetirla, revisa qué vecinas quieres cambiar.',

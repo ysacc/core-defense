@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pulso Orbital | Arcade Nexus</title>
+<meta name="description" content="Alinea los pulsos de un satélite con su ventana de recepción en este reto de precisión.">
+<link rel="stylesheet" href="/portal.css"><link rel="stylesheet" href="./style.css">
+</head>
+<body><main class="page pulse">
+<a href="/">← Arcade Nexus</a>
+<h1>Pulso Orbital</h1>
+<p>Emite cada pulso cuando el marcador pase por la ventana iluminada. Tienes ocho intentos.</p>
+<section id="play" aria-label="Consola orbital">
+  <div class="scope" aria-hidden="true"><div class="globe"></div><div id="track"><div id="signal"></div></div></div>
+  <p id="status" role="status">Listo para iniciar.</p>
+  <p id="record"></p>
+  <div class="controls"><button id="new">Iniciar ronda</button><button id="fire" disabled>Emitir pulso</button></div>
+  <p>Usa el botón o pulsa Espacio durante la ronda.</p>
+</section>
+</main><script type="module" src="./play.mjs"></script></body>
+</html>

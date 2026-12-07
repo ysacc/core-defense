@@ -205,7 +205,8 @@ const offline = ['/',...categories.map(categoryPath), '/offline.html','/rankings
   lobbyAssets['/zombie-siege/game.js'],siegeArt,'/zombie-siege/style.css','/arena3d.js','/vendor/three.module.js',
   catalog,catalogData,'/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',
   catalogStyle,controlsStyle,gameStyle,rankingStyle,'/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css',gameShell,gameProgress,'/game-motion.mjs',rankingScript,'/juegos/click-sprint/sprint.css',arcadeScript,'/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',
-  ...games.map(game=>game.url),...Object.values(covers),'/art/overdrive-hero.webp','/art/icon-192.png','/art/icon-512.png'];
+  '/juegos/ruta-de-carga/style.css','/juegos/ruta-de-carga/play.mjs','/juegos/ruta-de-carga/maps.mjs',
+  '/juegos/pulso-orbital/style.css','/juegos/pulso-orbital/play.mjs',...games.map(game=>game.url),...Object.values(covers),'/art/overdrive-hero.webp','/art/icon-192.png','/art/icon-512.png'];
 const resolved = (await Promise.all(offline.map(async path => {
   const file = path === '/overdrive' ? 'overdrive.html' : path.endsWith('/') ? path.slice(1)+'index.html' : path.slice(1);
   try { return [path,await readFile(new URL(file,destination))]; } catch (error) {

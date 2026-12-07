@@ -516,3 +516,21 @@ test('Zombie Siege synchronizes a guest defense and a host wave across two brows
   await host.close();
   await guest.close();
 });
+
+test('Ruta de Carga spends battery and can reset on mobile',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/juegos/ruta-de-carga/');
+  await page.locator('#board').press('ArrowRight');
+  await expect(page.locator('#status')).toHaveText('Batería 8 · 1 pasos');
+  await page.locator('#reset').click();
+  await expect(page.locator('#status')).toHaveText('Batería 9 · 0 pasos');
+});
+
+test('Pulso Orbital completes eight attempts and keeps a device record',async({page})=>{
+  await page.goto('/juegos/pulso-orbital/');
+  await page.locator('#new').click();
+  for(let i=0;i<8;i++) await page.locator('#fire').click();
+  await expect(page.locator('#status')).toContainText('Fin de la ronda');
+  await expect(page.locator('#record')).toContainText('/8');
+  await expect(page.locator('#new')).toBeEnabled();
+});

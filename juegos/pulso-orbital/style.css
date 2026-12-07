@@ -1,0 +1,9 @@
+.pulse{max-width:850px}.pulse h1{font-size:clamp(2.5rem,8vw,5rem);letter-spacing:-.065em;color:#ffc892;margin:.25em 0}
+.pulse #play{text-align:center;background:#21192d;border:1px solid #705b8d;border-radius:18px;padding:clamp(12px,3vw,24px)}
+.pulse .scope{position:relative;height:clamp(160px,35vw,290px);overflow:hidden;background:radial-gradient(ellipse at top,#3b3155,#11111e 73%);border-radius:12px;border:1px solid #4f4264}
+.pulse .globe{position:absolute;left:50%;top:5%;width:clamp(90px,25vw,210px);aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle at 30% 27%,#fedbc2,#9b6187 40%,#372b63 66%,#1d1930 78%);box-shadow:0 0 34px #e9a0b64d}
+.pulse #track{position:absolute;bottom:14%;left:7%;right:7%;height:24px;border:1px solid #8b80bd;border-radius:7px;background:linear-gradient(90deg,#211a3b 42%,#ffe3ad 42% 58%,#211a3b 58%);box-shadow:0 0 24px #1d1735}
+.pulse #signal{width:5px;height:34px;position:absolute;left:var(--position,0%);top:-5px;transform:translateX(-50%);background:#96f7ff;box-shadow:0 0 8px #9bfaff;border-radius:4px}
+.pulse .controls{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.pulse .controls button{border:1px solid #a998d6;background:#41305e;border-radius:8px;padding:10px 16px;color:#fff}
+.pulse .controls button:disabled{opacity:.6}.pulse #status{color:#ffd7ae}

@@ -1,0 +1,10 @@
+.charge{max-width:900px}.charge h1{font-size:clamp(2.5rem,8vw,5rem);letter-spacing:-.065em;color:#81f6cd;margin:.25em 0}
+.charge #play{background:#102724;border:1px solid #3e7368;border-radius:18px;padding:clamp(10px,3vw,25px)}
+.charge .controls{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.charge select,.charge button{font:inherit;color:#e6fff8;background:#173b35;border:1px solid #529988;border-radius:8px;padding:8px}
+.charge .board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(2px,1vw,7px);max-width:510px;margin:auto}
+.charge .board button{aspect-ratio:1;width:100%;min-width:0;padding:0;font-size:clamp(1rem,4vw,1.8rem)}
+.charge .board button[data-wall]{background:repeating-linear-gradient(135deg,#203937 0 6px,#274541 6px 12px);color:#87aaa4}
+.charge .board button[data-player]{background:#80f6cd;color:#0f3229;border-color:#c1ffea}
+.charge .board button[data-station]{color:#ffda8c}.charge .board button[data-exit]{color:#aebdff}
+.charge #status{color:#aeeddb;min-height:1.4em}.charge .legend{color:#c3dbd3;font-size:.85rem}.charge [hidden]{display:none}

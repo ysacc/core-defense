@@ -24,4 +24,8 @@ games.push(
 games.push({id:'click-sprint',title:'Click Sprint',category:'Arcade',
   desc:'Da todos los clics o toques que puedas en diez segundos y mejora tu récord personal.',
   url:'/juegos/click-sprint/',accent:'#76e7dc',glow:'#194f65'});
+games.push(
+  {id:'ruta-de-carga',title:'Ruta de Carga',category:'Lógica',desc:'Guía un dron entre estaciones y alcanza la salida antes de agotar la batería.',url:'/juegos/ruta-de-carga/',accent:'#81f6cd',glow:'#174939'},
+  {id:'pulso-orbital',title:'Pulso Orbital',category:'Arcade',desc:'Alinea ocho pulsos con la ventana de recepción antes de que el satélite se aleje.',url:'/juegos/pulso-orbital/',accent:'#ffc892',glow:'#664053'},
+);
 export default games;
