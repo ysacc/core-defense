@@ -218,3 +218,50 @@ test('NexoDistrito home offers four destinations without mobile overflow',async(
   ]);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('the account dashboard uses desktop width and fits on mobile',async({page})=>{
+  await page.route('**/identity/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path==='/identity/get-session')return route.fulfill({json:{
+      user:{id:'fixture-player',email:'qa@example.invalid',emailVerified:true},
+      session:{id:'fixture-session'}
+    }});
+    return route.fulfill({json:{token:'fixture.player.token'}});
+  });
+  const payloads={
+    '/api/me':{display_name:'Jugador Nexus',avatar:'orbit',role:'player'},
+    '/api/me/wallet':{balance:'10'},
+    '/api/me/wallet/transactions':[{amount:'10',created_at:'2026-12-07T12:00:00Z'}],
+    '/api/me/wallet/totals':{earned:'10',spent:'0'},
+    '/api/me/activity':{level:1,xp:60,finished:6,achievements:['Exploración']},
+    '/api/me/sessions':[{game_slug:'click-sprint',started_at:'2026-12-07T12:00:00Z',ended_at:'2026-12-07T12:01:00Z'}],
+    '/api/me/scores':[{game_slug:'click-sprint',score:'60',verified:false}],
+    '/api/me/daily':{credits:10,eligible:true,claimed:false},
+  };
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path==='/api/me/daily/claim')payloads['/api/me/daily'].claimed=true;
+    return route.fulfill({json:payloads[path]??[]});
+  });
+
+  await page.setViewportSize({width:1556,height:937});
+  await page.goto('/cuenta/');
+  await expect(page.locator('#balance')).toHaveText('10 NC');
+  await expect(page.locator('#sessions')).toContainText('Click Sprint');
+  await expect(page.locator('#scores')).toContainText('60 pts');
+  await expect(page.locator('#activity-xp')).toHaveText('60 XP');
+  const heading=await page.getByRole('heading',{name:'Mi espacio Nexus'}).boundingBox();
+  const header=await page.locator('header').boundingBox();
+  expect(heading.y).toBeGreaterThanOrEqual(header.y+header.height);
+  expect((await page.locator('.account-grid').boundingBox()).width).toBeGreaterThan(1350);
+  expect((await page.locator('.account-activity').boundingBox()).width)
+    .toBeGreaterThan((await page.locator('.account-profile').boundingBox()).width);
+
+  for(const width of [768, 390, 320]){
+    await page.setViewportSize({width,height:760});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+  }
+  await page.getByRole('button',{name:'Reclamar recompensa diaria'}).click();
+  await expect(page.locator('#mission')).toHaveText('Recompensa diaria acreditada.');
+  await expect(page.locator('#mission-reward')).toBeHidden();
+});

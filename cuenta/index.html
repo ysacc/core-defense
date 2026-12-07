@@ -6,18 +6,14 @@
   <meta name="robots" content="noindex">
   <title>Mi cuenta | Arcade Nexus</title>
   <link rel="stylesheet" href="/portal.css">
-  <style>
-    .account-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
-    .account-panel{border:1px solid #39435b;background:#192237;padding:20px;border-radius:16px}
-    .account-panel fieldset{border:0;padding:0}.account-panel label{display:grid;gap:4px;margin:8px 0}
-    .account-panel input{color:inherit;background:#10192d;border:1px solid #67748e;padding:8px;border-radius:6px}
-    .account-panel button{margin:4px}.balance{font-size:2rem;font-weight:800;color:#ffda81}
-  </style>
+  <link rel="stylesheet" href="/cuenta/account.css">
 </head>
-<body>
-  <header><a class="brand" href="/">◈ <span>ARCADE</span> NEXUS</a><a href="/">Volver a juegos</a></header>
-  <main class="page">
-    <h1>Mi espacio Nexus</h1>
+<body class="account">
+  <header class="account-header"><a class="brand" href="/">◈ <span>ARCADE</span> NEXUS</a><a class="account-back" href="/">← <span>Volver a juegos</span></a></header>
+  <main class="account-main">
+    <div class="account-intro">
+      <h1>Mi espacio Nexus</h1>
+    </div>
     <p id="status" role="status"></p>
     <form id="session-form" method="post" class="account-panel">
       <h2>Accede a tu cuenta</h2>
@@ -46,19 +42,60 @@
     </form>
     <section id="signed-in" hidden>
       <div class="account-grid">
-        <section class="account-panel">
+        <section class="account-panel account-profile">
           <h2>Perfil</h2>
+          <div class="account-avatar"><span aria-hidden="true">✦</span><p id="avatar"></p></div>
           <form id="profile-form">
             <label>Nombre visible <input id="display-name" maxlength="80" required></label>
             <button type="submit">Guardar nombre</button>
           </form>
-          <p id="avatar"></p><a href="/tienda/">Personalizar mi perfil</a><p><a id="admin-link" href="/admin/" hidden>Administración</a></p><button id="sign-out" type="button">Cerrar sesión</button>
+          <div class="account-actions">
+            <a href="/tienda/">Personalizar mi perfil</a>
+            <a id="admin-link" href="/admin/" hidden>Administración</a>
+            <button id="sign-out" type="button">Cerrar sesión</button>
+          </div>
         </section>
-        <section class="account-panel"><h2>Nexus Wallet</h2><p id="balance" class="balance">— NC</p><p id="credit-totals"></p><p>Créditos virtuales. Sin valor monetario.</p><h3>Movimientos</h3><ul id="history"></ul></section>
-        <section class="account-panel"><h2>Mis puntuaciones y recompensas</h2><ul id="scores"></ul></section>
-        <section class="account-panel"><h2>Nexus Store</h2><a href="/tienda/">Abrir tienda</a><h3>Inventario</h3><ul id="inventory"></ul></section>
-        <section class="account-panel"><h2>Misión diaria</h2><p id="mission"></p><div id="mission-actions"></div><a href="/desafio/">Ir al desafío diario</a></section>
-        <section class="account-panel"><h2>Actividad</h2><p id="activity"></p><h3>Logros</h3><ul id="achievements"></ul><h3>Últimas sesiones</h3><ul id="sessions"></ul></section>
+        <section class="account-panel account-wallet">
+          <h2>Nexus Wallet</h2>
+          <p class="account-caption">Saldo disponible</p>
+          <p id="balance" class="balance">— NC</p>
+          <p id="credit-totals"></p>
+          <p class="account-caption">Créditos virtuales sin valor monetario.</p>
+          <h3>Movimientos</h3>
+          <ul id="history" class="account-list"></ul>
+        </section>
+        <section class="account-panel account-mission">
+          <div class="account-panel-heading">
+            <h2>Misión diaria</h2>
+            <span id="mission-reward" class="account-chip" hidden></span>
+          </div>
+          <p id="mission"></p>
+          <div id="mission-actions" class="account-actions"></div>
+          <a href="/desafio/">Ir al desafío diario →</a>
+        </section>
+        <section class="account-panel account-activity">
+          <h2>Actividad</h2>
+          <dl id="activity">
+            <div><dt>Nivel</dt><dd id="activity-level">—</dd></div>
+            <div><dt>Experiencia</dt><dd id="activity-xp">—</dd></div>
+            <div><dt>Partidas finalizadas</dt><dd id="activity-finished">—</dd></div>
+          </dl>
+          <h3>Últimas sesiones</h3>
+          <ul id="sessions" class="account-list"></ul>
+          <h3>Logros</h3>
+          <ul id="achievements" class="account-list"></ul>
+        </section>
+        <section class="account-panel account-scores">
+          <h2>Mis puntuaciones y recompensas</h2>
+          <ul id="scores" class="account-list"></ul>
+        </section>
+        <section class="account-panel account-store">
+          <div class="account-panel-heading">
+            <h2>Inventario</h2>
+            <a href="/tienda/">Abrir tienda →</a>
+          </div>
+          <ul id="inventory" class="account-list"></ul>
+        </section>
       </div>
     </section>
   </main>

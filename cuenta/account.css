@@ -1,0 +1,165 @@
+.account {
+  --account-surface: #191d30;
+  --account-border: #37364f;
+  --account-accent: #dbccff;
+  background: radial-gradient(ellipse at 50% 0, #25203c 0, #131423 34rem);
+  min-height: 100vh;
+}
+
+.account .account-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: clamp(16px, 3vw, 56px);
+}
+
+.account-back {
+  padding: 8px 12px;
+  border: 1px solid var(--account-border);
+  border-radius: 10px;
+  color: var(--account-accent);
+}
+
+.account-main {
+  width: min(100%, 1800px);
+  margin-inline: auto;
+  padding: clamp(16px, 3vw, 56px);
+}
+
+.account-intro {
+  display: flex;
+  align-items: end;
+  min-height: clamp(115px, 14vw, 210px);
+  padding: clamp(18px, 3.5vw, 54px);
+  border: 1px solid #55436e;
+  border-radius: 22px;
+  background: linear-gradient(105deg, #251a3d 9%, #251a3de8 36%, #251a3d38),
+    url('/art/overdrive-hero.webp') center 53% / cover;
+}
+
+.account-intro h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 4.5rem);
+  letter-spacing: -.045em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.account #status:not(:empty) {
+  padding: 12px 16px;
+  color: var(--account-accent);
+  border: 1px solid var(--account-border);
+  border-radius: 12px;
+  background: var(--account-surface);
+}
+
+.account #status:empty { margin: 0; }
+.account-main > form, .account-grid { margin-top: 20px; }
+.account-main > form { max-width: 520px; }
+
+.account-grid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(250px, .82fr) minmax(330px, 1.45fr) minmax(260px, 1fr);
+  grid-template-areas: 'profile activity wallet' 'mission activity scores' '. store scores';
+  grid-template-rows: auto auto 1fr;
+  align-items: start;
+}
+
+.account-profile { grid-area: profile; }
+.account-wallet { grid-area: wallet; }
+.account-mission { grid-area: mission; }
+.account-activity { grid-area: activity; }
+.account-scores { grid-area: scores; }
+.account-store { grid-area: store; }
+
+.account-panel {
+  min-width: 0;
+  padding: clamp(16px, 1.7vw, 28px);
+  border: 1px solid var(--account-border);
+  border-radius: 18px;
+  background: var(--account-surface);
+}
+
+.account .account-wallet {
+  background: radial-gradient(ellipse at top right, #664a372f, transparent 68%), var(--account-surface);
+}
+
+.account .account-mission {
+  background: radial-gradient(ellipse at bottom left, #7944c236, transparent 78%), var(--account-surface);
+}
+
+.account-panel h2 { margin: 0 0 16px; font-size: 1.25rem; line-height: 1.2; }
+.account-panel h3 { margin: 20px 0 8px; font-size: .98rem; }
+.account-panel fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.account-panel label { display: grid; gap: 6px; margin: 12px 0; }
+.account-panel input {
+  min-width: 0;
+  width: 100%;
+  color: inherit;
+  background: #101323;
+  border: 1px solid #68647f;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.account-panel button { min-height: 44px; margin: 0 8px 8px 0; }
+.account-panel a { color: var(--account-accent); text-decoration: underline; text-underline-offset: 3px; }
+.account-panel-heading, .account-actions, .account-avatar {
+  display: flex;
+  align-items: center;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+}
+.account-panel-heading { justify-content: space-between; margin-bottom: 16px; }
+.account-panel-heading h2 { margin: 0; }
+.account-actions { margin-top: 12px; }
+.account-avatar span {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #8464aa;
+  border-radius: 14px;
+  background: #3b2a56;
+  color: #e3cbff;
+  font-size: 23px;
+}
+.account-avatar p { margin: 0; overflow-wrap: anywhere; }
+.account-caption { font-size: .85rem; margin: 0; }
+.account .balance { color: #ffdb90; font-size: clamp(2.2rem, 4vw, 3.25rem); font-weight: 850; line-height: 1.15; margin: 4px 0; }
+.account-chip { background: #f4dc9c; color: #30251b; font-weight: 800; padding: 4px 9px; border-radius: 20px; }
+#activity { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+#activity div { padding: 12px 8px; background: #24243a; border-radius: 12px; }
+#activity dt { color: #c3bfd5; font-size: .75rem; }
+#activity dd { margin: 5px 0 0; font-weight: 800; font-size: clamp(1.1rem, 2vw, 1.55rem); overflow-wrap: anywhere; }
+
+.account-list { list-style: none; padding: 0; margin: 0; overflow-wrap: anywhere; }
+.account-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  border-top: 1px solid var(--account-border);
+  padding: 10px 0;
+}
+.account-list li small, .account-empty { color: #b9c3dd; }
+.account-list li strong { font-variant-numeric: tabular-nums; }
+.account-list li button { margin: 0; }
+.account-list .account-gain { color: #a5edbc; }
+
+@media (max-width: 1020px) {
+  .account-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'profile wallet' 'activity mission' 'activity scores' 'store scores';
+  }
+}
+
+@media (max-width: 640px) {
+  .account-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'profile' 'wallet' 'mission' 'activity' 'scores' 'store';
+    gap: 12px;
+  }
+}

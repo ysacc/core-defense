@@ -1,4 +1,5 @@
 import { api, auth, session } from './auth-client.mjs';
+import games from '../../catalog-data.mjs';
 
 const $ = id => document.getElementById(id);
 const accountUrl = new URL(location.href);
@@ -15,6 +16,20 @@ chessUrl.searchParams.set('mode', 'online');
 if (/^(?:[a-fA-F0-9-]{36}|[A-Za-z0-9_-]{12})$/.test(afterLogin ?? '')) chessUrl.searchParams.set('room', afterLogin);
 const returnUrl=accountUrl.searchParams.get('daily')==='1'?new URL('/desafio/',location.origin):
   accountUrl.searchParams.get('store')==='1'?new URL('/tienda/',location.origin):afterLogin!==null?chessUrl:null;
+const gameTitles = new Map(games.map(game => {
+  const slug = game.url.split('/').filter(segment => segment && segment !== '.').at(-1);
+  return [slug.replace(/\.html$/, ''), game.title];
+}));
+const formatNumber = new Intl.NumberFormat('es');
+const formatDate = new Intl.DateTimeFormat('es', { dateStyle: 'medium' });
+const gameTitle = slug => gameTitles.get(slug) ?? slug.replaceAll('-', ' ');
+function row(li, label, detail, emphasis = false) {
+  const title = document.createElement(emphasis ? 'strong' : 'span');
+  const meta = document.createElement('small');
+  title.textContent = label;
+  meta.textContent = detail;
+  li.append(title, meta);
+}
 function list(id, values, render) {
   const entries = values.map(value => {
     const li = document.createElement('li');
@@ -23,6 +38,7 @@ function list(id, values, render) {
   });
   if (!entries.length) {
     const li = document.createElement('li');
+    li.className = 'account-empty';
     li.textContent = ({history:'Aún no tienes movimientos.',scores:'Aún no has enviado puntuaciones.',inventory:'Aún no tienes artículos.',achievements:'Todavía no has desbloqueado logros.',sessions:'Aún no tienes partidas registradas.'}[id] || 'Sin actividad.');
     entries.push(li);
   }
@@ -51,13 +67,16 @@ async function run(button, operation) {
 
 async function refresh() {
   const user = await session();
-  $('signed-in').hidden = true;
   $('session-form').hidden = Boolean(user);
-  if (!user) return;
+  if (!user) {
+    $('signed-in').hidden = true;
+    return;
+  }
   let profile;
   try {
     profile = await api('/me');
   } catch (error) {
+    $('signed-in').hidden = true;
     $('session-form').hidden = false;
     throw error;
   }
@@ -65,32 +84,40 @@ async function refresh() {
   $('reset-form').hidden = true;
   $('display-name').value = profile.display_name ?? '';
   $('admin-link').hidden = profile.role !== 'admin';
-  $('avatar').textContent = ({orbit:'◉ Avatar Órbita',comet:'☄ Avatar Cometa'}[profile.avatar] || '✦ Avatar Nova');
+  $('avatar').textContent = ({orbit:'Avatar Órbita',comet:'Avatar Cometa'}[profile.avatar] || 'Avatar Nova');
   $('signed-in').hidden = false;
   const [wallet, history, scores, shop, purchases, rules, totals, activity, sessions, mission] = await Promise.all([
     api('/me/wallet'), api('/me/wallet/transactions'), api('/me/scores'),
     api('/shop', { authenticated: false }), api('/me/purchases'), api('/rewards', { authenticated: false }),
     api('/me/wallet/totals'), api('/me/activity'), api('/me/sessions'), api('/me/daily'),
   ]);
-  $('balance').textContent = wallet.balance + ' NC';
-  $('credit-totals').textContent = totals.earned + ' NC obtenidos · ' + totals.spent + ' NC utilizados';
-  $('activity').textContent = 'Nivel ' + activity.level + ' · ' + activity.xp + ' XP · ' + activity.finished + ' sesiones finalizadas';
-  list('achievements',activity.achievements,(li,achievement)=>{li.textContent=achievement;});
-  list('sessions',sessions,(li,entry)=>{
-    li.textContent=entry.game_slug+' · '+new Date(entry.started_at).toLocaleDateString('es')+
-      (entry.ended_at ? ' · Finalizada' : ' · Sin cierre');
+  $('balance').textContent = formatNumber.format(wallet.balance) + ' NC';
+  $('credit-totals').textContent = formatNumber.format(totals.earned) + ' NC obtenidos · ' + formatNumber.format(totals.spent) + ' NC utilizados';
+  $('activity-level').textContent = formatNumber.format(activity.level);
+  $('activity-xp').textContent = formatNumber.format(activity.xp) + ' XP';
+  $('activity-finished').textContent = formatNumber.format(activity.finished);
+  list('achievements', activity.achievements, (li, achievement) => { li.textContent = achievement; });
+  list('sessions', sessions, (li, entry) => {
+    const state = entry.ended_at ? 'Finalizada' : 'Sin cierre';
+    row(li, gameTitle(entry.game_slug), formatDate.format(new Date(entry.started_at)) + ' · ' + state, true);
   });
-  $('mission').textContent = mission.claimed ? 'Recompensa diaria acreditada.' : 'Completa el desafío de cálculo mental o registra y finaliza una partida de al menos 10 segundos para recibir '+mission.credits+' NC.';
+  $('mission-reward').textContent = formatNumber.format(mission.credits) + ' NC';
+  $('mission-reward').hidden = mission.claimed;
+  $('mission').textContent = mission.claimed ? 'Recompensa diaria acreditada.' :
+    'Completa el desafío de cálculo mental o finaliza una partida de al menos 10 segundos.';
   $('mission-actions').replaceChildren();
   if(mission.eligible && !mission.claimed)$('mission-actions').append(action('Reclamar recompensa diaria',async()=>{
     await api('/me/daily/claim',{method:'POST'});await refresh();$('status').textContent='Recompensa diaria registrada.';
   }));
   list('history', history, (li, entry) => {
-    li.textContent = new Date(entry.created_at).toLocaleDateString('es') + ' · ' +
-      (entry.amount.startsWith('-') ? entry.amount : '+' + entry.amount) + ' NC';
+    const amount = formatNumber.format(entry.amount);
+    const gain = Number(entry.amount) > 0;
+    row(li, (gain ? '+' : '') + amount + ' NC', formatDate.format(new Date(entry.created_at)), true);
+    if (gain) li.firstElementChild.classList.add('account-gain');
   });
   list('scores', scores, (li, score) => {
-    li.textContent = score.game_slug + ' · ' + score.score + (score.verified ? ' · Verificada' : ' · En revisión');
+    row(li, gameTitle(score.game_slug), formatNumber.format(score.score) + ' pts · ' +
+      (score.verified ? 'Verificada' : 'En revisión'), true);
     for (const rule of rules.filter(rule => score.verified && (!rule.game_slug || rule.game_slug === score.game_slug))) {
       li.append(' ', action('Reclamar ' + rule.credits + ' NC', async () => {
         await api('/rewards/' + rule.slug + '/claim', { method: 'POST', body: { scoreId: score.id } });
