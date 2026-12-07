@@ -290,3 +290,25 @@ test('the account dashboard uses desktop width and fits on mobile',async({page})
   await expect(page.getByRole('link',{name:'Mi cuenta',exact:true}).first().locator('img'))
     .toHaveAttribute('src','/art/avatars/orbit.webp');
 });
+
+test('discovery shows cover links and measured popularity without crowding mobile',async({page})=>{
+  await page.route('**/api/games',route=>route.fulfill({json:fixtures}));
+  await page.route('**/api/activity/popular',route=>route.fulfill({json:[
+    {game_slug:'2048',plays:2},{game_slug:'chess-pro',plays:7}
+  ]}));
+  await page.addInitScript(()=>localStorage.setItem('nexus-history',JSON.stringify(['2048'])));
+  await page.setViewportSize({width:1440,height:900});
+  await page.goto('/');
+  await expect(page.locator('#continue-games a')).toHaveAttribute('href','/juegos/2048/');
+  await expect(page.locator('#popular-games a').first()).toHaveAttribute('href','/juegos/chess-pro/');
+  await expect(page.locator('#spotlight-games a')).toHaveCount(4);
+  await expect(page.locator('#spotlight-games a').first()).toHaveAttribute('href','/juegos/chess-pro/');
+  for(const width of [850, 390, 320]){
+    await page.setViewportSize({width,height:800});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+  }
+  await page.getByRole('button',{name:'Ver todos →',exact:true}).click();
+  await expect(page.locator('#list-title')).toHaveText('Juegos populares');
+  await expect(page.locator('#spotlight')).toBeHidden();
+  await expect(page.locator('#games .tile')).toHaveCount(2);
+});

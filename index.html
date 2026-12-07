@@ -47,14 +47,29 @@
     </aside>
     <main id="main">
       <section data-ad-slot="home-top" hidden></section>
-      <section class="feature" id="feature" aria-labelledby="hero-title">
-        <img src="/art/overdrive-hero.webp" alt="" fetchpriority="high" width="1421" height="800">
-        <div class="feature-copy">
-          <p class="eyeline"><span></span> JUEGO DESTACADO</p>
-          <h1 id="hero-title">Core Defense<span> Overdrive</span></h1>
-          <p>Defiende el reactor, fusiona tus torres y sobrevive a la siguiente oleada.</p>
-          <a href="/juegos/overdrive/" class="play-link"><span aria-hidden="true">▸</span> Jugar ahora</a>
+      <section class="discovery-shelf" id="continue-playing" aria-labelledby="continue-title" hidden>
+        <h2 id="continue-title">Seguir jugando</h2>
+        <div class="discovery-strip" id="continue-games"></div>
+      </section>
+      <section id="spotlight" aria-labelledby="spotlight-title">
+        <h1 id="spotlight-title">Descubre Arcade Nexus</h1>
+        <div class="spotlight-grid">
+          <article class="feature" id="feature">
+            <img src="/art/overdrive-hero.webp" alt="" fetchpriority="high" width="1421" height="800">
+            <div class="feature-copy">
+              <h2 id="hero-title">Core Defense<span> Overdrive</span></h2>
+              <a href="/juegos/overdrive/" class="play-link"><span aria-hidden="true">▸</span> Jugar ahora</a>
+            </div>
+          </article>
+          <div id="spotlight-games" class="spotlight-games" hidden></div>
         </div>
+      </section>
+      <section class="discovery-shelf discovery-popular" id="popular-shelf" aria-labelledby="popular-title" hidden>
+        <div class="discovery-heading">
+          <h2 id="popular-title">Juegos populares</h2>
+          <button id="browse-popular" type="button">Ver todos →</button>
+        </div>
+        <div class="discovery-strip" id="popular-games"></div>
       </section>
       <nav class="chips" id="categories" aria-label="Categorías"></nav>
       <div class="section-heading"><h2 id="list-title">Explora el catálogo</h2><span id="count" aria-live="polite"></span></div>

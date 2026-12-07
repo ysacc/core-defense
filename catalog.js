@@ -105,10 +105,45 @@ function selectGames(query) {
   return result;
 }
 
+const featuredSlugs = ['chess-pro', 'partner-playgama-moto-x3m', 'space-survivor', 'partner-playgama-bubble-shooter-tap--pop', 'click-sprint', '2048'];
+function discoveryCard(game) {
+  const link = node('a', null, 'discovery-cover');
+  link.href = game.url;
+  const cover = game.provider ? game.cover : coverUrl(game.slug);
+  if (cover) {
+    const image = node('img');
+    image.src = cover;
+    image.alt = '';
+    image.width = 320;
+    image.height = 180;
+    image.decoding = 'async';
+    image.loading = 'lazy';
+    image.onerror = () => image.remove();
+    link.append(image);
+  }
+  link.append(node('span', game.title));
+  return link;
+}
+
+function renderDiscovery(visible) {
+  const spotlight = featuredSlugs.map(slug => games.find(game => game.slug === slug)).filter(Boolean).slice(0, 4);
+  const recent = history.map(slug => games.find(game => game.slug === slug)).filter(Boolean).slice(0, 6);
+  const popular = games.filter(game => popularity.get(game.slug) > 0)
+    .sort((a, b) => popularity.get(b.slug) - popularity.get(a.slug)).slice(0, 8);
+  $('spotlight').hidden = !visible || (!spotlight.length && !games.some(game => game.slug === 'overdrive'));
+  $('feature').hidden = !games.some(game => game.slug === 'overdrive');
+  $('spotlight-games').hidden = !spotlight.length;
+  $('spotlight-games').replaceChildren(...spotlight.map(discoveryCard));
+  $('continue-playing').hidden = !visible || !recent.length;
+  $('continue-games').replaceChildren(...recent.map(discoveryCard));
+  $('popular-shelf').hidden = !visible || !popular.length;
+  $('popular-games').replaceChildren(...popular.map(discoveryCard));
+}
+
 function render() {
   const query = $('search').value;
   const result = selectGames(query);
-  $('feature').hidden = Boolean(query || category || filter !== 'all') || !games.some(game => game.slug === 'overdrive');
+  renderDiscovery(!query && !category && filter === 'all');
   $('list-title').textContent = query ? 'Resultados de búsqueda' : label[filter];
   $('count').textContent = result.length + (result.length === 1 ? ' juego' : ' juegos');
   $('games').replaceChildren(...result.map(card));
@@ -156,6 +191,7 @@ function menu(open) {
 $('list-title').tabIndex = -1;
 $('menu').onclick = () => menu(!$('sidebar').classList.contains('open'));
 document.querySelectorAll('[data-filter]').forEach(button => button.onclick = () => { category = ''; setFilter(button.dataset.filter); menu(false); });
+$('browse-popular').onclick = () => { setFilter('popular'); $('list-title').focus(); };
 $('search-form').onsubmit = event => { event.preventDefault(); if (filter !== 'all') setFilter('all'); $('list-title').focus(); };
 $('search').oninput = () => { if(filter !== 'all') setFilter('all'); else render(); };
 document.addEventListener('keydown', event => {
@@ -198,7 +234,7 @@ get('/api/games').then(items => {
   render();
 }).catch(render);
 get('/api/categories').then(items => { for (const {slug,name} of items) genres.set(slug,name); renderCategories(); }).catch(() => {});
-get('/api/activity/popular').then(items => { popularity = new Map(items.map(row => [row.game_slug, Number(row.plays)])); if (filter === 'popular') render(); }).catch(() => {});
+get('/api/activity/popular').then(items => { popularity = new Map(items.map(row => [row.game_slug, Number(row.plays)])); if (filter === 'popular' || filter === 'all') render(); }).catch(() => {});
 import('/nexus-auth.mjs').then(async client => {
   if (!await client.session()) return;
   const [synced,profile]=await Promise.all([client.api('/me/favorites').catch(()=>[]),client.api('/me').catch(()=>null)]);
