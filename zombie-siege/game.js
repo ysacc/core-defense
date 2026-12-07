@@ -69,7 +69,12 @@ fullscreen.hidden = !document.fullscreenEnabled || !siege.requestFullscreen;
 fullscreen.onclick = async () => {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
-    else await siege.requestFullscreen();
+    else {
+      await siege.requestFullscreen();
+      if (matchMedia('(pointer: coarse)').matches && screen.orientation?.lock) {
+        await screen.orientation.lock('landscape').catch(() => {});
+      }
+    }
   } catch {
     $('notice').textContent = 'El navegador no permitió abrir la pantalla completa.';
   }
@@ -186,7 +191,7 @@ function next(){token++;wave++;phase='prep';$('bonus').hidden=true;ui()}
 function tick(dt){for(let f of fx){f.ttl-=dt;if(f.ttl<=0)world.remove(f.m);else if(f.pulse)f.m.scale.setScalar(1+(1-f.ttl/.25)*2.5);}fx=fx.filter(f=>f.ttl>0);if(phase!=='fight'||paused)return;clock+=dt;for(let p of players.filter(p=>p.alive)){p.spawn-=dt;if(p.left>0&&p.spawn<=0){let k=wave%5===0&&p.left===1?2:(p.left%5===0?2:p.left%3===0?1:wave>3&&p.left%4===0?3:0);p.enemies.push(zombie(p,k));p.left--;p.spawn=Math.max(.42,1.1-wave*.04)}for(let t of p.towers){let d=defs[t.type];t.cd-=dt;if(t.cd>0||d[6]==='block')continue;let targets=p.enemies.filter(e=>e.hp>0&&Math.hypot(e.x-t.slot.x,zlane(p.id)-t.slot.z)<=d[4]).sort((a,b)=>a.x-b.x);if(!targets.length)continue;let first=targets[0],hit=d[6]==='area'?targets.filter(e=>Math.abs(e.x-first.x)<1.2):d[6]==='chain'?targets.slice(0,3):d[6]==='flame'||d[6]==='mine'?targets:targets.slice(0,1);for(let e of hit){e.hp-=d[2];if(d[6]==='spike')e.slow=1;effect(t.slot.x,t.slot.z,e.x,zlane(p.id),d[5],d[6])}t.cd=d[3];if(d[6]==='mine')t.hp=0}
 for(let e of p.enemies){if(e.hp<=0){p.coins+=[3,4,10,7][e.k];p.score+=10;world.remove(e.g);continue}let block=p.towers.find(t=>defs[t.type][6]==='block'&&t.hp>0&&Math.abs(t.slot.x-e.x)<.42);if(block){block.hp-=dt*(e.k===2?45:18)}else e.x-=dt*[.8,1.5,.45,.72][e.k]*(e.slow>0?.5:1);e.slow-=dt;e.g.position.set(e.x,.1,zlane(p.id));if(!reducedMotion){const stride=Math.sin(clock*10+e.x);e.g.position.y+=Math.abs(stride)*.05;e.g.rotation.z=stride*.12;}if(e.x< -7.7){p.hp-=e.k===2?20:8;e.hp=0;world.remove(e.g)}}p.enemies=p.enemies.filter(e=>e.hp>0);for(let t of p.towers)if(t.hp<=0)world.remove(t.g);p.towers=p.towers.filter(t=>t.hp>0);if(p.hp<=0){p.alive=false;for(let e of p.enemies)world.remove(e.g);p.enemies=[];p.left=0}}
 let live=players.filter(p=>p.alive);if(live.length<=1){phase='end';$('notice').textContent=live.length?'Ganador: '+names[live[0].id]:'Todos eliminados';document.dispatchEvent(new Event('nexus-game-finished'));ui();return}if(live.every(p=>!p.left&&!p.enemies.length)){for(let p of live)p.coins+=25+(p.hp===p.startHP?15:0);bonus()}}
-let w=0,h=0,lastUI=0;function frame(t){let dt=Math.min(.05,(t-last)/1000||0);last=t;tick(dt);if(t-lastUI>200){ui();lastUI=t}if(canvas.clientWidth!==w||canvas.clientHeight!==h){w=canvas.clientWidth;h=canvas.clientHeight;renderer.setSize(w,h,false);let a=w/Math.max(1,h),v=Math.max(6.5,10/a);Object.assign(cam,{left:-v*a,right:v*a,top:v,bottom:-v});cam.updateProjectionMatrix()}renderer.render(scene,cam);requestAnimationFrame(frame)}reset();requestAnimationFrame(frame);
+let w=0,h=0,lastUI=0;function frame(t){let dt=Math.min(.05,(t-last)/1000||0);last=t;tick(dt);if(t-lastUI>200){ui();lastUI=t}if(canvas.clientWidth!==w||canvas.clientHeight!==h){w=canvas.clientWidth;h=canvas.clientHeight;renderer.setSize(w,h,false);let a=w/Math.max(1,h),v=Math.max(5.7,9.65/a);Object.assign(cam,{left:-v*a,right:v*a,top:v,bottom:-v});cam.updateProjectionMatrix()}renderer.render(scene,cam);requestAnimationFrame(frame)}reset();requestAnimationFrame(frame);
 
 function createFlatRenderer(surface) {
   const ctx=surface.getContext('2d');

@@ -441,4 +441,14 @@ test('Zombie Siege fits a phone and supports building, pausing and restarting', 
   await expect(page.locator('#phase')).toHaveText('Combate');
   await page.getByRole('button', {name: 'Nueva partida'}).click();
   await expect(page.locator('#players strong').first()).toHaveText('100 monedas');
+
+  await page.setViewportSize({width: 844, height: 390});
+  const landscapeBoard = await board.boundingBox();
+  const arsenal = await page.locator('.arsenal').boundingBox();
+  expect(landscapeBoard.width).toBeGreaterThan(640);
+  expect(arsenal.x).toBeGreaterThan(landscapeBoard.x);
+  expect(await page.locator('body').evaluate(body => body.scrollWidth)).toBe(844);
+  await page.getByRole('button', {name: /Barricada/}).click();
+  await board.press('Enter');
+  await expect(page.locator('#notice')).toHaveText('Barricada desplegada.');
 });
