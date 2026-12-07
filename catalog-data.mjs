@@ -28,4 +28,7 @@ games.push(
   {id:'ruta-de-carga',title:'Ruta de Carga',category:'Lógica',desc:'Guía un dron entre estaciones y alcanza la salida antes de agotar la batería.',url:'/juegos/ruta-de-carga/',accent:'#81f6cd',glow:'#174939'},
   {id:'pulso-orbital',title:'Pulso Orbital',category:'Arcade',desc:'Alinea ocho pulsos con la ventana de recepción antes de que el satélite se aleje.',url:'/juegos/pulso-orbital/',accent:'#ffc892',glow:'#664053'},
 );
+games.push({id:'umbral-de-sal',title:'Umbral de Sal',category:'Estrategia',
+  desc:'Explora cinco sectores inundados, combate por turnos y mejora tu equipo para escapar.',
+  url:'/juegos/umbral-de-sal/',accent:'#99ede0',glow:'#25485a'});
 export default games;

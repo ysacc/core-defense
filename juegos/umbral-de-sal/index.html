@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Umbral de Sal | Arcade Nexus</title>
+<meta name="description" content="Explora cinco sectores inundados, combate por turnos y mejora tu equipo para escapar de Mandíbula.">
+<link rel="stylesheet" href="/portal.css"><link rel="stylesheet" href="./style.css">
+</head>
+<body><main class="page salt">
+<a class="salt-back" href="/">← Arcade Nexus</a>
+<header class="salt-header"><h1>Umbral de Sal</h1><p>Recupera el núcleo de una mina inundada y vuelve a la superficie.</p></header>
+<section class="salt-console" id="play" aria-label="Partida de Umbral de Sal">
+  <div class="salt-toolbar">
+    <label>Dificultad <select id="difficulty"><option value="normal">Expedición</option><option value="hard">Marea alta</option></select></label>
+    <button id="new" type="button">Nueva expedición</button>
+  </div>
+  <div class="salt-hud">
+    <div><span>Sector</span><strong id="floor"></strong></div><div><span>Integridad</span><strong id="health"></strong></div>
+    <div><span>Carga</span><strong id="charge"></strong></div><div><span>Fragmentos</span><strong id="shards"></strong></div>
+  </div>
+  <div class="salt-stage">
+    <div id="board" class="salt-board" role="group" aria-label="Mapa del sector" tabindex="0"></div>
+    <aside class="salt-side">
+      <button id="pulse" type="button">Pulso <small>−2 cargas · Q</small></button>
+      <button id="guard" type="button">Cubrirse <small>+1 carga · E</small></button>
+      <p id="status" role="status"></p>
+      <section id="upgrades" hidden aria-label="Mejoras"></section>
+    </aside>
+  </div>
+  <p id="record" class="salt-record"></p>
+</section>
+<h2>Cómo jugar</h2>
+<p>Toca una casilla contigua o usa las flechas para moverte. Si está ocupada por un enemigo, atacas. Cada acción activa a los enemigos. Reúne tres fragmentos dorados para abrir la esclusa y elige una mejora antes del siguiente sector. En el quinto sector también debes derrotar a Mandíbula.</p>
+</main><script type="module" src="./play.mjs"></script></body>
+</html>

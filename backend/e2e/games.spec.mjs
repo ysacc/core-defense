@@ -534,3 +534,21 @@ test('Pulso Orbital completes eight attempts and keeps a device record',async({p
   await expect(page.locator('#record')).toContainText('/8');
   await expect(page.locator('#new')).toBeEnabled();
 });
+
+test('Umbral de Sal supports touch-sized controls, keyboard turns and automatic save',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/juegos/umbral-de-sal/');
+  await expect(page.locator('#board button')).toHaveCount(81);
+  await expect(page.locator('#floor')).toHaveText('1/5');
+  await page.locator('#board').press('ArrowRight');
+  await expect(page.locator('#board button[data-kind=player]')).toHaveAttribute('aria-label','Tú · fila 5, columna 6');
+  await page.getByRole('button',{name:/Pulso/}).click();
+  await expect(page.locator('#charge')).toHaveText('2/4');
+  await page.reload();
+  await expect(page.locator('#charge')).toHaveText('2/4');
+  await expect(page.locator('#board button[data-kind=player]')).toHaveAttribute('aria-label','Tú · fila 5, columna 6');
+  await page.locator('#difficulty').selectOption('hard');
+  await page.getByRole('button',{name:'Nueva expedición'}).click();
+  await expect(page.locator('#health')).toHaveText('10/10');
+  await expect(page.locator('#upgrades')).toBeHidden();
+});

@@ -9,6 +9,7 @@ export const gameTips = {
   'click-sprint':['Coloca el dedo o el puntero sobre el botón al comenzar. El contador acepta un clic o toque por acción.',
     'Con cuenta puedes enviar tu récord a revisión. Los resultados verificados aparecen en el ranking.'],
   'ajedrez-clasico':['Desarrolla tus piezas y protege al rey. El enroque es posible si la trayectoria está libre y segura.', 'Antes de coronar un peón, elige la pieza de promoción en el selector.'],
+  'umbral-de-sal':['Reúne tres fragmentos antes de buscar la esclusa.', 'Cúbrete cuando estés rodeado para reducir el daño y recuperar carga.', 'En el quinto sector, derrota a Mandíbula antes de salir.'],
   'ruta-de-carga':['Cuenta los pasos antes de salir de una estación.', 'Puedes regresar a una estación para recuperar la batería.', 'Llegar a la salida con la última unidad de energía cuenta como victoria.'],
   'pulso-orbital':['Observa la primera pasada antes de emitir el pulso.', 'La velocidad aumenta después de cada intento.', 'Puedes usar Espacio o tocar el botón de emisión.'],
   gomoku:['Conecta cinco piedras del mismo color en horizontal, vertical o diagonal.', 'Bloquea una línea abierta de cuatro antes de que el rival pueda cerrarla.', 'Crea amenazas en dos direcciones para obligar al rival a dividir su defensa.'],

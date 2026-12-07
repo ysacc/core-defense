@@ -1,0 +1,32 @@
+.salt { max-width: 1040px; --salt-line:#385a65; --salt-lit:#99ede0; --salt-gold:#f0c285; }
+.salt-header { margin: 12px 0; padding: clamp(17px,4vw,38px); border: 1px solid var(--salt-line); border-radius: 18px; background: linear-gradient(90deg,#10222bf2,#10222b66),url('/art/umbral-de-sal.webp') center 42%/cover; }
+.salt h1 { font-size: clamp(2.4rem,9vw,5.6rem); letter-spacing: -.07em; line-height: 1; margin: 0 0 8px; color: var(--salt-lit); }
+.salt-header p { margin: 0; }
+.salt-console { background:#10232b; border:1px solid var(--salt-line); padding:clamp(9px,2vw,20px); border-radius:18px; }
+.salt-toolbar,.salt-hud { display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; }
+.salt select,.salt button { font:inherit; color:#effffa; border:1px solid #527884; border-radius:8px; padding:7px 9px; background:#1a3540; }
+.salt button:not(:disabled):hover { border-color:var(--salt-lit); }
+.salt button:disabled { opacity:.6; }
+.salt-hud { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:10px 0; }
+.salt-hud div { display:grid; gap:2px; background:#162d36; border:1px solid #355661; border-radius:9px; padding:7px; }
+.salt-hud span { font-size:clamp(.63rem,2.35vw,.85rem); color:#abc7cf; }
+.salt-hud strong { color:var(--salt-gold); font-variant-numeric:tabular-nums; }
+.salt-stage { display:grid; grid-template-columns:minmax(0,580px) 1fr; gap:12px; }
+.salt-board { display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); gap:2px; padding:4px; border:1px solid #446472; border-radius:9px; background:#091a23; }
+.salt-board button { display:grid; place-items:center; padding:0; aspect-ratio:1; min-width:0; border-radius:4px; font-size:clamp(12px,3.4vw,26px); border-color:#2c4652; background:#122a33; }
+.salt-board button[data-kind=wall] { opacity:1;background:repeating-linear-gradient(135deg,#253e48 0 4px,#365761 4px 8px); }
+.salt-board button[data-kind=player] { color:#15282d; background:#9bf1e2; border-color:#cafff6; }
+.salt-board button[data-kind=shard] { color:#ffd091; background:#382d27; }
+.salt-board button[data-kind=exit] { color:#d7bfff; background:#362f50; }
+.salt-board button[data-enemy] { color:#ffaea4; background:#4a2930; }
+.salt-board button[data-kind=core] { color:#fff2cb; background:#8a4541; }
+.salt-side { display:grid; gap:8px; align-content:start; }
+.salt-side button { text-align:left; }
+.salt-side small { display:block; opacity:.85; }
+.salt-side p { margin:3px 0; color:#e4d6ba; }
+.salt [hidden] { display:none; }
+#upgrades:not([hidden]) { display:grid; gap:5px; }
+.salt :focus-visible { outline:2px solid #f4d388; outline-offset:2px; }
+.salt-record { color:#aacbd2; margin-bottom:0; font-size:.85rem; }
+@media(max-width:670px){.salt-stage{grid-template-columns:minmax(0,1fr)}.salt-side{grid-template-columns:repeat(2,minmax(0,1fr))}.salt-side p,#upgrades{grid-column:1/-1}}
+.salt-board button[data-charging] { outline:2px solid #ffce89; outline-offset:-3px; background:#aa5440; }
