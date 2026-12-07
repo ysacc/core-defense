@@ -452,3 +452,15 @@ test('Zombie Siege fits a phone and supports building, pausing and restarting', 
   await board.press('Enter');
   await expect(page.locator('#notice')).toHaveText('Barricada desplegada.');
 });
+
+test('Multijugador opens Gomoku online and lets guests switch to a local board', async ({page}) => {
+  await page.goto('/multiplayer/');
+  await page.getByRole('link', {name: 'Gomoku'}).click();
+  await expect(page.locator('#grid-mode')).toHaveValue('online');
+  await expect(page.getByRole('heading', {name: 'Salas disponibles'})).toBeVisible();
+  await page.locator('#grid-mode').selectOption('local');
+  const cells = page.locator('#match-board button');
+  await expect(cells).toHaveCount(169);
+  await cells.last().click();
+  await expect(cells.last()).toHaveAttribute('data-side', 'w');
+});

@@ -1,4 +1,5 @@
 export const gridGames = {
+  gomoku: {rows:13,columns:13,goal:5,gravity:false},
   'tres-en-raya': {rows:3,columns:3,goal:3,gravity:false},
   'cuatro-en-linea': {rows:6,columns:7,goal:4,gravity:true},
 };

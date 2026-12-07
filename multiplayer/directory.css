@@ -1,0 +1,8 @@
+.multiplayer-directory { max-width: 1200px; }
+.multiplayer-directory h1 { font-size: clamp(2.4rem, 7vw, 5rem); margin: .4em 0 .16em; letter-spacing: -.055em; }
+.multiplayer-directory p { max-width: 65ch; }
+.multiplayer-games { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr)); gap: 16px; }
+.multiplayer-games a { display: block; overflow: hidden; background: #202337; border: 1px solid #3a405c; border-radius: 16px; }
+.multiplayer-games a:hover, .multiplayer-games a:focus-visible { outline: 2px solid #cff876; outline-offset: 2px; }
+.multiplayer-games img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.multiplayer-games strong { display: block; padding: 12px 14px; font-size: 1.1rem; }

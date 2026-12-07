@@ -11,3 +11,9 @@
 #join-room{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
 #grid-mode,#invite-code{font:inherit;color:inherit;background:#171d30;border:1px solid #6980a1;border-radius:7px;padding:8px;max-width:100%}
 @media(prefers-reduced-motion:no-preference){.match-last{animation:place .22s ease-out}@keyframes place{from{transform:scale(.8)}to{transform:none}}}
+[data-game="gomoku"] .match-board{width:min(100%,640px);gap:0;padding:8px;background:#d6a46b;border:2px solid #f0cb99}
+[data-game="gomoku"] .match-cell{border:0;border-radius:0;background:linear-gradient(transparent 48%,#7b492a 48% 52%,transparent 52%),linear-gradient(90deg,transparent 48%,#7b492a 48% 52%,transparent 52%);min-height:0}
+[data-game="gomoku"] .match-cell[data-side=w]{background:radial-gradient(circle,#47556a 7%,#101520 61%,transparent 64%)}
+[data-game="gomoku"] .match-cell[data-side=b]{background:radial-gradient(circle,#fff8e8 15%,#cbb692 61%,transparent 64%)}
+[data-game="gomoku"] .match-cell:not(:disabled):hover{box-shadow:inset 0 0 0 2px #725031}
+[data-game="gomoku"] .match-last{outline-color:#ffe168}

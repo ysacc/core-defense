@@ -55,3 +55,9 @@ Cada página de juego muestra hasta diez puntuaciones verificadas. En la página
 ### Nexus Store
 
 La tienda en `/tienda/` usa créditos virtuales y reutiliza el historial de transacciones de Nexus Wallet. La adquisición se realiza una sola vez por artículo. Se equipan avatares, temas y skins desde **Mi colección**, y las preferencias se guardan en el perfil. El entrenamiento de Click Sprint y la pista de Sudoku son casuales. **Nexus sin anuncios** es permanente para la cuenta y solo se ofrece para compra si el piloto display está activo. Aplica `db/014-nexus-store.sql` antes de desplegar la función que lee las preferencias.
+
+### Multijugador
+
+La página `/multiplayer/` abre las salas de Chess Pro, Ajedrez clásico, Tres en Raya, Cuatro en Línea y Gomoku. El modo en línea requiere dos cuentas autenticadas. Las salas públicas aparecen mientras esperan rival y las privadas se comparten mediante un enlace corto.
+
+Gomoku usa un tablero 13 × 13 y gana quien conecta cinco piedras. Usa el mismo sistema de turnos y control de versiones de las salas existentes. La migración aditiva `db/015-gomoku.sql` incorpora el juego al catálogo. Zombie Siege conserva el modo contra bots.

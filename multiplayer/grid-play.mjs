@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const slug=document.body.dataset.game;
 const game=gridGames[slug];
 const tic=slug==='tres-en-raya';
-const colors=tic?['X','O']:['rojas','amarillas'];
+const colors=tic?['X','O']:slug==='gomoku'?['negras','blancas']:['rojas','amarillas'];
 const mode=$('tic-mode') ?? $('grid-mode');
 const local=$('play');
 const boardView=$('match-board');

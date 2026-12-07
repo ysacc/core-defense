@@ -82,7 +82,7 @@ const lobbyAssets = {
   '/classic.js': await versionedAsset('/classic.js'),
   './sprint.mjs': await versionedAsset('/juegos/click-sprint/sprint.mjs'),
 };
-for (const file of ['chess-pro/index.html','juegos/ajedrez-clasico/index.html','juegos/tres-en-raya/index.html','juegos/cuatro-en-linea/index.html','juegos/click-sprint/index.html','juegos/2048/index.html','juegos/memoria/index.html']){
+for (const file of ['chess-pro/index.html','juegos/ajedrez-clasico/index.html','juegos/tres-en-raya/index.html','juegos/cuatro-en-linea/index.html','juegos/gomoku/index.html','juegos/click-sprint/index.html','juegos/2048/index.html','juegos/memoria/index.html']){
   const target = new URL(file,destination);
   let html = await readFile(target,'utf8');
   for(const [original,replacement] of Object.entries(lobbyAssets)) html = html.replaceAll(original,replacement);
@@ -192,7 +192,7 @@ for (const file of ['cuenta/index.html','admin/index.html','chess-pro/index.html
   const html = await readFile(route,'utf8');
   await writeFile(route,html.replace('</head>',`<link rel="stylesheet" href="${controlsStyle}"></head>`));
 }
-const urls = ['/',...categories.map(categoryPath),...games.map(game=>game.url),'/acerca/','/desafio/','/rankings/','/tienda/','/privacidad/','/terminos/'];
+const urls = ['/',...categories.map(categoryPath),...games.map(game=>game.url),'/acerca/','/desafio/','/rankings/','/tienda/','/multiplayer/','/privacidad/','/terminos/'];
 await writeFile(new URL('sitemap.xml',destination),
   '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
   urls.map(path=>'<url><loc>'+origin+path+'</loc></url>').join('')+'</urlset>');

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gomoku | Arcade Nexus</title><meta name="description" content="Conecta cinco piedras en Gomoku, en el mismo dispositivo o en una sala en línea.">
+<link rel="stylesheet" href="/portal.css"><link rel="stylesheet" href="/multiplayer/grid.css"><link rel="stylesheet" href="/multiplayer/lobby.css"></head>
+<body data-game="gomoku"><main class="page"><a href="/multiplayer/">← Multijugador</a><h1>Gomoku</h1>
+<p>Coloca una piedra por turno. Conecta cinco en horizontal, vertical o diagonal.</p>
+<label for="grid-mode">Modo de juego</label>
+<select id="grid-mode"><option value="local">Dos jugadores en este dispositivo</option><option value="online">Dos jugadores en línea</option></select>
+<button type="button" id="match-reset">Nueva partida</button>
+<section id="online-room" class="room-panel" aria-labelledby="rooms-title" hidden>
+  <div id="lobby">
+    <div class="room-heading"><h2 id="rooms-title">Salas disponibles</h2><button id="refresh-rooms" type="button">Actualizar</button></div>
+    <p id="lobby-status" role="status"></p>
+    <ul id="room-list" aria-label="Salas públicas"></ul>
+    <div class="room-actions">
+      <button id="create-public" type="button">Crear sala pública</button>
+      <button id="create-room" type="button">Crear sala privada</button>
+    </div>
+    <details id="join-private"><summary>Tengo un código privado</summary>
+      <form id="join-room"><label for="invite-code">Código de invitación</label><input id="invite-code" required maxlength="36" autocomplete="off"><button>Unirse</button></form>
+    </details>
+  </div>
+  <p id="room-message" role="status"></p>
+  <a id="room-login" href="/cuenta/" target="_top" hidden>Iniciar sesión</a>
+  <div id="room-active" class="room-actions" hidden>
+    <button id="copy-invite" type="button" hidden>Copiar invitación</button>
+    <a id="room-link" target="_blank" rel="noopener" hidden>Abrir enlace de invitación</a>
+    <button id="leave-room" type="button">Volver a las salas</button>
+  </div>
+</section><section id="grid-match" class="grid-match" hidden><p id="match-status" role="status"></p><div id="match-board" class="match-board" role="group" aria-label="Tablero"></div></section></main><script type="module" src="/multiplayer/grid-play.mjs"></script></body></html>

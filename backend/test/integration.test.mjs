@@ -30,6 +30,7 @@ before(async () => {
   await db.exec(await readFile(new URL('../../db/012-multiplayer-lobby.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/013-click-sprint.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/014-nexus-store.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../../db/015-gomoku.sql',import.meta.url),'utf8'));
   // PGlite has one underlying connection. Hold its transaction lock until release.
   const pool = {
     query: (...args) => db.query(...args),
@@ -65,7 +66,7 @@ before(async () => {
   await db.query(`WITH admin AS (INSERT INTO profiles(auth_subject) VALUES ($1) RETURNING id)
     INSERT INTO admin_users(profile_id) SELECT id FROM admin`, [admin]);
   app = createApp(pool, async token => {
-    if (![player, other, admin].includes(token)) throw new Error('Invalid test token');
+    if (![player, other, admin, 'gomoku-host', 'gomoku-guest'].includes(token)) throw new Error('Invalid test token');
     return token;
   });
   if (process.env.TEST_HTTP) await app.listen({ port: 0, host: '127.0.0.1' });
@@ -392,4 +393,26 @@ test('automatic record submissions keep a single score and expose it only after 
   assert.deepEqual(await request('POST',path,player,body),submitted);
   assert.deepEqual(await request('POST',path,player,{...body,score:35}),submitted);
   assert.deepEqual((await request('GET',path)).data,[]);
+});
+
+test('Gomoku synchronizes a five-stone win for two authenticated players', async () => {
+  const base = '/api/multiplayer/gomoku/rooms';
+  const host = 'gomoku-host';
+  const guest = 'gomoku-guest';
+  const created = await request('POST', base, host);
+  assert.equal(created.status, 200);
+  const path = base + '/' + created.data.id;
+  assert.equal((await request('POST', base + '/invite/' + created.data.invite, guest)).data.ready, true);
+  for (let version = 0; version < 9; version++) {
+    const isHost = version % 2 === 0;
+    const action = {version, move: [isHost ? 12 : 11, 8 + Math.floor(version / 2)]};
+    assert.equal((await request('PUT', path + '/move', isHost ? guest : host, action)).status, 409);
+    const result = await request('PUT', path + '/move', isHost ? host : guest, action);
+    assert.equal(result.status, 200);
+    assert.equal(result.data.result, version === 8 ? 'w' : null);
+  }
+  const {data} = await request('GET', path, guest);
+  assert.equal(data.version, 9);
+  assert.equal(data.result, 'w');
+  assert.equal((await request('PUT', path + '/move', guest, {version: 9, move: [9, 9]})).status, 400);
 });

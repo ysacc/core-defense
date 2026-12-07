@@ -10,6 +10,7 @@ export const records = new Map([
 export const tutorials = {
   'click-sprint':'Pulsa Empezar y toca o haz clic en el botón durante diez segundos. El juego guarda tu mejor marca en este dispositivo.',
   'ajedrez-clasico':'Selecciona una pieza y elige el destino marcado. Para jugar en línea, comparte una sala privada con otra cuenta.',
+  gomoku:'Conecta cinco piedras. Comparte el tablero en local o crea una sala en línea.',
   'cuatro-en-linea':'Elige una columna y conecta cuatro fichas. Puedes compartir el tablero o invitar a otra persona a una sala privada.',
   overdrive:'Elige una torre, toca una plataforma y comienza la oleada. Fusiona torres iguales entre oleadas.',
   'zombie-siege':'Elige una defensa con suficientes monedas y colócala en un carril. Refuerza los carriles con más zombis.',

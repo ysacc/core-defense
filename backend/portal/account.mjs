@@ -6,6 +6,7 @@ const afterLogin = accountUrl.searchParams.get('chess');
 const targetGames = new Map([
   ['ajedrez-clasico','/juegos/ajedrez-clasico/'],
   ['tres-en-raya','/juegos/tres-en-raya/'],
+  ['gomoku','/juegos/gomoku/'],
   ['cuatro-en-linea','/juegos/cuatro-en-linea/'],
 ]);
 const chessUrl = new URL(targetGames.get(accountUrl.searchParams.get('game')) ?? '/chess-pro/', location.origin);

@@ -72,7 +72,7 @@ export function installChessRooms({pool,route,authenticate,object,fail}) {
 
     route('PUT',path+'/:id/move',authenticate,params,object({
       version:{type:'integer',minimum:0,maximum:10000},
-      move:{type:'array',minItems:grid?2:4,maxItems:grid?2:classic?5:4,items:{type:'integer',minimum:0,maximum:7}},
+      move:{type:'array',minItems:grid?2:4,maxItems:grid?2:classic?5:4,items:{type:'integer',minimum:0,maximum:grid?Math.max(grid.rows,grid.columns)-1:7}},
     }),req=>transaction(pool,async db=>{
       const room=await one(db,table+' FOR UPDATE',[req.params.id,game]);
       participant(room,req.profile);
