@@ -159,7 +159,7 @@ test('catalog shows distinct covers and gives a game without artwork its own pla
   await expect(page.locator('#games .tile-placeholder')).toHaveText('DN');
   await expect(page.locator('#related a')).toHaveCount(4);
   await expect(page.locator('#related img')).toHaveCount(0);
-  const images=page.locator('#games img');
+  const images=page.locator('#games .tile img');
   const paths=await images.evaluateAll(items=>items.map(image=>{image.loading='eager';return image.getAttribute('src')}));
   expect(new Set(paths).size).toBe(fixtures.length);
   expect(paths.every(path=>/^\/art\/[a-z0-9-]+-[a-f0-9]{12}\.webp$/.test(path))).toBe(true);
@@ -328,4 +328,38 @@ test('multiplayer, rankings and daily challenge use the desktop width and fit na
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
     }
   }
+});
+
+test('creator links appear in the discovery grid and the sidebar radio starts on request',async({page})=>{
+  const samples=8000*6;
+  const audio=Buffer.alloc(44+samples*2);
+  audio.write('RIFF',0);audio.writeUInt32LE(audio.length-8,4);
+  audio.write('WAVEfmt ',8);audio.writeUInt32LE(16,16);
+  audio.writeUInt16LE(1,20);audio.writeUInt16LE(1,22);
+  audio.writeUInt32LE(8000,24);audio.writeUInt32LE(16000,28);
+  audio.writeUInt16LE(2,32);audio.writeUInt16LE(16,34);
+  audio.write('data',36);audio.writeUInt32LE(samples*2,40);
+  let requests=0;
+  await page.route('https://listen.moe/stream',route=>{
+    requests++;
+    return route.fulfill({contentType:'audio/wav',body:audio});
+  });
+
+  await page.goto('/');
+  const card=page.locator('#games .creator-tile');
+  await expect(card.getByRole('navigation')).toBeVisible();
+  await expect(card.getByRole('link')).toHaveCount(5);
+  await expect(card.getByRole('link',{name:'Twitch'})).toHaveAttribute('target','_blank');
+  await expect(card.getByRole('img')).toHaveAttribute('src','/art/shami-gameplays.webp');
+  const radio=page.locator('.sidebar-radio');
+  await expect(radio.getByRole('button',{name:'Escuchar'})).toBeVisible();
+  expect(requests).toBe(0);
+  await radio.getByRole('button',{name:'Escuchar'}).click();
+  await expect(radio.getByRole('status')).toHaveText('Escuchando en directo');
+  await radio.getByRole('button',{name:'Pausar'}).click();
+  await expect(radio.getByRole('button',{name:'Escuchar'})).toBeVisible();
+  expect(requests).toBeGreaterThan(0);
+
+  await page.getByRole('searchbox').fill('2048');
+  await expect(card).toHaveCount(0);
 });

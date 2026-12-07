@@ -196,3 +196,35 @@
 @media (prefers-reduced-motion: reduce) {
   .discovery-cover img { transition: none; }
 }
+
+.nexus .sidebar-radio {
+  padding: 10px;
+  margin-inline: 1px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+}
+.sidebar-radio h2 { margin: 0 0 4px; font-size: .95rem; }
+.nexus .sidebar-radio p {
+  margin: 0 0 6px;
+  padding: 0;
+  color: var(--muted);
+  font-size: .74rem;
+  letter-spacing: normal;
+  font-weight: 500;
+}
+.sidebar-radio .radio-toggle { min-height: 40px; padding: 5px 12px; }
+.sidebar-radio .radio-volume { display: grid; gap: 3px; margin-top: 6px; color: var(--muted); font-size: .75rem; }
+.sidebar-radio input { min-width: 0; width: 100%; accent-color: var(--accent); }
+.nexus .sidebar-radio a { padding: 5px 0 0; text-decoration: underline; font-size: .77rem; }
+.nexus .sidebar-radio .radio-status:empty { display: none; }
+
+.creator-tile { overflow: hidden; min-width: 0; border: 1px solid var(--border); border-radius: 14px; background: var(--panel); }
+.creator-tile figure { margin: 0; aspect-ratio: 1.6; background: #05051d; }
+.creator-tile img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.creator-tile > div { padding: 8px 10px 11px; }
+.creator-tile h3 { margin: 0 0 4px; font-size: .94rem; }
+.creator-tile nav { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.nexus .creator-tile a { color: var(--muted); font-size: .76rem; text-underline-offset: 3px; }
+.nexus .creator-tile a:hover, .nexus .creator-tile a:focus-visible { color: var(--ink); text-decoration: underline; }

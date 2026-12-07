@@ -42,6 +42,15 @@
         <a href="https://nexodistrito.lat/"><span aria-hidden="true">↗</span> NexoDistrito</a>
         <!-- ecosystem-navigation -->
       </nav>
+      <section class="sidebar-radio" aria-labelledby="radio-title">
+        <h2 id="radio-title">Radio anime</h2>
+        <p>J-pop y anime · LISTEN.moe</p>
+        <button class="radio-toggle" type="button" hidden>Escuchar</button>
+        <label class="radio-volume" hidden>Volumen <input type="range" min="0" max="100" value="50"></label>
+        <p class="radio-status" role="status"></p>
+        <a href="https://listen.moe/" target="_blank" rel="noopener noreferrer">Abrir radio ↗</a>
+        <audio preload="none"></audio>
+      </section>
       <footer><a href="/acerca/">Acerca de</a><a href="/privacidad/">Privacidad</a><a href="/terminos/">Términos</a></footer>
       <section data-ad-slot="home-sidebar" hidden></section>
     </aside>
@@ -75,6 +84,7 @@
       <div class="section-heading"><h2 id="list-title">Explora el catálogo</h2><span id="count" aria-live="polite"></span></div>
       <p id="catalog-status" role="status"></p>
       <div class="tiles" id="games" aria-busy="true"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+      <!-- creator-tile -->
       <noscript><p>Los juegos necesitan JavaScript. Puedes consultar las fichas y sus instrucciones aquí.</p><!-- game-directory --></noscript>
       <section data-ad-slot="home-feed" hidden></section>
       <section id="recommendations" hidden><div class="section-heading"><h2>También te puede gustar</h2></div><ul class="recommendation-links" id="related"></ul></section>
@@ -85,6 +95,7 @@
     </main>
   </div>
   <script type="module" src="/catalog.js"></script>
+  <script type="module" src="/sidebar-radio.mjs"></script>
   <script type="module" src="/privacy.mjs"></script>
   <script type="module" src="/ad-manager.mjs"></script>
   <script type="module" src="/ad-display.mjs"></script>

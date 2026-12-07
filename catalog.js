@@ -143,10 +143,14 @@ function renderDiscovery(visible) {
 function render() {
   const query = $('search').value;
   const result = selectGames(query);
-  renderDiscovery(!query && !category && filter === 'all');
+  const discovery = !query && !category && filter === 'all';
+  renderDiscovery(discovery);
   $('list-title').textContent = query ? 'Resultados de búsqueda' : label[filter];
   $('count').textContent = result.length + (result.length === 1 ? ' juego' : ' juegos');
-  $('games').replaceChildren(...result.map(card));
+  const tiles=result.map(card);
+  const creator=$('creator-tile');
+  if(discovery && tiles.length && creator)tiles.splice(5,0,creator.content.cloneNode(true));
+  $('games').replaceChildren(...tiles);
   $('games').setAttribute('aria-busy','false');
   if (!result.length) $('games').append(node('p', {
     history:'Tus partidas de este dispositivo aparecerán aquí.',
