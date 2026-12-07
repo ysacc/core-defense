@@ -15,6 +15,22 @@ if (url.protocol !== 'https:' || url.username || url.password) throw new Error('
 const origin = url.origin;
 const ecosystem = ecosystemNavigation(process.env, origin);
 const adVerification = adsenseVerification(process.env, origin);
+function humbleEditorial() {
+  const fallback = 'https://www.humblebundle.com/store';
+  let href = fallback;
+  try {
+    const url = new URL(process.env.PUBLIC_HUMBLE_AFFILIATE_URL ?? '');
+    if (url.protocol === 'https:' && ['www.humblebundle.com','humblebundle.com'].includes(url.hostname)
+        && !url.username && !url.password && !url.port) href = url.href;
+  } catch {}
+  const sponsored = href !== fallback;
+  return `<aside class="humble-card" aria-labelledby="humble-title"><h2 id="humble-title">Juegos de PC y bundles</h2>
+    <p>Consulta el catálogo y las promociones de Humble Bundle.</p>
+    <a href="${escape(href)}"${sponsored?' rel="sponsored"':''}>Explorar Humble Bundle ↗</a>
+    ${sponsored?'<p>Podemos recibir una comisión por compras realizadas a través de este enlace.</p>':''}
+  </aside>`;
+}
+
 await rm(destination,{recursive:true,force:true});
 await mkdir(destination,{recursive:true});
 const assets = [
@@ -53,7 +69,8 @@ const escape = text => String(text).replaceAll('&','&amp;').replaceAll('<','&lt;
 async function metadata(file,path,title,description,image,structured,extra='') {
   const target = new URL(file,destination);
   const source = await readFile(target,'utf8');
-  const meta = `<link rel="canonical" href="${origin}${path}"><meta property="og:type" content="website"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:image" content="${origin}${image}"><meta property="og:url" content="${origin}${path}"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">${JSON.stringify(structured).replaceAll('<','\\u003c')}</script>${extra}`;
+  const favicon = source.includes('rel="icon"') ? '' : '<link rel="icon" href="/art/nexo-icon.png">';
+  const meta = `${favicon}<link rel="canonical" href="${origin}${path}"><meta property="og:type" content="website"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:image" content="${origin}${image}"><meta property="og:url" content="${origin}${path}"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">${JSON.stringify(structured).replaceAll('<','\\u003c')}</script>${extra}`;
   await writeFile(target,source.replace('</head>',meta+'</head>'));
 }
 await build({
@@ -183,7 +200,7 @@ for (const category of categories) {
 
 const portal = new URL('index.html', destination);
 const portalHtml = await readFile(portal, 'utf8');
-await writeFile(portal, portalHtml.replace('<!-- ecosystem-navigation -->', ecosystem).replace('<!-- category-directory -->','<nav aria-label="Guías por categoría"><h2>Explora por categoría</h2><ul>'+categoryLinks+'</ul></nav>').replace('<!-- game-directory -->',gameList(games)));
+await writeFile(portal, portalHtml.replace('<!-- ecosystem-navigation -->', ecosystem).replace('<!-- humble-editorial -->',humbleEditorial()).replace('<!-- category-directory -->','<nav aria-label="Guías por categoría"><h2>Explora por categoría</h2><ul>'+categoryLinks+'</ul></nav>').replace('<!-- game-directory -->',gameList(games)));
 for (const file of ['overdrive.html','chess-pro/index.html','zombie-siege/index.html','offline.html']) {
   const route = new URL(file,destination);
   const html = await readFile(route,'utf8');
@@ -206,7 +223,7 @@ const offline = ['/',...categories.map(categoryPath), '/offline.html','/rankings
   catalog,catalogData,'/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',
   catalogStyle,controlsStyle,gameStyle,rankingStyle,'/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css',gameShell,gameProgress,'/game-motion.mjs',rankingScript,'/juegos/click-sprint/sprint.css',arcadeScript,'/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',
   '/juegos/ruta-de-carga/style.css','/juegos/ruta-de-carga/play.mjs','/juegos/ruta-de-carga/maps.mjs',
-  '/juegos/pulso-orbital/style.css','/juegos/pulso-orbital/play.mjs',...games.map(game=>game.url),...Object.values(covers),'/art/overdrive-hero.webp','/art/icon-192.png','/art/icon-512.png'];
+  '/juegos/pulso-orbital/style.css','/juegos/pulso-orbital/play.mjs',...games.map(game=>game.url),...Object.values(covers),'/art/overdrive-hero.webp','/art/icon-192.png','/art/icon-512.png','/art/nexo-icon.png'];
 const resolved = (await Promise.all(offline.map(async path => {
   const file = path === '/overdrive' ? 'overdrive.html' : path.endsWith('/') ? path.slice(1)+'index.html' : path.slice(1);
   try { return [path,await readFile(new URL(file,destination))]; } catch (error) {

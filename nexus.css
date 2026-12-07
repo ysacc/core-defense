@@ -27,3 +27,19 @@
 .nexus.aurora{--bg:#101f28;--panel:#1a3237;--raised:#254449;--border:#487371;--ink:#effff6;--muted:#b7d7d0}
 .nexus.aurora .feature{border-color:#639787}
 .nexus.aurora .play-link{background:#b1f4d6;color:#152e2b}
+
+/* Keep the full navigation visible at common laptop heights. */
+.nexus .shell { grid-template-columns: 216px minmax(0, 1fr); }
+.nexus .sidebar { padding: 12px 10px; justify-content: flex-start; gap: 12px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.nexus .rail { gap: 2px; }
+.nexus .rail-label { margin: 9px 9px 3px; }
+.nexus .rail button, .nexus .rail a { min-height: 34px; gap: 8px; padding: 6px 9px; font-size: .88rem; line-height: 1.25; }
+.nexus .rail span[aria-hidden=true] { flex: 0 0 18px; text-align: center; font-size: 15px; }
+.nexus .rail [hidden] { display: none; }
+.nexus .sidebar footer { margin-top: auto; padding: 7px 6px; gap: 6px 11px; }
+.humble-card { margin: 24px 0; padding: 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--raised); }
+.humble-card h2 { margin: 0 0 6px; }
+.humble-card p { margin: 6px 0 10px; }
+.humble-card a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 850px) { .nexus .shell { grid-template-columns: minmax(0,1fr); } .nexus .rail button, .nexus .rail a { min-height: 40px; } }
+.nexus .rail button:hover:not([aria-current=true]), .nexus .rail a:hover { background: transparent; border-color: var(--border); color: var(--ink); }
