@@ -1,63 +1,75 @@
-const button = document.querySelector('#partner-launch');
+const stage = document.querySelector('.partner-stage');
+const workspace = document.querySelector('.partner-workspace');
 const slot = document.querySelector('#partner-frame');
 const status = document.querySelector('#partner-status');
-const stop = document.querySelector('#partner-stop');
-let attempt, frame, loaded, token = 0;
+const fullscreen = document.querySelector('#partner-fullscreen');
+const nativeFullscreen = document.fullscreenEnabled && Boolean(workspace.requestFullscreen);
+const {provider,game,title,url} = stage.dataset;
+let attempt, frame, loaded;
 let pending = Promise.resolve();
 
-function measure(id, stage) {
+function measure(id, state) {
   if (!id) return;
-  pending = pending.then(async ()=>{
+  pending = pending.then(async () => {
     if (localStorage.getItem('nexus-analytics-consent')!=='yes') return;
     const {session,api} = await import('/nexus-auth.mjs');
     if (!await session()) return;
     await api('/activity/partner-game',{method:'POST',keepalive:true,body:{
-      id,provider:button.dataset.provider,game:button.dataset.game,stage,
+      id,provider,game,stage:state,
     }});
   }).catch(()=>{});
 }
-function close(wasNavigation = false) {
-  if (!frame) return;
+
+function openGame() {
+  if (frame) return;
+  attempt = crypto.randomUUID?.();
+  loaded = false;
+  const id = attempt;
+  measure(id,'request');
+  try {
+    const stored = JSON.parse(localStorage.getItem('nexus-history') || '[]');
+    const history = Array.isArray(stored) ? stored : [];
+    const key = 'partner-'+provider+'-'+game;
+    localStorage.setItem('nexus-history',JSON.stringify([key,...history.filter(item=>item!==key)].slice(0,30)));
+  } catch {}
+  const player = document.createElement('iframe');
+  player.title = title;
+  player.referrerPolicy = 'origin';
+  player.setAttribute('sandbox','allow-scripts allow-same-origin allow-pointer-lock');
+  player.addEventListener('load',()=>{
+    if (frame!==player) return;
+    loaded = true;
+    status.hidden = true;
+    measure(id,'frame-load');
+  },{once:true});
+  player.src = url;
+  status.hidden = false;
+  frame = player;
+  slot.append(player);
+}
+
+function updateFullscreen() {
+  const expanded = document.fullscreenElement===workspace || workspace.classList.contains('partner-expanded');
+  fullscreen.setAttribute('aria-pressed',String(expanded));
+  fullscreen.textContent = expanded ? 'Salir de pantalla completa' : nativeFullscreen ? 'Pantalla completa' : 'Ampliar vista';
+}
+
+fullscreen.hidden = false;
+fullscreen.onclick = async () => {
+  if (workspace.classList.contains('partner-expanded')) workspace.classList.remove('partner-expanded');
+  else if (document.fullscreenElement===workspace) await document.exitFullscreen();
+  else if (nativeFullscreen) {
+    try { await workspace.requestFullscreen(); }
+    catch { workspace.classList.add('partner-expanded'); }
+  } else workspace.classList.add('partner-expanded');
+  updateFullscreen();
+};
+document.addEventListener('fullscreenchange',updateFullscreen);
+window.addEventListener('pagehide',()=>{
   if (!loaded) measure(attempt,'early-exit');
-  token++;
-  frame.remove();
-  frame = null;
-  stop.hidden = true;
-  button.hidden = false;
-  if (!wasNavigation) {
-    status.textContent = 'Reproductor cerrado.';
-    button.focus();
-  }
-}
-if (button) {
-  button.addEventListener('click',()=>{
-    if (frame) return;
-    attempt = crypto.randomUUID?.();
-    loaded = false;
-    const generation = ++token;
-    measure(attempt,'request');
-    try {
-      const history=JSON.parse(localStorage.getItem('nexus-history') || '[]');
-      const key='partner-'+button.dataset.provider+'-'+button.dataset.game;
-      localStorage.setItem('nexus-history',JSON.stringify([key,...(Array.isArray(history)?history:[]).filter(item=>item!==key)].slice(0,30)));
-    } catch {}
-    frame = document.createElement('iframe');
-    frame.title = button.dataset.title;
-    frame.referrerPolicy = 'origin';
-    frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-pointer-lock');
-    frame.addEventListener('load',()=>{
-      if (generation!==token) return;
-      loaded = true;
-      status.textContent = 'Reproductor abierto.';
-      measure(attempt,'frame-load');
-    },{once:true});
-    frame.src = button.dataset.url;
-    status.textContent = 'Abriendo el reproductor…';
-    slot.append(frame);
-    button.hidden = true;
-    stop.hidden = false;
-    stop.focus();
-  });
-  stop.addEventListener('click',()=>close());
-  window.addEventListener('pagehide',()=>close(true));
-}
+  frame?.remove();
+  frame = undefined;
+});
+window.addEventListener('pageshow',event=>{ if (event.persisted) openGame(); });
+updateFullscreen();
+openGame();

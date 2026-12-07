@@ -15,3 +15,10 @@ test('partner pilot refuses unapproved hosts, unsafe origins and duplicate slugs
   assert.throws(()=>partnerCatalog(config('https://someone@playgama.com/export/game/a?clid=1')),/oficial/);
   assert.throws(()=>partnerCatalog(config('',[{...item,url:base+'?clid=1'},{...item,url:base+'?clid=1'}])),/inválida/);
 });
+
+test('only Snake 2048 may use the exact external Playgama export path',()=>{
+  const snake={...item,slug:'snake-2048-64be-1',url:'https://snake-2048.com/export?clid=fixture'};
+  assert.equal(partnerCatalog(config('',[snake]))[0].url,snake.url);
+  assert.throws(()=>partnerCatalog(config('',[{...snake,slug:'other-game'}])),/oficial/);
+  assert.throws(()=>partnerCatalog(config('',[{...snake,url:'https://snake-2048.com/elsewhere?clid=fixture'}])),/oficial/);
+});

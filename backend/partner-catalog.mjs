@@ -15,9 +15,11 @@ export function partnerCatalog(env) {
     }
     const vendor = partnerProviders[provider];
     const target = new URL(url);
-    if (target.protocol!=='https:' || target.username || target.password || target.port ||
-        !vendor.hosts.includes(target.hostname) ||
-        (mode==='embed' && (target.hostname!==vendor.frame || !vendor.path.test(target.pathname)))) {
+    const snakeExport = provider==='playgama' && slug==='snake-2048-64be-1' && mode==='embed' &&
+      target.hostname==='snake-2048.com' && /^\/export\/?$/.test(target.pathname);
+    const allowed = mode==='embed' ? snakeExport || (target.hostname===vendor.frame && vendor.path.test(target.pathname))
+      : vendor.hosts.includes(target.hostname);
+    if (target.protocol!=='https:' || target.username || target.password || target.port || !allowed) {
       throw new Error('Usa la URL oficial del proveedor.');
     }
     if (mode==='embed' && provider==='playgama' && !target.searchParams.get('clid')) {

@@ -152,6 +152,16 @@ const playgamaGenres = {
   '1-speed-escape-prison':'Arcade', 'moto-x3m':'Carreras',
   'grand-trade-miami-open-world-simulator':'Simulación', 'minni-family-home-play-house':'Simulación',
   'anime-lifting-simulator':'Simulación', 'sprunki-2c27-1':'Música', 'dead-land-survival':'Supervivencia',
+  'piece-of-cake-merge--bake':'Lógica', 'tb-world':'Simulación', 'mahjong-classic':'Lógica',
+  'chess-online-playing':'Estrategia', 'deadly-descent':'Carreras', 'idol-livestream-doll-dress-up':'Simulación',
+  'hidden-object-clues-and-mysteries':'Lógica', 'sprunki-sandbox-ragdoll':'Simulación',
+  'good-sort-master':'Lógica', 'mahjong-lines':'Lógica', 'master-chess':'Estrategia',
+  'sprunki-world-online-rp--play-with-friends':'Simulación', 'numicolor':'Lógica',
+  'aod--art-of-defense':'Estrategia', 'hedgies':'Simulación', 'soccer-random':'Deportes',
+  'chess-online-multiplayer':'Estrategia', 'hidden-object-street-of-secrets':'Lógica',
+  'my-town-home-family-playhouse':'Simulación', 'nuts-puzzle-sort-by-color':'Lógica',
+  '1-black-slime-evolution':'Acción', 'build-an-aquapark':'Simulación', 'bubble-blast':'Lógica',
+  'city-bus-simulator-driving-games':'Simulación', 'snake-2048-64be-1':'Arcade',
 };
 const partnerTiles = externalGames.map(item=>({
   slug:'partner-'+item.provider+'-'+item.slug, title:item.title, description:item.description,
@@ -264,10 +274,10 @@ for (const file of ['cuenta/index.html','admin/index.html','chess-pro/index.html
 }
 if (externalGames.length) {
   const layout = (title,description,contents,frameOrigin='') => `<!doctype html><html lang="es"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} | Arcade Nexus</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${escape(title)} | Arcade Nexus</title>
 <meta name="description" content="${escape(description)}"><link rel="stylesheet" href="/portal.css">
 <link rel="stylesheet" href="${partnerStyle}">
-${frameOrigin?`<meta http-equiv="Content-Security-Policy" content="frame-src ${frameOrigin}; object-src 'none'; base-uri 'none'">`:''}</head><body><main class="page partner-page">
+${frameOrigin?`<meta http-equiv="Content-Security-Policy" content="frame-src ${frameOrigin}; object-src 'none'; base-uri 'none'">`:''}</head><body${frameOrigin?' class="partner-play"':''}><main class="${frameOrigin?'partner-workspace':'page partner-page'}">
 ${contents}</main></body></html>`;
   const title = 'Juegos asociados';
   const description = 'Descubre juegos de editores asociados en Arcade Nexus.';
@@ -277,18 +287,30 @@ ${contents}</main></body></html>`;
     {'@context':'https://schema.org','@type':'CollectionPage',name:title,url:origin+'/colaboradores/'});
   for (const item of externalGames) {
     const path = partnerPath(item);
-    const action = item.mode==='embed'
-      ? `<p>Al abrirlo, se conectará con ${item.name}. El proveedor puede mostrar anuncios. <a href="/privacidad/">Privacidad</a></p>
-<p><button id="partner-launch" data-provider="${item.provider}" data-game="${item.slug}" data-title="${escape(item.title)}" data-url="${escape(item.url)}">Abrir juego</button>
-<button id="partner-stop" type="button" hidden>Cerrar juego</button></p>
-<p id="partner-status" role="status"></p><div id="partner-frame"></div><script type="module" src="${partnerPlayer}"></script>`
-      : `<a class="primary" rel="${item.sponsored?'sponsored ':''}noopener" href="${escape(item.url)}">Jugar en ${item.name} ↗</a>
-${item.sponsored?'<p>Podemos recibir una comisión por este enlace.</p>':''}`;
+    const embedded = item.mode==='embed';
+    const title = escape(item.title);
+    const description = escape(item.description);
+    const contents = embedded ? `<header class="partner-toolbar">
+  <a class="partner-back" href="/#games" aria-label="Volver al catálogo"><span aria-hidden="true">←</span> <span>Catálogo</span></a>
+  <h1 title="${title}">${title}</h1>
+  <p class="partner-game-description">${description}</p>
+  <button id="partner-fullscreen" type="button" hidden aria-pressed="false">Pantalla completa</button>
+  <a class="partner-privacy" href="/privacidad/">Privacidad</a>
+</header>
+<section class="partner-stage" aria-label="Reproductor de ${title}" data-provider="${item.provider}"
+  data-game="${item.slug}" data-title="${title}" data-url="${escape(item.url)}">
+  <p id="partner-status" role="status">Cargando juego…</p>
+  <div id="partner-frame"></div>
+  <noscript><a href="${escape(item.url)}">Jugar en ${item.name}</a></noscript>
+</section>
+<script type="module" src="${partnerPlayer}"></script>`
+    : `<a href="/#games">← Catálogo de juegos</a><h1>${title}</h1><p>${description}</p>
+<section class="partner-panel" aria-label="${item.name}">
+<a class="primary" rel="${item.sponsored?'sponsored ':''}noopener" href="${escape(item.url)}">Jugar en ${item.name} ↗</a>
+${item.sponsored?'<p>Podemos recibir una comisión por este enlace.</p>':''}</section>`;
     await mkdir(new URL(path.slice(1),destination),{recursive:true});
     const file = path.slice(1)+'index.html';
-    await writeFile(new URL(file,destination),layout(item.title,item.description,
-      `<a href="/#games">← Catálogo de juegos</a><h1>${escape(item.title)}</h1><p>${escape(item.description)}</p>
-<section class="partner-panel" aria-label="${item.name}">${action}</section>`,item.mode==='embed'?new URL(item.url).origin:''));
+    await writeFile(new URL(file,destination),layout(item.title,item.description,contents,embedded?new URL(item.url).origin:''));
     await metadata(file,path,item.title,item.description,partnerCover(item) ?? '/art/overdrive-hero.webp',
       {'@context':'https://schema.org','@type':'VideoGame',name:item.title,description:item.description,
        url:origin+path,gamePlatform:'Web browser'});
