@@ -35,7 +35,7 @@ function humbleEditorial() {
   const cards = products.map(([slug,title,genre,cover]) => {
     const link = new URL('/store/'+slug,store);
     if (partner) link.searchParams.set('partner',partner);
-    return `<li><a class="humble-game" href="${escape(link.href)}"${partner?' rel="sponsored"':''}>
+    return `<li><a class="humble-game" href="${escape(link.href)}" target="_blank" rel="noopener${partner?' sponsored':''}">
       <img alt="" width="320" height="180" loading="lazy" referrerpolicy="no-referrer"
         src="https://hb-prd.imgix.net/product-media/${cover}.jpg?w=480&amp;h=270&amp;fit=crop&amp;auto=format">
       <span class="humble-game-copy"><strong>${escape(title)}</strong><span>${escape(genre)}</span><span class="humble-action">Ver en Humble ↗</span></span>
@@ -44,7 +44,7 @@ function humbleEditorial() {
   const storeSponsored = storefront.href!==store.href;
   return `<section class="humble-card" aria-labelledby="humble-title">
     <div class="humble-heading"><h2 id="humble-title">Juegos de PC en Humble Bundle</h2>
-      <a href="${escape(storefront.href)}"${storeSponsored?' rel="sponsored"':''}>Ver tienda ↗</a>
+      <a href="${escape(storefront.href)}" target="_blank" rel="noopener${storeSponsored?' sponsored':''}">Ver tienda ↗</a>
     </div>
     <ul class="humble-grid">${cards}</ul>
     ${storeSponsored?'<p>Podemos recibir una comisión por compras realizadas desde enlaces de afiliado.</p>':''}
