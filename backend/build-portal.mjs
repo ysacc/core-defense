@@ -55,7 +55,7 @@ await rm(destination,{recursive:true,force:true});
 await mkdir(destination,{recursive:true});
 const assets = [
   'acerca','adsterra.mjs','admin','art','chess-pro','cuenta','desafio','inicio','juegos','multiplayer','privacidad','rankings','tienda','terminos','zombie-siege',
-  'avatars.mjs','hub.css','ranking.mjs','ranking.css','controls.css','invite.html','ad-manager.mjs','ad-display.mjs','arena3d.js','catalog.js','catalog-data.mjs','classic.js','game.js','game-shell.mjs','game-shell.css',
+  'avatars.mjs','creator-links.css','hub.css','ranking.mjs','ranking.css','controls.css','invite.html','ad-manager.mjs','ad-display.mjs','arena3d.js','catalog.js','catalog-data.mjs','classic.js','game.js','game-shell.mjs','game-shell.css',
   'game-arcade.mjs','game-progress.mjs','save-2048.mjs','index.html','manifest.webmanifest','map.js','nexus.css','offline.html','overdrive.html',
   'partners.json','portal.css','privacy.mjs','pwa.mjs','style.css',
 ];
@@ -330,6 +330,26 @@ ${item.sponsored?'<p>Podemos recibir una comisión por este enlace.</p>':''}</se
        url:origin+path,gamePlatform:'Web browser'});
   }
 }
+const creatorStyle = await versionedAsset('/creator-links.css');
+const creatorProfiles = [
+  ['Facebook','https://www.facebook.com/ShamiGameplays'],
+  ['Instagram','https://www.instagram.com/shamigameplays/'],
+  ['TikTok','https://www.tiktok.com/@shamigameplays?lang=en'],
+  ['Twitch','https://www.twitch.tv/elfenix999/clips?range=all'],
+  ['YouTube','https://www.youtube.com/@shamigameplays9'],
+];
+const creatorLinks = '<nav class="creator-links" aria-label="Redes de Shami Gameplays"><strong>Shami Gameplays</strong>'+
+  creatorProfiles.map(([name,url])=>`<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${name}</a>`).join('')+'</nav>';
+const gamingPages = ['index.html','multiplayer/index.html','rankings/index.html','desafio/index.html','tienda/index.html',
+  ...games.map(game=>'juegos/'+game.id+'/index.html'),
+  ...categories.map(category=>categoryPath(category).slice(1)+'index.html'),
+  ...(externalGames.length ? ['colaboradores/index.html'] : [])];
+for (const path of gamingPages) {
+  const file = new URL(path,destination);
+  const html = await readFile(file,'utf8');
+  await writeFile(file,html.replace('</main>',creatorLinks+'</main>')
+    .replace('</head>',`<link rel="stylesheet" href="${creatorStyle}"></head>`));
+}
 const urls = ['/',...(externalGames.length?['/colaboradores/',...externalGames.map(x=>'/colaboradores/'+x.slug+'/')]:[]),...categories.map(categoryPath),...games.map(game=>game.url),'/acerca/','/desafio/','/rankings/','/tienda/','/multiplayer/','/privacidad/','/terminos/'];
 await writeFile(new URL('sitemap.xml',destination),
   '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
@@ -340,7 +360,7 @@ const offline = ['/',...(partnerStyle?[partnerStyle,...externalGames.map(partner
   '/chess-classic.mjs',roomClient,...Object.values(lobbyAssets),'/multiplayer/grid.css','/multiplayer/grid-rules.mjs','/chess-pro/rules.mjs',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),
   lobbyAssets['/zombie-siege/game.js'],siegeArt,'/zombie-siege/style.css','/arena3d.js','/vendor/three.module.js',
   catalog,catalogData,'/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',
-  hubStyle,catalogStyle,avatarModule,controlsStyle,gameStyle,rankingStyle,'/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css',gameShell,gameProgress,'/game-motion.mjs',rankingScript,'/juegos/click-sprint/sprint.css',arcadeScript,'/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',
+  creatorStyle,hubStyle,catalogStyle,avatarModule,controlsStyle,gameStyle,rankingStyle,'/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css',gameShell,gameProgress,'/game-motion.mjs',rankingScript,'/juegos/click-sprint/sprint.css',arcadeScript,'/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',
   '/juegos/umbral-de-sal/style.css','/juegos/umbral-de-sal/play.mjs','/juegos/umbral-de-sal/engine.mjs',
   '/juegos/ruta-de-carga/style.css','/juegos/ruta-de-carga/play.mjs','/juegos/ruta-de-carga/maps.mjs',
   '/juegos/pulso-orbital/style.css','/juegos/pulso-orbital/play.mjs',...games.map(game=>game.url),...Object.values(covers),'/art/overdrive-hero.webp','/art/icon-192.png','/art/icon-512.png','/art/nexo-icon.png'];

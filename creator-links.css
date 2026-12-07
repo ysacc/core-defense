@@ -1,0 +1,14 @@
+.creator-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  margin-block: 24px 8px;
+  padding-block: 12px;
+  border-top: 1px solid var(--border, #41465d);
+  color: var(--muted, #bdc6da);
+  font-size: .85rem;
+}
+.creator-links strong { color: var(--ink, #f0edf9); }
+.creator-links a { color: inherit; text-underline-offset: 3px; }
+.creator-links a:hover, .creator-links a:focus-visible { text-decoration: underline; }
