@@ -219,9 +219,29 @@ for (const category of categories) {
   });
 }
 
+const partnerCoverFiles = new Set(externalGames.length ? await readdir(new URL('art/playgama/',destination)) : []);
+const partnerPath = item => '/colaboradores/'+item.slug+'/';
+const partnerCover = item => item.provider==='playgama' && partnerCoverFiles.has(item.slug+'.webp')
+  ? '/art/playgama/'+item.slug+'.webp' : null;
+const partnerStyle = externalGames.length ? await versionedAsset('/colaboradores/style.css') : '';
+function partnerCards() {
+  return externalGames.map(item => {
+    const cover = partnerCover(item);
+    return `<li><a class="partner-card" href="${partnerPath(item)}">
+      ${cover?`<img src="${cover}" width="640" height="360" alt="" loading="lazy" decoding="async">`:''}
+      <div class="partner-card-copy"><span>${item.name}</span><strong>${escape(item.title)}</strong>
+      <span class="partner-card-action">${item.mode==='embed'?'Jugar':'Ver juego'} <span aria-hidden="true">→</span></span></div>
+    </a></li>`;
+  }).join('');
+}
+const partnerShowcase = externalGames.length ? `<section class="partner-showcase" aria-labelledby="partner-showcase-title">
+  <div class="partner-showcase-heading"><h2 id="partner-showcase-title">Juegos asociados</h2>
+    <a href="/colaboradores/">Ver todos →</a></div>
+  <ul class="partner-list">${partnerCards()}</ul></section>` : '';
+
 const portal = new URL('index.html', destination);
 const portalHtml = await readFile(portal, 'utf8');
-await writeFile(portal, portalHtml.replace('<!-- partner-navigation -->',externalGames.length?'<a href="/colaboradores/"><span aria-hidden="true">↗</span> Juegos asociados</a>':'').replace('<!-- ecosystem-navigation -->', ecosystem).replace('<!-- humble-editorial -->',humbleEditorial()).replace('<!-- category-directory -->','<nav aria-label="Guías por categoría"><h2>Explora por categoría</h2><ul>'+categoryLinks+'</ul></nav>').replace('<!-- game-directory -->',gameList(games)));
+await writeFile(portal, portalHtml.replace('</head>',partnerStyle?`<link rel="stylesheet" href="${partnerStyle}"></head>`:'</head>').replace('<!-- partner-showcase -->',partnerShowcase).replace('<!-- partner-navigation -->',externalGames.length?'<a href="/colaboradores/"><span aria-hidden="true">↗</span> Juegos asociados</a>':'').replace('<!-- ecosystem-navigation -->', ecosystem).replace('<!-- humble-editorial -->',humbleEditorial()).replace('<!-- category-directory -->','<nav aria-label="Guías por categoría"><h2>Explora por categoría</h2><ul>'+categoryLinks+'</ul></nav>').replace('<!-- game-directory -->',gameList(games)));
 for (const file of ['overdrive.html','chess-pro/index.html','zombie-siege/index.html','offline.html']) {
   const route = new URL(file,destination);
   const html = await readFile(route,'utf8');
@@ -236,19 +256,17 @@ if (externalGames.length) {
   const layout = (title,description,contents,frameOrigin='') => `<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} | Arcade Nexus</title>
 <meta name="description" content="${escape(description)}"><link rel="stylesheet" href="/portal.css">
-<link rel="stylesheet" href="/colaboradores/style.css">
+<link rel="stylesheet" href="${partnerStyle}">
 ${frameOrigin?`<meta http-equiv="Content-Security-Policy" content="frame-src ${frameOrigin}; object-src 'none'; base-uri 'none'">`:''}</head><body><main class="page partner-page">
 ${contents}</main></body></html>`;
   const title = 'Juegos asociados';
   const description = 'Descubre juegos de editores asociados en Arcade Nexus.';
-  const paths = externalGames.map(item=>'/colaboradores/'+item.slug+'/');
-  const list = externalGames.map((item,index)=>`<li><p>${item.name}</p><h2><a href="${paths[index]}">${escape(item.title)}</a></h2><p>${escape(item.description)}</p></li>`).join('');
   await writeFile(new URL('colaboradores/index.html',destination),layout(title,description,
-    `<a href="/">← Arcade Nexus</a><h1>${title}</h1><ul class="partner-list">${list}</ul>`));
+    `<a href="/">← Arcade Nexus</a><h1>${title}</h1><ul class="partner-list">${partnerCards()}</ul>`));
   await metadata('colaboradores/index.html','/colaboradores/',title,description,'/art/overdrive-hero.webp',
     {'@context':'https://schema.org','@type':'CollectionPage',name:title,url:origin+'/colaboradores/'});
-  for (const [index,item] of externalGames.entries()) {
-    const path = paths[index];
+  for (const item of externalGames) {
+    const path = partnerPath(item);
     const action = item.mode==='embed'
       ? `<p>Al abrirlo, se conectará con ${item.name}. El proveedor puede mostrar anuncios. <a href="/privacidad/">Privacidad</a></p>
 <p><button id="partner-launch" data-provider="${item.provider}" data-game="${item.slug}" data-title="${escape(item.title)}" data-url="${escape(item.url)}">Abrir juego</button>
@@ -261,7 +279,7 @@ ${item.sponsored?'<p>Podemos recibir una comisión por este enlace.</p>':''}`;
     await writeFile(new URL(file,destination),layout(item.title,item.description,
       `<a href="/colaboradores/">← Juegos asociados</a><h1>${escape(item.title)}</h1><p>${escape(item.description)}</p>
 <section class="partner-panel" aria-label="${item.name}">${action}</section>`,item.mode==='embed'?new URL(item.url).origin:''));
-    await metadata(file,path,item.title,item.description,'/art/overdrive-hero.webp',
+    await metadata(file,path,item.title,item.description,partnerCover(item) ?? '/art/overdrive-hero.webp',
       {'@context':'https://schema.org','@type':'VideoGame',name:item.title,description:item.description,
        url:origin+path,gamePlatform:'Web browser'});
   }
@@ -272,7 +290,7 @@ await writeFile(new URL('sitemap.xml',destination),
   urls.map(path=>'<url><loc>'+origin+path+'</loc></url>').join('')+'</urlset>');
 await writeFile(new URL('robots.txt',destination),'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /cuenta/\nSitemap: '+origin+'/sitemap.xml\n');
 
-const offline = ['/',...categories.map(categoryPath), '/offline.html','/rankings/',rankingPage,'/desafio/','/desafio/play.mjs','/desafio/questions.mjs','/controls.css','/overdrive.html','/chess-pro/','/zombie-siege/',
+const offline = ['/',...(partnerStyle?[partnerStyle,...externalGames.map(partnerCover).filter(Boolean)]:[]),...categories.map(categoryPath), '/offline.html','/rankings/',rankingPage,'/desafio/','/desafio/play.mjs','/desafio/questions.mjs','/controls.css','/overdrive.html','/chess-pro/','/zombie-siege/',
   '/chess-classic.mjs',roomClient,...Object.values(lobbyAssets),'/multiplayer/grid.css','/multiplayer/grid-rules.mjs','/chess-pro/rules.mjs',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),
   lobbyAssets['/zombie-siege/game.js'],siegeArt,'/zombie-siege/style.css','/arena3d.js','/vendor/three.module.js',
   catalog,catalogData,'/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',

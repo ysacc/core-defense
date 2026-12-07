@@ -1,9 +1,22 @@
 .partner-page { max-width: 1040px; }
 .partner-page h1 { font-size: clamp(2rem,7vw,4rem); line-height: 1.05; letter-spacing: -.04em; }
-.partner-list { list-style:none; margin:18px 0; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:14px; }
-.partner-list li,.partner-panel { padding:16px; background:#1c2235; border:1px solid #44506d; border-radius:14px; }
-.partner-list h2 { margin:4px 0; font-size:1.12rem; }
-.partner-list h2 a { text-decoration:underline; text-underline-offset:3px; }
+.partner-showcase { margin:24px 0; padding:clamp(12px,2vw,18px); border:1px solid var(--border,#44506d); border-radius:14px; background:var(--raised,#1c2235); }
+.partner-showcase-heading { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+.partner-showcase-heading h2 { margin:0; font-size:clamp(1.15rem,3vw,1.55rem); }
+.partner-showcase-heading a { text-decoration:underline; text-underline-offset:3px; font-size:.85rem; }
+.partner-list { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; }
+.partner-page .partner-list { margin:16px 0; }
+.partner-list li { min-width:0; }
+.partner-card { display:flex; flex-direction:column; height:100%; overflow:hidden; border:1px solid var(--border,#44506d); border-radius:12px; background:var(--background,#13192b); }
+.partner-card:hover,.partner-card:focus-visible { border-color:var(--muted,#adf4cb); }
+.partner-card img { width:100%; height:auto; display:block; aspect-ratio:16/9; object-fit:cover; }
+.partner-card-copy { display:grid; gap:5px; padding:10px; overflow-wrap:anywhere; }
+.partner-card-copy>span { color:var(--muted,#cad3e9); font-size:.78rem; }
+.partner-card-copy strong { color:var(--ink,#fff); font-size:.96rem; }
+.partner-card-copy .partner-card-action { color:var(--ink,#fff); text-decoration:underline; text-underline-offset:3px; }
+.partner-panel { padding:16px; background:#1c2235; border:1px solid #44506d; border-radius:14px; }
+@media(max-width:1150px) { .partner-list { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:620px) { .partner-list { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 .partner-panel iframe { display:block; width:100%; height:clamp(330px,70dvh,720px); border:1px solid #424e6c; background:#0f1321; border-radius:8px; }
 .partner-panel button { padding:8px 13px; }
 .partner-page :focus-visible { outline:2px solid #adf4cb; outline-offset:3px; }
