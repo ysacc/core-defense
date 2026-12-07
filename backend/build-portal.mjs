@@ -76,13 +76,14 @@ const roomClient = await versionedAsset('/chess-pro/online.mjs');
 const roomDependencies = {'/chess-pro/online.mjs':roomClient};
 const lobbyAssets = {
   '/chess-pro/play.mjs': await versionedAsset('/chess-pro/play.mjs',roomDependencies),
+  '/zombie-siege/game.js': await versionedAsset('/zombie-siege/game.js',roomDependencies),
   '/multiplayer/grid-play.mjs': await versionedAsset('/multiplayer/grid-play.mjs',roomDependencies),
   '/multiplayer/lobby.css': await versionedAsset('/multiplayer/lobby.css'),
   '/chess-pro/board.css': await versionedAsset('/chess-pro/board.css'),
   '/classic.js': await versionedAsset('/classic.js'),
   './sprint.mjs': await versionedAsset('/juegos/click-sprint/sprint.mjs'),
 };
-for (const file of ['chess-pro/index.html','juegos/ajedrez-clasico/index.html','juegos/tres-en-raya/index.html','juegos/cuatro-en-linea/index.html','juegos/gomoku/index.html','juegos/click-sprint/index.html','juegos/2048/index.html','juegos/memoria/index.html']){
+for (const file of ['zombie-siege/index.html','chess-pro/index.html','juegos/ajedrez-clasico/index.html','juegos/tres-en-raya/index.html','juegos/cuatro-en-linea/index.html','juegos/gomoku/index.html','juegos/click-sprint/index.html','juegos/2048/index.html','juegos/memoria/index.html']){
   const target = new URL(file,destination);
   let html = await readFile(target,'utf8');
   for(const [original,replacement] of Object.entries(lobbyAssets)) html = html.replaceAll(original,replacement);
@@ -200,7 +201,7 @@ await writeFile(new URL('robots.txt',destination),'User-agent: *\nAllow: /\nDisa
 
 const offline = ['/',...categories.map(categoryPath), '/offline.html','/rankings/',rankingPage,'/desafio/','/desafio/play.mjs','/desafio/questions.mjs','/controls.css','/overdrive.html','/chess-pro/','/zombie-siege/',
   '/chess-classic.mjs',roomClient,...Object.values(lobbyAssets),'/multiplayer/grid.css','/multiplayer/grid-rules.mjs','/chess-pro/rules.mjs',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),
-  '/zombie-siege/game.js','/zombie-siege/style.css','/arena3d.js','/vendor/three.module.js',
+  lobbyAssets['/zombie-siege/game.js'],'/zombie-siege/style.css','/arena3d.js','/vendor/three.module.js',
   catalog,catalogData,'/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',
   catalogStyle,controlsStyle,gameStyle,rankingStyle,'/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css',gameShell,gameProgress,'/game-motion.mjs',rankingScript,'/juegos/click-sprint/sprint.css',arcadeScript,'/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',
   ...games.map(game=>game.url),...Object.values(covers),'/art/overdrive-hero.webp','/art/icon-192.png','/art/icon-512.png'];

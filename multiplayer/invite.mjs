@@ -3,6 +3,7 @@ const pages = new Map([
   ['chess-pro','/chess-pro/'],
   ['ajedrez-clasico','/juegos/ajedrez-clasico/'],
   ['tres-en-raya','/juegos/tres-en-raya/'],
+  ['zombie-siege','/zombie-siege/'],
   ['gomoku','/juegos/gomoku/'],
   ['cuatro-en-linea','/juegos/cuatro-en-linea/'],
 ]);

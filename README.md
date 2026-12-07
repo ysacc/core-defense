@@ -58,6 +58,6 @@ La tienda en `/tienda/` usa créditos virtuales y reutiliza el historial de tran
 
 ### Multijugador
 
-La página `/multiplayer/` abre las salas de Chess Pro, Ajedrez clásico, Tres en Raya, Cuatro en Línea y Gomoku. El modo en línea requiere dos cuentas autenticadas. Las salas públicas aparecen mientras esperan rival y las privadas se comparten mediante un enlace corto.
+La página `/multiplayer/` abre las salas de Chess Pro, Ajedrez clásico, Tres en Raya, Cuatro en Línea, Gomoku y Zombie Siege. El modo en línea requiere dos cuentas autenticadas. Las salas públicas aparecen mientras esperan rival y las privadas se comparten mediante un enlace corto.
 
-Gomoku usa un tablero 13 × 13 y gana quien conecta cinco piedras. Usa el mismo sistema de turnos y control de versiones de las salas existentes. La migración aditiva `db/015-gomoku.sql` incorpora el juego al catálogo. Zombie Siege conserva el modo contra bots.
+Gomoku usa un tablero 13 × 13 y gana quien conecta cinco piedras. Usa el mismo sistema de turnos y control de versiones de las salas existentes. La migración aditiva `db/015-gomoku.sql` incorpora el juego al catálogo. Zombie Siege conserva el modo contra bots y añade partidas casuales de dos personas y Nova (bot). El anfitrión mantiene abierta la partida, inicia las oleadas y publica el estado; el servidor autentica a los participantes y acota los datos y acciones. El modo en línea no publica récords competitivos ni incluye el desafío de puntería.

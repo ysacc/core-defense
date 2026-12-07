@@ -66,7 +66,7 @@ before(async () => {
   await db.query(`WITH admin AS (INSERT INTO profiles(auth_subject) VALUES ($1) RETURNING id)
     INSERT INTO admin_users(profile_id) SELECT id FROM admin`, [admin]);
   app = createApp(pool, async token => {
-    if (![player, other, admin, 'gomoku-host', 'gomoku-guest'].includes(token)) throw new Error('Invalid test token');
+    if (![player, other, admin, 'gomoku-host', 'gomoku-guest', 'siege-host', 'siege-guest'].includes(token)) throw new Error('Invalid test token');
     return token;
   });
   if (process.env.TEST_HTTP) await app.listen({ port: 0, host: '127.0.0.1' });
@@ -415,4 +415,36 @@ test('Gomoku synchronizes a five-stone win for two authenticated players', async
   assert.equal(data.version, 9);
   assert.equal(data.result, 'w');
   assert.equal((await request('PUT', path + '/move', guest, {version: 9, move: [9, 9]})).status, 400);
+});
+
+test('Zombie Siege shares host snapshots and consumes guest commands once', async () => {
+  const host = 'siege-host';
+  const guest = 'siege-guest';
+  const base = '/api/multiplayer/zombie-siege/rooms';
+  const created = await request('POST',base+'/public',host);
+  assert.equal(created.status,200);
+  const path = base+'/'+created.data.id;
+  assert.equal((await request('GET',base)).data.some(room=>room.id===created.data.id),true);
+  assert.equal((await request('POST',path+'/join',guest)).data.ready,true);
+  const players = Array.from({length:3},()=>({hp:100,coins:100,score:0,alive:true,towers:[],enemies:[]}));
+  const snapshot = {wave:1,phase:'prep',paused:false,players};
+  const command = {action:'build',slot:19,type:0};
+  assert.equal((await request('PUT',path+'/snapshot',guest,{snapshot,acknowledged:[]})).status,403);
+  assert.equal((await request('GET',path,admin)).status,404);
+  assert.equal((await request('PUT',path+'/snapshot',host,{snapshot,acknowledged:[]})).status,200);
+  assert.equal((await request('POST',path+'/command',guest,{...command,slot:1})).status,409);
+  assert.equal((await request('POST',path+'/command',guest,command)).status,200);
+  const queued = await request('GET',path,host);
+  assert.equal(queued.data.commands.length,1);
+  assert.deepEqual((await request('GET',path,guest)).data.commands,[]);
+  await db.query(`UPDATE chess_rooms SET board=jsonb_set(board,'{updatedAt}','0') WHERE id=$1`,[created.data.id]);
+  snapshot.phase='fight';
+  players[1].coins=90;
+  players[1].towers.push({slot:19,type:0});
+  assert.equal((await request('PUT',path+'/snapshot',host,{
+    snapshot,acknowledged:[queued.data.commands[0].id],
+  })).status,200);
+  const synchronized = (await request('GET',path,guest)).data;
+  assert.deepEqual(synchronized.board,[snapshot]);
+  assert.deepEqual((await request('GET',path,host)).data.commands,[]);
 });

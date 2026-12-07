@@ -1,3 +1,4 @@
+import { onlineChess } from '/chess-pro/online.mjs';
 import * as T from '/vendor/three.module.js';
 const $=x=>document.getElementById(x),canvas=$('board');
 const defs=[['Barricada',10,0,1,0,0x94633d,'block'],['Mina',15,95,1,.6,0xe4ad44,'mine'],['Púas',20,5,.5,.65,0x9caebc,'spike'],['Cañón',35,30,1.1,3.3,0xffb45b,'gun'],['Ametralladora',45,8,.23,2.8,0x52d8ff,'rapid'],['Lanzagranadas',55,24,1.35,3.2,0xc8ed65,'area'],['Lanzallamas',65,9,.3,1.65,0xff713e,'flame'],['Francotirador',70,72,2.1,5,0xd4e5ff,'sniper'],['Tesla',85,28,.85,3,0xb38aff,'chain'],['Lanzacohetes',95,65,2.1,4,0xff7488,'area'],['Bombardeo',120,180,1,2.5,0xffdc76,'bomb']];
@@ -42,7 +43,7 @@ for (let lane = 0; lane < 3; lane++) {
       const slot = { id: slots.length, lane, x, z: zz, path: side === 0 };
       marker.userData.slot = slot;
       slots.push(slot);
-      if (lane === 0) pickables.push(marker);
+      pickables.push(marker);
     }
   }
   for (const x of [-8.35, 8.3]) {
@@ -60,9 +61,28 @@ const ring = new T.Mesh(ringGeometry, new T.MeshBasicMaterial({color: 0xd8f478, 
 ring.rotation.x = -Math.PI / 2;
 ring.visible = false;
 scene.add(ring);
-const playerSlots = slots.filter(slot => slot.lane === 0);
+let playerSlots = slots.filter(slot => slot.lane === 0);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cursor = 1;
+const mode = $('play-mode');
+let remote, sending = false, enemyId = 0, dirty = false, lastHeartbeat = 0;
+let acknowledged = new Set();
+const isOnline = () => mode.value === 'online';
+const isGuest = () => isOnline() && remote?.side === 'b';
+const activeLane = () => isGuest() ? 1 : 0;
+const hasMatch = () => !isOnline() || Boolean(remote?.ready && (!isGuest() || remote.board.length));
+const opponents = () => isGuest() ? [0,2] : [1,2];
+const baseName = id => isOnline()
+  ? (id === activeLane() ? 'Tú' : id === 2 ? 'Nova · BOT' : 'Rival')
+  : names[id];
+const online = onlineChess(syncRoom, {
+  game: 'zombie-siege', page: '/zombie-siege/', pollDelay: 850,
+  describe: state => !state.ready ? 'Esperando al segundo jugador.'
+    : state.side === 'w' ? 'Tu base es azul. Inicia la oleada cuando estés listo.'
+    : state.updatedAt && Date.now()-state.updatedAt>6500 && state.board[0]?.phase!=='end'
+      ? 'Esperando conexión con el anfitrión.'
+      : 'Tu base es ámbar. El anfitrión inicia las oleadas.',
+});
 const siege = $('siege');
 const fullscreen = $('fullscreen');
 fullscreen.hidden = !document.fullscreenEnabled || !siege.requestFullscreen;
@@ -84,7 +104,7 @@ document.addEventListener('fullscreenchange', () => {
 });
 const world=new T.Group();scene.add(world);const ray=new T.Raycaster(),mouse=new T.Vector2();let players,wave,phase,paused,selected,last=0,token=0,fx=[],clock=0,bonusTimer;
 function towerModel(t){let g=new T.Group(),d=defs[t.type],c=d[5];world.add(g);g.position.set(t.slot.x,.17,t.slot.z);if(d[6]==='block'){for(let j=0;j<3;j++)box(g,c,0,.22+j*.19,0,.32,.17,.85);for(let z of [-.32,.32])box(g,0x5d4b36,0,.38,z,.37,.75,.09)}else if(d[6]==='mine'||d[6]==='spike'){cyl(g,c,0,.08,0,.26,.14);for(let j=0;j<5;j++)cyl(g,0x384c54,0,.16,-.26+j*.13,.035,.17)}else{cyl(g,0x364849,0,.12,0,.39,.24);cyl(g,c,0,.27,0,.34,.09);box(g,0x51636a,0,.52,0,.48,.4,.45);box(g,c,0,.76,0,.38,.12,.35);for(let j=0;j<(d[6]==='rapid'?2:1);j++)box(g,0x26343a,.42,.58,j*.18,.7,.14,.14)}return g}
-function zombie(p,k){let g=new T.Group(),size=[1,.78,1.45,1.1][k];world.add(g);const skin=[0x8da960,0xabb777,0x718d68,0x9d8a58][k];const coat=[0x3b564b,0x74513d,0x46566a,0x655375][k];box(g,coat,0,.47,0,.33,.45,.37);orb(g,skin,0,.84,0,.19,.20,.19);for(const z of [-.075,.075])box(g,0xf7b866,-.16,.87,z,.052,.032,.037);box(g,0x263434,0,.58,0,.34,.05,.4);for(let z of [-.13,.13]){box(g,0x454a50,0,.15,z,.12,.3,.12);box(g,skin,-.2,.52,z,.44,.12,.12)}g.scale.setScalar(size);const hp=[30,18,110,65][k]+wave*7;return {g,x:7.6,hp,max:hp,k,slow:0}}
+function zombie(p,k){let g=new T.Group(),size=[1,.78,1.45,1.1][k];world.add(g);const skin=[0x8da960,0xabb777,0x718d68,0x9d8a58][k];const coat=[0x3b564b,0x74513d,0x46566a,0x655375][k];box(g,coat,0,.47,0,.33,.45,.37);orb(g,skin,0,.84,0,.19,.20,.19);for(const z of [-.075,.075])box(g,0xf7b866,-.16,.87,z,.052,.032,.037);box(g,0x263434,0,.58,0,.34,.05,.4);for(let z of [-.13,.13]){box(g,0x454a50,0,.15,z,.12,.3,.12);box(g,skin,-.2,.52,z,.44,.12,.12)}g.scale.setScalar(size);const hp=[30,18,110,65][k]+wave*7;return {g,id:++enemyId,x:7.6,hp,max:hp,k,slow:0}}
 function build(p,slot,type){let d=defs[type];if(!p.alive||p.coins<d[1]||p.towers.some(t=>t.slot===slot)||slot.lane!==p.id)return false;let path=['block','mine','spike','bomb'].includes(d[6]);if(slot.path!==path)return false;p.coins-=d[1];if(d[6]==='bomb'){for(let e of p.enemies)if(Math.abs(e.x-slot.x)<d[4])e.hp-=d[2];effect(slot.x,zlane(p.id),slot.x,zlane(p.id),d[5],d[6]);return true}let t={type,slot,hp:100,cd:0};t.g=towerModel(t);p.towers.push(t);return true}
 const glowMaterials = new Map();
 function effect(x, z, xx, zz, color, kind) {
@@ -118,19 +138,27 @@ function ui() {
   for (const p of players) {
     const card = playerCards[p.id];
     const hp = Math.max(0, Math.ceil(p.hp));
+    const label = baseName(p.id);
+    card.querySelector('b').textContent = label;
+    card.querySelector('progress').setAttribute('aria-label','Salud de '+label);
     card.querySelector('strong').textContent = Math.floor(p.coins) + ' monedas';
     card.querySelector('.metrics span').textContent = hp + ' PS';
     card.querySelector('progress').value = hp;
     card.querySelector('small').textContent = p.alive ? p.score + ' puntos' : 'Base eliminada';
   }
-  $('start').disabled = phase !== 'prep';
-  $('pause').disabled = phase !== 'fight';
+  const self = players[activeLane()];
+  $('start').disabled = !hasMatch() || isGuest() || phase !== 'prep';
+  $('pause').disabled = !hasMatch() || isGuest() || phase !== 'fight';
+  $('reset').hidden = isOnline();
   $('pause').textContent = paused ? 'Reanudar' : 'Pausa';
-  for (let i = 1; i <= 2; i++) {
-    $('send' + i).disabled = paused || phase !== 'fight' || wave < 3 || !players[i].alive || players[0].coins < 20 || !players[0].alive;
-  }
+  opponents().forEach((target,index)=>{
+    const button = $('send'+(index+1));
+    button.firstChild.textContent = 'Enviar a '+baseName(target).replace(' · BOT','')+' ';
+    button.disabled = !hasMatch() || sending || paused || phase !== 'fight' || wave < 3 ||
+      !players[target].alive || self.coins < 20 || !self.alive;
+  });
   [...$('shop').children].forEach((button, index) => {
-    button.disabled = paused || players[0].coins < defs[index][1] || !players[0].alive || !['prep', 'fight'].includes(phase);
+    button.disabled = !hasMatch() || paused || self.coins < defs[index][1] || !self.alive || !['prep', 'fight'].includes(phase);
     button.classList.toggle('selected', selected === index);
     button.setAttribute('aria-pressed', selected === index);
   });
@@ -140,18 +168,23 @@ defs.forEach((def, index) => {
   button.innerHTML = '<b>' + def[0] + '</b><small>' + def[1] + ' <span aria-label="monedas">◈</span></small>';
   button.onclick = () => {
     selected = index;
-    $('notice').textContent = def[0] + (pathTypes.includes(def[6]) ? ' · Coloca en el camino azul.' : ' · Coloca a un lado del camino azul.');
+    $('notice').textContent = def[0] + (pathTypes.includes(def[6]) ? ' · Coloca en tu camino.' : ' · Coloca a un lado de tu camino.');
     ui();
   };
   $('shop').append(button);
 });
 function reset(){token++;clearTimeout(bonusTimer);world.clear();fx=[];cursor=1;showCursor(null);wave=1;phase='prep';paused=false;selected=3;players=names.map((_,id)=>({id,coins:100,hp:100,score:0,alive:true,towers:[],enemies:[],left:0,spawn:0,startHP:100}));$('bonus').hidden=true;$('notice').textContent='Cada jugador empieza con 100 monedas. Construye tus defensas.';ui()}
 function chooseSlot(slot) {
-  if (!slot || paused || !['prep', 'fight'].includes(phase)) return;
+  if (!slot || !hasMatch() || sending || paused || !['prep', 'fight'].includes(phase)) return;
   cursor = playerSlots.indexOf(slot);
+  if (isGuest()) {
+    void sendCommand({action:'build',slot:slot.id,type:selected});
+    return;
+  }
   $('notice').textContent = build(players[0], slot, selected)
     ? defs[selected][0] + ' desplegada.'
     : 'Elige una posición libre y compatible con la defensa seleccionada.';
+  dirty = true;
   ui();
 }
 function showCursor(slot) {
@@ -162,7 +195,7 @@ function pointSlot(event) {
   const rect = canvas.getBoundingClientRect();
   mouse.set((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
   ray.setFromCamera(mouse, cam);
-  return gl ? ray.intersectObjects(pickables)[0]?.object.userData.slot :
+  return gl ? ray.intersectObjects(pickables).map(hit=>hit.object.userData.slot).find(slot=>slot.lane===activeLane()) :
     playerSlots.find(slot => Math.hypot(slot.x - mouse.x * 9, slot.z + mouse.y * 6) < .58);
 }
 canvas.onclick = event => chooseSlot(pointSlot(event));
@@ -185,13 +218,160 @@ canvas.onkeydown = event => {
     chooseSlot(playerSlots[cursor]);
   }
 };
-$('reset').onclick=reset;$('pause').onclick=()=>{paused=!paused;ui()};$('start').onclick=()=>{if(phase!=='prep')return;for(let p of players.filter(p=>p.alive)){if(p.id)bot(p);p.left=7+wave*2;p.spawn=0;p.startHP=p.hp}phase='fight';ui()};for(let i=1;i<=2;i++)$('send'+i).onclick=()=>{if(phase==='fight'&&!paused&&wave>=3&&players[0].alive&&players[i].alive&&players[0].coins>=20){players[0].coins-=20;players[i].left+=5;ui()}};
+$('reset').onclick = reset;
+$('pause').onclick = () => {
+  if (!hasMatch() || isGuest() || phase!=='fight') return;
+  paused = !paused;
+  dirty = true;
+  ui();
+};
+$('start').onclick = () => {
+  if (!hasMatch() || isGuest() || phase!=='prep') return;
+  for (const p of players.filter(p=>p.alive)) {
+    if (p.id===2 || (p.id===1 && !isOnline())) bot(p);
+    p.left = 7 + wave*2;
+    p.spawn = 0;
+    p.startHP = p.hp;
+  }
+  phase = 'fight';
+  dirty = true;
+  ui();
+};
+function raid(player,target) {
+  if (phase==='fight'&&!paused&&wave>=3&&player.alive&&players[target].alive&&player.coins>=20) {
+    player.coins-=20;
+    players[target].left+=5;
+    return true;
+  }
+  return false;
+}
+for (let i=1;i<=2;i++) $('send'+i).onclick = () => {
+  if (!hasMatch()) return;
+  const target = opponents()[i-1];
+  if (isGuest()) void sendCommand({action:'send',slot:target,type:0});
+  else if (raid(players[0],target)) ui();
+};
+
+async function sendCommand(command) {
+  if (sending) return;
+  sending = true;
+  const roomId = remote?.id;
+  try {
+    const state = await online.exchange('command','POST',command);
+    if (state && roomId===remote?.id) $('notice').textContent = 'Acción enviada a la partida.';
+  } finally {
+    if (roomId===remote?.id) sending = false;
+    ui();
+  }
+}
+function syncRoom(state) {
+  const prior = remote;
+  remote = state;
+  if (!prior) {
+    playerSlots = slots.filter(slot=>slot.lane===activeLane());
+    cursor = 1;
+    dirty = true;
+    $('notice').textContent = isGuest() ? 'Construye en la línea ámbar.' : 'Construye en la línea azul.';
+  }
+  if (isGuest() && state.board.length && prior?.updatedAt!==state.updatedAt) {
+    const {players:nextPlayers,wave:nextWave,phase:nextPhase,paused:nextPause} = state.board[0];
+    const ended = phase!=='end'&&nextPhase==='end';
+    wave = nextWave;
+    phase = nextPhase;
+    paused = nextPause;
+    nextPlayers.forEach((next,id)=>{
+      const current = players[id];
+      const towers = new Map(current.towers.map(t=>[t.slot.id+':'+t.type,t]));
+      const enemies = new Map(current.enemies.map(e=>[e.id,e]));
+      current.towers = next.towers.map(({slot,type})=>{
+        const key = slot+':'+type;
+        const tower = towers.get(key) ?? {slot:slots[slot],type};
+        towers.delete(key);
+        tower.g ??= towerModel(tower);
+        return tower;
+      });
+      current.enemies = next.enemies.map(({id:unitId,x,kind})=>{
+        const priorEnemy = enemies.get(unitId);
+        const enemy = priorEnemy ?? zombie(current,kind);
+        enemies.delete(unitId);
+        enemy.id = unitId;
+        enemy.x = x;
+        if (!priorEnemy) enemy.g.position.set(x,.1,zlane(id));
+        return enemy;
+      });
+      for (const obj of [...towers.values(),...enemies.values()]) world.remove(obj.g);
+      Object.assign(current,{hp:next.hp,coins:next.coins,score:next.score,alive:next.alive});
+    });
+    if (ended) reportEnd();
+  }
+  if (!isGuest()) {
+    for (const command of state.commands) {
+      if (acknowledged.has(command.id)) continue;
+      acknowledged.add(command.id);
+      if (phase==='end'||paused) continue;
+      if (command.action==='build') build(players[1],slots[command.slot],command.type);
+      else raid(players[1],command.slot);
+    }
+  }
+  ui();
+}
+let syncBusy = false;
+async function publish(now) {
+  if (!isOnline() || !remote?.ready || isGuest() || syncBusy || now-lastHeartbeat<800) return;
+  if (phase==='end' && !dirty && !acknowledged.size) return;
+  lastHeartbeat = now;
+  syncBusy = true;
+  const roomId = remote.id;
+  const ack = [...acknowledged];
+  const snapshot = {wave,phase,paused,players:players.map(p=>({
+    hp:Math.max(0,p.hp), coins:p.coins, score:p.score, alive:p.alive,
+    towers:p.towers.map(t=>({slot:t.slot.id,type:t.type})),
+    enemies:p.enemies.map(e=>({id:e.id,x:e.x,kind:e.k})),
+  }))};
+  dirty = false;
+  try {
+    const result = await online.exchange('snapshot','PUT',{snapshot,acknowledged:ack});
+    if (remote?.id!==roomId) return;
+    if (result) ack.forEach(id=>acknowledged.delete(id));
+    else dirty = true;
+  } finally {
+    syncBusy = false;
+  }
+}
+function reportEnd() {
+  const winner = players.find(p=>p.alive);
+  $('notice').textContent = winner ? 'Ganador: '+baseName(winner.id) : 'Todos eliminados';
+  if (!isOnline()) document.dispatchEvent(new Event('nexus-game-finished'));
+}
+function changeMode() {
+  online.leave();
+  remote = undefined;
+  sending = false;
+  acknowledged = new Set();
+  playerSlots = slots.filter(slot=>slot.lane===0);
+  $('online-room').hidden = !isOnline();
+  reset();
+  if (isOnline()) online.open();
+}
+mode.addEventListener('change',changeMode);
+const query = new URL(location.href).searchParams;
+const invite = query.get('room');
+if (invite || query.get('mode')==='online') mode.value='online';
+if (invite) {
+  $('invite-code').value=invite;
+  $('join-private').open=true;
+}
 function bonus(){phase='bonus';let mine=++token;let p=players[0];if(!p.alive){next();return}$('bonus').hidden=false;$('bonusTitle').textContent='Tiro al blanco · 15 segundos';let hits=0,active=0,grid=document.createElement('div');grid.className='targets';$('mini').replaceChildren(grid);for(let i=0;i<12;i++){let b=document.createElement('button');b.textContent='◎';b.onclick=()=>{if(token!==mine||phase!=='bonus'||active!==i)return;hits++;choose();$('message').textContent=hits+' aciertos'};grid.append(b)}function choose(){grid.children[active].classList.remove('active');active=(active+1+Math.floor(Math.random()*11))%12;grid.children[active].classList.add('active')}choose();$('message').textContent='Pulsa los blancos iluminados.';bonusTimer=setTimeout(()=>{if(token!==mine)return;let ranking=players.filter(q=>q.alive).map(q=>({q,h:q.id===0?hits:5+Math.floor(Math.random()*16)})).sort((a,b)=>b.h-a.h);ranking.forEach((x,i)=>{x.q.coins+=[50,30,15][i];x.q.score+=x.h});$('message').textContent='Resultados: '+ranking.map((x,i)=>names[x.q.id]+' +'+[50,30,15][i]).join(' · ');let b=document.createElement('button');b.textContent='Siguiente oleada';b.onclick=next;$('mini').replaceChildren(b);ui()},15000);ui()}
-function next(){token++;wave++;phase='prep';$('bonus').hidden=true;ui()}
-function tick(dt){for(let f of fx){f.ttl-=dt;if(f.ttl<=0)world.remove(f.m);else if(f.pulse)f.m.scale.setScalar(1+(1-f.ttl/.25)*2.5);}fx=fx.filter(f=>f.ttl>0);if(phase!=='fight'||paused)return;clock+=dt;for(let p of players.filter(p=>p.alive)){p.spawn-=dt;if(p.left>0&&p.spawn<=0){let k=wave%5===0&&p.left===1?2:(p.left%5===0?2:p.left%3===0?1:wave>3&&p.left%4===0?3:0);p.enemies.push(zombie(p,k));p.left--;p.spawn=Math.max(.42,1.1-wave*.04)}for(let t of p.towers){let d=defs[t.type];t.cd-=dt;if(t.cd>0||d[6]==='block')continue;let targets=p.enemies.filter(e=>e.hp>0&&Math.hypot(e.x-t.slot.x,zlane(p.id)-t.slot.z)<=d[4]).sort((a,b)=>a.x-b.x);if(!targets.length)continue;let first=targets[0],hit=d[6]==='area'?targets.filter(e=>Math.abs(e.x-first.x)<1.2):d[6]==='chain'?targets.slice(0,3):d[6]==='flame'||d[6]==='mine'?targets:targets.slice(0,1);for(let e of hit){e.hp-=d[2];if(d[6]==='spike')e.slow=1;effect(t.slot.x,t.slot.z,e.x,zlane(p.id),d[5],d[6])}t.cd=d[3];if(d[6]==='mine')t.hp=0}
+function next(){token++;wave++;dirty=true;phase='prep';$('bonus').hidden=true;ui()}
+function tick(dt){for(let f of fx){f.ttl-=dt;if(f.ttl<=0)world.remove(f.m);else if(f.pulse)f.m.scale.setScalar(1+(1-f.ttl/.25)*2.5);}fx=fx.filter(f=>f.ttl>0);if (isGuest()) {
+  for (const player of players) for (const enemy of player.enemies) {
+    enemy.g.position.x += (enemy.x-enemy.g.position.x)*Math.min(1,dt*7);
+  }
+  return;
+}if(phase!=='fight'||paused)return;clock+=dt;for(let p of players.filter(p=>p.alive)){p.spawn-=dt;if(p.left>0&&p.spawn<=0){let k=wave%5===0&&p.left===1?2:(p.left%5===0?2:p.left%3===0?1:wave>3&&p.left%4===0?3:0);p.enemies.push(zombie(p,k));p.left--;p.spawn=Math.max(.42,1.1-wave*.04)}for(let t of p.towers){let d=defs[t.type];t.cd-=dt;if(t.cd>0||d[6]==='block')continue;let targets=p.enemies.filter(e=>e.hp>0&&Math.hypot(e.x-t.slot.x,zlane(p.id)-t.slot.z)<=d[4]).sort((a,b)=>a.x-b.x);if(!targets.length)continue;let first=targets[0],hit=d[6]==='area'?targets.filter(e=>Math.abs(e.x-first.x)<1.2):d[6]==='chain'?targets.slice(0,3):d[6]==='flame'||d[6]==='mine'?targets:targets.slice(0,1);for(let e of hit){e.hp-=d[2];if(d[6]==='spike')e.slow=1;effect(t.slot.x,t.slot.z,e.x,zlane(p.id),d[5],d[6])}t.cd=d[3];if(d[6]==='mine')t.hp=0}
 for(let e of p.enemies){if(e.hp<=0){p.coins+=[3,4,10,7][e.k];p.score+=10;world.remove(e.g);continue}let block=p.towers.find(t=>defs[t.type][6]==='block'&&t.hp>0&&Math.abs(t.slot.x-e.x)<.42);if(block){block.hp-=dt*(e.k===2?45:18)}else e.x-=dt*[.8,1.5,.45,.72][e.k]*(e.slow>0?.5:1);e.slow-=dt;e.g.position.set(e.x,.1,zlane(p.id));if(!reducedMotion){const stride=Math.sin(clock*10+e.x);e.g.position.y+=Math.abs(stride)*.05;e.g.rotation.z=stride*.12;}if(e.x< -7.7){p.hp-=e.k===2?20:8;e.hp=0;world.remove(e.g)}}p.enemies=p.enemies.filter(e=>e.hp>0);for(let t of p.towers)if(t.hp<=0)world.remove(t.g);p.towers=p.towers.filter(t=>t.hp>0);if(p.hp<=0){p.alive=false;for(let e of p.enemies)world.remove(e.g);p.enemies=[];p.left=0}}
-let live=players.filter(p=>p.alive);if(live.length<=1){phase='end';$('notice').textContent=live.length?'Ganador: '+names[live[0].id]:'Todos eliminados';document.dispatchEvent(new Event('nexus-game-finished'));ui();return}if(live.every(p=>!p.left&&!p.enemies.length)){for(let p of live)p.coins+=25+(p.hp===p.startHP?15:0);bonus()}}
-let w=0,h=0,lastUI=0;function frame(t){let dt=Math.min(.05,(t-last)/1000||0);last=t;tick(dt);if(t-lastUI>200){ui();lastUI=t}if(canvas.clientWidth!==w||canvas.clientHeight!==h){w=canvas.clientWidth;h=canvas.clientHeight;renderer.setSize(w,h,false);let a=w/Math.max(1,h),v=Math.max(5.7,9.65/a);Object.assign(cam,{left:-v*a,right:v*a,top:v,bottom:-v});cam.updateProjectionMatrix()}renderer.render(scene,cam);requestAnimationFrame(frame)}reset();requestAnimationFrame(frame);
+let live=players.filter(p=>p.alive);if(live.length<=1){phase='end';dirty=true;reportEnd();ui();return}if(live.every(p=>!p.left&&!p.enemies.length)){for(let p of live)p.coins+=25+(p.hp===p.startHP?15:0);if(isOnline())next();else bonus()}}
+let w=0,h=0,lastUI=0;function frame(t){let dt=Math.min(.05,(t-last)/1000||0);last=t;tick(dt);void publish(t);if(t-lastUI>200){ui();lastUI=t}if(canvas.clientWidth!==w||canvas.clientHeight!==h){w=canvas.clientWidth;h=canvas.clientHeight;renderer.setSize(w,h,false);let a=w/Math.max(1,h),v=Math.max(5.7,9.65/a);Object.assign(cam,{left:-v*a,right:v*a,top:v,bottom:-v});cam.updateProjectionMatrix()}renderer.render(scene,cam);requestAnimationFrame(frame)}changeMode();requestAnimationFrame(frame);
 
 function createFlatRenderer(surface) {
   const ctx=surface.getContext('2d');
@@ -208,7 +388,7 @@ function createFlatRenderer(surface) {
         ctx.fillStyle='#344450';ctx.fillRect(w*.03,y-unit*.55,w*.94,unit*1.1);
         mark(-8,z,unit*.5,color(colors[p.id]));
         for(const slot of slots.filter(slot=>slot.lane===p.id))mark(slot.x,slot.z,unit*.29,slot.path?'#547486':p.id?'#52616a':'#8ddfff');
-        if (ring.visible && p.id === 0) mark(ring.position.x, ring.position.z, unit*.43, '#d8f478');
+        if (ring.visible && p.id === activeLane()) mark(ring.position.x, ring.position.z, unit*.43, '#d8f478');
         for(const t of p.towers)mark(t.slot.x,t.slot.z,unit*.4,color(defs[t.type][5]));
         for(const e of p.enemies)mark(e.x,z,unit*(e.k===2?.38:.23),'#a8db77');
       }

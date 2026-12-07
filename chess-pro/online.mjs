@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 
 export function onlineChess(onState,{
-  game='chess-pro', page='/chess-pro/', colors=['blancas','negras'],
+  game='chess-pro', page='/chess-pro/', colors=['blancas','negras'], pollDelay=3000, describe,
 }={}){
   const endpoint=game==='chess-pro'?'/chess/rooms':'/multiplayer/'+game+'/rooms';
   let room,revision=0,timer,lobbyTimer,busy=false,lastVersion=-1,pendingInvite,lobbyRequest=false;
@@ -34,7 +34,7 @@ export function onlineChess(onState,{
     if(state.version<lastVersion)return;
     onState(state);
     lastVersion=state.version;
-    message.textContent='Juegas con '+colors[state.side==='w'?0:1]+'.';
+    message.textContent=describe?.(state) ?? ('Juegas con '+colors[state.side==='w'?0:1]+'.');
   }
   function poll(api, generation){
     timer=setTimeout(async()=>{
@@ -50,7 +50,7 @@ export function onlineChess(onState,{
         if(error.status===401||error.status===404)return;
       }
       if(generation===revision)poll(api,generation);
-    },3000);
+    },pollDelay);
   }
   async function refreshLobby(){
     if(lobbyRequest||room)return;
@@ -165,7 +165,20 @@ export function onlineChess(onState,{
     else if(/^[a-fA-F0-9-]{36}$/.test(code))void connect(endpoint+'/'+encodeURIComponent(code)+'/join',code);
     else message.textContent='Revisa el código de invitación.';
   };
-  return {open,leave,get busy(){return busy},async move(move,version){
+  async function exchange(suffix, method, body){
+    if(!room)return null;
+    const generation=revision;
+    try {
+      const state=await api(endpoint+'/'+room+'/'+suffix,{method,body});
+      if(generation!==revision)return null;
+      accept(state);
+      return state;
+    } catch (error) {
+      if(generation===revision)showError(error);
+      return null;
+    }
+  }
+  return {open,leave,exchange,get busy(){return busy},async move(move,version){
     if(!room||busy)return;
     busy=true;
     const generation=revision;

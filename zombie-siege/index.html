@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Zombie Siege | Arcade Nexus</title>
   <link rel="stylesheet" href="/zombie-siege/style.css">
+  <link rel="stylesheet" href="/multiplayer/lobby.css">
 </head>
 <body>
 <main class="siege" id="siege">
@@ -12,7 +13,7 @@
     <div>
       <a class="back" href="/">← Arcade Nexus</a>
       <h1>Zombie <span>Siege</span></h1>
-      <p>Defiende tu base y sobrevive a Atlas y Nova.</p>
+      <p>Defiende tu base y sobrevive a las oleadas.</p>
     </div>
     <div class="toolbar">
       <button id="fullscreen" type="button" hidden>Pantalla completa</button>
@@ -21,6 +22,32 @@
   </header>
 
   <p class="orientation-tip">Gira el móvil para ampliar el tablero.</p>
+
+  <div class="siege-mode">
+    <label for="play-mode">Modo de juego</label>
+    <select id="play-mode"><option value="local">Contra bots</option><option value="online">Dos jugadores en línea</option></select>
+  </div>
+  <section id="online-room" class="room-panel" aria-labelledby="rooms-title" hidden>
+  <div id="lobby">
+    <div class="room-heading"><h2 id="rooms-title">Salas disponibles</h2><button id="refresh-rooms" type="button">Actualizar</button></div>
+    <p id="lobby-status" role="status"></p>
+    <ul id="room-list" aria-label="Salas públicas"></ul>
+    <div class="room-actions">
+      <button id="create-public" type="button">Crear sala pública</button>
+      <button id="create-room" type="button">Crear sala privada</button>
+    </div>
+    <details id="join-private"><summary>Tengo un código privado</summary>
+      <form id="join-room"><label for="invite-code">Código de invitación</label><input id="invite-code" required maxlength="36" autocomplete="off"><button>Unirse</button></form>
+    </details>
+  </div>
+  <p id="room-message" role="status"></p>
+  <a id="room-login" href="/cuenta/" target="_top" hidden>Iniciar sesión</a>
+  <div id="room-active" class="room-actions" hidden>
+    <button id="copy-invite" type="button" hidden>Copiar invitación</button>
+    <a id="room-link" target="_blank" rel="noopener" hidden>Abrir enlace de invitación</a>
+    <button id="leave-room" type="button">Volver a las salas</button>
+  </div>
+</section>
 
   <div class="players" id="players" aria-label="Estado de las bases"></div>
 
@@ -58,11 +85,11 @@
 
   <details class="help">
     <summary>Controles y reglas</summary>
-    <p>Juegas en la línea azul contra dos bots. Selecciona una defensa y toca su posición en el mapa. Con teclado, enfoca el mapa y usa las flechas y Enter.</p>
-    <p>Las trampas y barricadas van en el camino. Las torretas van a los lados. Supera cada oleada y juega el desafío de puntería para ganar monedas.</p>
+    <p>Selecciona una defensa y toca una posición en tu línea. En línea juegan dos personas y Nova, que controla el juego. Con teclado, enfoca el mapa y usa las flechas y Enter.</p>
+    <p>Las trampas y barricadas van en el camino. Las torretas van a los lados. Cada oleada superada da monedas. El desafío de puntería está disponible en el modo contra bots.</p>
   </details>
 </main>
-<script type="module" src="./game.js"></script>
+<script type="module" src="/zombie-siege/game.js"></script>
 <script>
   if (window !== parent) {
     const send = () => parent.postMessage("nexus-game-input", location.origin);

@@ -13,18 +13,23 @@ export function installChessRooms({pool,route,authenticate,object,fail}) {
     return {game:match.game_slug};
   });
 
-  for(const game of ['chess-pro','ajedrez-clasico',...Object.keys(gridGames)])
+  for(const game of ['chess-pro','ajedrez-clasico','zombie-siege',...Object.keys(gridGames)])
     installGame(game);
   function installGame(game) {
     const params={id:{type:'string',pattern:'^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}$'}};
     const classic=game==='ajedrez-clasico';
     const grid=gridGames[game];
+    const siege=game==='zombie-siege';
     const path=game==='chess-pro'?'/api/chess/rooms':'/api/multiplayer/'+game+'/rooms';
     const table='SELECT * FROM chess_rooms WHERE id=$1 AND game_slug=$2 AND expires_at>now()';
     const state=(room,profile)=>({
       id:room.id,game:room.game_slug,public:room.is_public,invite:room.invite_code,side:room.white===profile?'w':'b',ready:Boolean(room.black),
       board:classic?room.board.board:room.board,
       ...(classic?{moves:room.board.moves,result:room.board.result}:grid?{result:gridResult(room.board,grid)}:{}),
+      ...(siege?{
+        board:room.board.snapshot, updatedAt:room.board.updatedAt,
+        commands:room.white===profile?room.board.commands:[],
+      }:{}),
       turn:room.turn,version:room.version,lastMove:room.last_move,
     });
     function participant(room,profile) {
@@ -42,7 +47,7 @@ export function installChessRooms({pool,route,authenticate,object,fail}) {
       const code=isPublic?null:randomBytes(9).toString('base64url');
       const room=await one(db,`INSERT INTO chess_rooms(white,board,game_slug,is_public,invite_code,expires_at)
         VALUES ($1,$2,$3,$4,$5,now()+CASE WHEN $4 THEN interval '10 minutes' ELSE interval '24 hours' END) RETURNING *`,[
-        req.profile,JSON.stringify(classic?classicInitial():grid?gridBoard(grid):initialBoard()),game,isPublic,code,
+        req.profile,JSON.stringify(classic?classicInitial():grid?gridBoard(grid):siege?{snapshot:[],commands:[],updatedAt:0}:initialBoard()),game,isPublic,code,
       ]);
       return state(room,req.profile);
     });
@@ -69,6 +74,53 @@ export function installChessRooms({pool,route,authenticate,object,fail}) {
     });
     route('POST',path+'/:id/join',authenticate,params,null,req=>join(req,false));
     route('POST',path+'/invite/:code',authenticate,{code:invite},null,req=>join(req,true));
+
+    if (siege) {
+      const integer = (minimum, maximum) => ({type:'integer', minimum, maximum});
+      const number = (minimum, maximum) => ({type:'number', minimum, maximum});
+      const array = (items, maxItems) => ({type:'array', items, maxItems});
+      const snapshot = object({
+        wave:integer(1,10000), phase:{type:'string',enum:['prep','fight','end']}, paused:{type:'boolean'},
+        players:{...array(object({
+          hp:number(-100,100), coins:number(0,1e7), score:integer(0,1e7), alive:{type:'boolean'},
+          towers:array(object({slot:integer(0,53),type:integer(0,10)}),18),
+          enemies:array(object({id:integer(1,1e9),x:number(-8,8),kind:integer(0,3)}),500),
+        }),3), minItems:3},
+      });
+      const edit = (handler) => async req => transaction(pool, async db => {
+        const room = await one(db,table+' FOR UPDATE',[req.params.id,game]);
+        participant(room,req.profile);
+        if (!room.black) fail(409,'siege_waiting_for_player');
+        const board = handler(req,room);
+        const changed = await one(db,`UPDATE chess_rooms SET board=$2,version=version+1
+          WHERE id=$1 RETURNING *`,[room.id,JSON.stringify(board)]);
+        return state(changed,req.profile);
+      });
+      route('PUT',path+'/:id/snapshot',authenticate,params,object({
+        snapshot, acknowledged:array({type:'string',pattern:'^[a-f0-9]{24}$'},12),
+      }),edit((req,room)=>{
+        if (room.white!==req.profile) fail(403,'siege_host_required');
+        const now = Date.now();
+        if (now-room.board.updatedAt<450) fail(429,'siege_sync_rate');
+        const {snapshot:next,acknowledged} = req.body;
+        if (next.players.some((p,lane)=>p.towers.some(t=>Math.floor(t.slot/18)!==lane)))
+          fail(400,'siege_invalid_lane');
+        return {snapshot:[next],updatedAt:now,commands:room.board.commands.filter(c=>!acknowledged.includes(c.id))};
+      }));
+      route('POST',path+'/:id/command',authenticate,params,object({
+        action:{type:'string',enum:['build','send']}, slot:integer(0,2*18-1), type:integer(0,10),
+      }),edit((req,room)=>{
+        if (room.black!==req.profile) fail(403,'siege_guest_required');
+        const [current] = room.board.snapshot;
+        const {action,slot} = req.body;
+        if (!current || !current.players[1].alive || current.phase==='end'||current.paused||
+            (action==='build' ? slot<18 : current.phase!=='fight'||current.wave<3||![0,2].includes(slot)))
+          fail(409,'siege_action_unavailable');
+        if (room.board.commands.length>=12) fail(429,'siege_command_limit');
+        return {...room.board,commands:[...room.board.commands,{...req.body,id:randomBytes(12).toString('hex')}]};
+      }));
+      return;
+    }
 
     route('PUT',path+'/:id/move',authenticate,params,object({
       version:{type:'integer',minimum:0,maximum:10000},

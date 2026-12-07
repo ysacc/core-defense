@@ -464,3 +464,55 @@ test('Multijugador opens Gomoku online and lets guests switch to a local board',
   await cells.last().click();
   await expect(cells.last()).toHaveAttribute('data-side', 'w');
 });
+
+test('Zombie Siege synchronizes a guest defense and a host wave across two browsers', async ({browser,baseURL}) => {
+  let version = 0;
+  let ready = false;
+  let updatedAt = 0;
+  let board = [];
+  let commands = [];
+  const id = 'b627e145-cb26-4492-946f-51b9f1059855';
+  const host = await browser.newPage();
+  const guest = await browser.newPage();
+  for (const [side,page] of [['w',host],['b',guest]]) {
+    await page.route('**/nexus-auth.mjs',route=>route.fulfill({
+      contentType:'text/javascript',
+      body:`export async function session(){return {id:'${side}'}};export async function api(path,opts={}){
+        const response=await fetch('/api'+path,{method:opts.method||'GET',headers:{'content-type':'application/json'},body:opts.body?JSON.stringify(opts.body):undefined});
+        return response.json();
+      }`,
+    }));
+    await page.route('**/api/multiplayer/zombie-siege/rooms**', async route=>{
+      const request = route.request();
+      const path = new URL(request.url()).pathname;
+      if (path.endsWith('/join')) ready = true;
+      if (path.endsWith('/snapshot')) {
+        const {snapshot,acknowledged}=request.postDataJSON();
+        board=[snapshot];
+        updatedAt=Date.now();
+        commands=commands.filter(command=>!acknowledged.includes(command.id));
+        version++;
+      }
+      if (path.endsWith('/command')) {
+        commands.push({...request.postDataJSON(),id:'a'.repeat(24)});
+        version++;
+      }
+      const state={id,game:'zombie-siege',public:true,side,ready,version,board,updatedAt,commands:side==='w'?commands:[]};
+      await route.fulfill({json:path.endsWith('/rooms') && request.method()==='GET'?[{id,host:'Anfitrión'}]:state});
+    });
+    await page.goto(baseURL+'/zombie-siege/?mode=online');
+  }
+  await host.getByRole('button',{name:'Crear sala pública'}).click();
+  await expect(host.locator('#room-message')).toHaveText('Esperando al segundo jugador.');
+  await guest.getByRole('button',{name:'Unirme a la sala de Anfitrión'}).click();
+  await guest.getByRole('button',{name:/Barricada/}).click();
+  await guest.locator('#board').press('Enter');
+  await expect(host.locator('#players strong').nth(1)).toHaveText('90 monedas');
+  await expect(guest.locator('#players strong').nth(1)).toHaveText('90 monedas');
+  await host.getByRole('button',{name:'Iniciar oleada'}).click();
+  await expect(guest.locator('#phase')).toHaveText('Combate');
+  await host.getByRole('button',{name:'Pausa'}).click();
+  await expect(guest.locator('#phase')).toHaveText('En pausa');
+  await host.close();
+  await guest.close();
+});

@@ -111,3 +111,6 @@ canvas:focus-visible { outline-offset: -3px; }
   .arenahead, .arenafoot { padding: 5px 8px; }
   canvas { height: clamp(190px, 59dvh, 380px); }
 }
+.siege-mode { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.siege-mode select, #invite-code { color: inherit; background: #19272b; border: 1px solid #42565a; border-radius: 8px; padding: 8px; font: inherit; }
+#online-room { margin: 10px 0; }
