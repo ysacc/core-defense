@@ -54,7 +54,7 @@ function humbleEditorial() {
 await rm(destination,{recursive:true,force:true});
 await mkdir(destination,{recursive:true});
 const assets = [
-  'acerca','adsterra.mjs','admin','art','chess-pro','cuenta','desafio','inicio','juegos','multiplayer','privacidad','rankings','tienda','terminos','zombie-siege',
+  'acerca','adsterra.mjs','admin','art','chat','chess-pro','cuenta','desafio','inicio','juegos','multiplayer','privacidad','rankings','tienda','terminos','zombie-siege',
   'avatars.mjs','sidebar-radio.mjs','creator-links.css','hub.css','ranking.mjs','ranking.css','controls.css','invite.html','ad-manager.mjs','ad-display.mjs','arena3d.js','catalog.js','catalog-data.mjs','classic.js','game.js','game-shell.mjs','game-shell.css',
   'game-arcade.mjs','game-progress.mjs','save-2048.mjs','index.html','manifest.webmanifest','map.js','nexus.css','offline.html','overdrive.html',
   'partners.json','portal.css','privacy.mjs','pwa.mjs','style.css',
@@ -190,6 +190,12 @@ await writeFile(home,(await readFile(home,'utf8')).replace('/catalog.js',catalog
 const privacyPage = new URL('privacidad/index.html', destination);
 await writeFile(privacyPage,(await readFile(privacyPage,'utf8')).replace('/ad-display.mjs',displayScript));
 const hubStyle = await versionedAsset('/hub.css');
+const chatStyle = await versionedAsset('/chat/chat.css');
+const chatPage = new URL('chat/index.html',destination);
+await writeFile(chatPage,(await readFile(chatPage,'utf8')).replace('/hub.css',hubStyle).replace('/chat/chat.css',chatStyle));
+await metadata('chat/index.html','/chat/','Chat de Shami Gameplays | Arcade Nexus',
+  'Conversa con la comunidad de Shami Gameplays en Discord desde Arcade Nexus.', '/art/shami-gameplays.webp',
+  {'@context':'https://schema.org','@type':'WebPage',name:'Chat de Shami Gameplays',url:origin+'/chat/'});
 for (const page of ['multiplayer', 'rankings', 'desafio']) {
   const file=new URL(page+'/index.html',destination);
   await writeFile(file,(await readFile(file,'utf8')).replace('/hub.css',hubStyle).replace('/ad-display.mjs',displayScript));
@@ -356,7 +362,7 @@ for (const path of gamingPages) {
   await writeFile(file,html.replace('<!-- creator-tile -->',creatorTile).replace('</main>',creatorLinks+'</main>')
     .replace('</head>',`<link rel="stylesheet" href="${creatorStyle}"></head>`));
 }
-const urls = ['/',...(externalGames.length?['/colaboradores/',...externalGames.map(x=>'/colaboradores/'+x.slug+'/')]:[]),...categories.map(categoryPath),...games.map(game=>game.url),'/acerca/','/desafio/','/rankings/','/tienda/','/multiplayer/','/privacidad/','/terminos/'];
+const urls = ['/',...(externalGames.length?['/colaboradores/',...externalGames.map(x=>'/colaboradores/'+x.slug+'/')]:[]),...categories.map(categoryPath),...games.map(game=>game.url),'/acerca/','/desafio/','/rankings/','/tienda/','/multiplayer/','/chat/','/privacidad/','/terminos/'];
 await writeFile(new URL('sitemap.xml',destination),
   '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
   urls.map(path=>'<url><loc>'+origin+path+'</loc></url>').join('')+'</urlset>');
