@@ -90,8 +90,8 @@ function updateForm(section, row = {}) {
 }
 const usd=new Intl.NumberFormat('es',{style:'currency',currency:'USD'});
 const labels={
-  launch_requests:'Aperturas solicitadas', frames_loaded:'Marcos cargados', exits_before_load:'Cierres antes de cargar',day:'Fecha',revenue_cents:'Ingresos estimados (USD)',cost_cents:'Costos (USD)',
-  ad_impressions:'Impresiones',title:'Juego',starts:'Partidas iniciadas',closes:'Cierres válidos',
+  launch_requests:'Aperturas solicitadas', frames_loaded:'Marcos cargados', exits_before_load:'Cierres antes de cargar',day:'Fecha',revenue_cents:'Ingresos reportados (USD)',cost_cents:'Costos (USD)',
+  ad_impressions:'Impresiones reportadas',title:'Juego',starts:'Partidas iniciadas',closes:'Cierres válidos',
   average_seconds:'Duración media (s)',external_id:'ID del bloque',enabled:'Activa'};
 function renderSummary({totals,games,display_ready:displayReady}){
   const view=element('div'),cards=element('dl');
@@ -99,12 +99,13 @@ function renderSummary({totals,games,display_ready:displayReady}){
   const recorded=totals.reported_days>0;
   const revenue=Number(totals.revenue_cents),cost=Number(totals.cost_cents),impressions=Number(totals.ad_impressions);
   const metrics=[
-    ['Ingresos estimados',recorded?usd.format(revenue/100):'Sin reportes'],
+    ['Ingresos publicitarios reportados',recorded?usd.format(revenue/100):'Sin reportes'],
     ['Costos registrados',recorded?usd.format(cost/100):'Sin reportes'],
     ['Resultado estimado',recorded?usd.format((revenue-cost)/100):'Sin reportes'],
-    ['Impresiones de anuncios',recorded?impressions:'Sin reportes'],
+    ['Impresiones del proveedor',recorded?impressions:'Sin reportes'],
     ['Ingresos por mil impresiones',impressions?usd.format(revenue*10/impressions):'Sin datos'],
     ['Vistas del catálogo con consentimiento',totals.catalog_views],
+    ['Partidas propias iniciadas con cuenta',games.reduce((total,game)=>total+Number(game.starts),0)],
   ];
   for(const [label,value] of metrics){
     const card=element('div');
@@ -112,11 +113,11 @@ function renderSummary({totals,games,display_ready:displayReady}){
   }
   const edit=element('button','Registrar ingresos y costos');
   edit.type='button';edit.onclick=()=>load(1);
-  view.append(element('p','Últimos 30 días · '+totals.reported_days+' días con reporte. Importes en USD.'),cards,edit,
-    element('p',displayReady?'Configuración del proveedor disponible. Revisa el estado en Publicidad.':'Publicación de anuncios bloqueada en el servidor.'),
+  view.append(element('p','Últimos 30 días · '+totals.reported_days+' días con reporte manual. Importes en USD.'),cards,edit,
+    element('p',displayReady?'El servidor tiene un proveedor configurado. Confirma la entrega en su panel de informes.':'Publicación de anuncios bloqueada en el servidor.'),
     element('h3','Qué revisar'));
   const tips=element('ul');
-  if(!recorded)tips.append(element('li','Registra impresiones e ingresos del informe diario de AdSense para evaluar el rendimiento.'));
+  if(!recorded)tips.append(element('li','Registra las cifras del informe del proveedor cuando estén disponibles.'));
   if(recorded && cost>revenue)tips.append(element('li','Los costos registrados superan los ingresos estimados. Revisa el gasto y el rendimiento antes de ampliarlo.'));
   if(games.length){
     tips.append(element('li',games[0].title+' encabeza los inicios de partida registrados ('+games[0].starts+').'));
@@ -124,7 +125,7 @@ function renderSummary({totals,games,display_ready:displayReady}){
     if(candidate)tips.append(element('li','Revisa el tutorial y la estabilidad de '+candidate.title+'. Menos de la mitad de sus inicios tienen un cierre válido registrado.'));
   }else tips.append(element('li','Aún no hay partidas registradas para comparar juegos.'));
   view.append(tips,element('h3','Juegos por partidas iniciadas'),
-    element('p','Incluye partidas de usuarios con cuenta. Los ingresos se reportan para el sitio completo.'),
+    element('p','Incluye partidas de usuarios con cuenta. Los ingresos reportados corresponden al sitio completo. Las aperturas de juegos asociados se consultan en su propia sección.'),
     renderRows({},games.map(({title,starts,closes,average_seconds})=>({title,starts,closes,average_seconds}))));
   return view;
 }

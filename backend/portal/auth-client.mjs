@@ -49,7 +49,7 @@ export async function api(path, { method = 'GET', body, authenticated = true, ke
       daily_not_eligible:'Termina una sesión antes de reclamar tu recompensa.',
       score_limit:'Espera un minuto antes de enviar otra puntuación.',
       display_locked:'El piloto está bloqueado en el servidor. Puedes guardar los datos de la ubicación con el anuncio apagado.',
-      invalid_display_placement:'El piloto solo admite la ubicación dentro del catálogo. Usa adsense como proveedor y un ID de bloque numérico.',
+      invalid_display_placement:'El piloto solo admite la ubicación dentro del catálogo. Usa adsense con un ID de bloque numérico o adsterra con el identificador banner.',
       invalid_report_day:'Elige una fecha válida que no sea futura.',
       impressions_required:'Indica las impresiones reportadas cuando ingreses ingresos.',
       chess_room_not_found:'La sala no existe, venció o no tienes acceso.',
