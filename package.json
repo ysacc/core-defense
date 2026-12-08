@@ -1,0 +1,11 @@
+{
+  "name": "arcade-nexus-portal",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "prebuild": "npm --prefix backend ci --include=dev",
+    "build": "npm --prefix backend run build:portal"
+  }
+}

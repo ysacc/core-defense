@@ -4,10 +4,9 @@ frontend:
     preBuild:
       commands:
         - nvm use 22
-        - npm --prefix backend ci
     build:
       commands:
-        - npm --prefix backend run build:portal
+        - npm run build
   artifacts:
     baseDirectory: public
     files:

@@ -2,6 +2,8 @@
 
 El manifiesto `amplify.yml` compila el frontend existente y publica `public/`. Los datos y la identidad siguen en Neon. Las reglas candidatas están en [amplify-rewrites.json](amplify-rewrites.json) y requieren aplicación y validación en el proyecto de Amplify. Mantén DNS y producción en Vercel durante el piloto.
 
+La raíz contiene un `package.json` para el flujo automático de Amplify. Si la consola conserva una configuración propia, usa `npm install` para instalar, `npm run build` para compilar y `public` como carpeta de salida. La compilación instala las dependencias fijadas en `backend/package-lock.json`.
+
 ## Preparación del piloto
 
 1. Verifica en la cuenta y región de AWS que Amplify Basic está disponible a US$0, que el uso comercial previsto cumple sus condiciones y que no se habilitaron planes ni recursos con cargos. Revisa el comportamiento al superar las cuotas. Usa primero el dominio temporal de Amplify.
