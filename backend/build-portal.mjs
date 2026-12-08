@@ -17,40 +17,6 @@ const origin = url.origin;
 const ecosystem = ecosystemNavigation(process.env, origin);
 const adVerification = adsenseVerification(process.env, origin);
 const externalGames = partnerCatalog(process.env);
-function humbleEditorial() {
-  const store = new URL('https://www.humblebundle.com/store');
-  let storefront = store;
-  try {
-    const configured = new URL(process.env.PUBLIC_HUMBLE_AFFILIATE_URL ?? '');
-    if (configured.protocol === 'https:' && ['www.humblebundle.com','humblebundle.com'].includes(configured.hostname)
-        && !configured.username && !configured.password && !configured.port) storefront = configured;
-  } catch {}
-  const partner = storefront.searchParams.get('partner');
-  const products = [
-    ['slay-the-spire','Slay the Spire','Construcción de mazos','26803e9dd0f85ce45babf465d23e65330e6dcf6f'],
-    ['into-the-breach','Into the Breach','Estrategia por turnos','41a53f1249e86c10bef5bb5df21e3b9ec0e3fecf'],
-    ['dead-cells','Dead Cells','Acción roguelite','017deb63573cae2bc0721c29eab9d6532b36bb98'],
-    ['dredge','DREDGE','Exploración y misterio','05fe37354b7d5a337aecf5a1f6db975406ebe6d8'],
-  ];
-  const cards = products.map(([slug,title,genre,cover]) => {
-    const link = new URL('/store/'+slug,store);
-    if (partner) link.searchParams.set('partner',partner);
-    return `<li><a class="humble-game" href="${escape(link.href)}" target="_blank" rel="noopener${partner?' sponsored':''}">
-      <img alt="" width="320" height="180" loading="lazy" referrerpolicy="no-referrer"
-        src="https://hb-prd.imgix.net/product-media/${cover}.jpg?w=480&amp;h=270&amp;fit=crop&amp;auto=format">
-      <span class="humble-game-copy"><strong>${escape(title)}</strong><span>${escape(genre)}</span><span class="humble-action">Ver en Humble ↗</span></span>
-    </a></li>`;
-  }).join('');
-  const storeSponsored = storefront.href!==store.href;
-  return `<section class="humble-card" aria-labelledby="humble-title">
-    <div class="humble-heading"><h2 id="humble-title">Juegos de PC en Humble Bundle</h2>
-      <a href="${escape(storefront.href)}" target="_blank" rel="noopener${storeSponsored?' sponsored':''}">Ver tienda ↗</a>
-    </div>
-    <ul class="humble-grid">${cards}</ul>
-    ${storeSponsored?'<p>Podemos recibir una comisión por compras realizadas desde enlaces de afiliado.</p>':''}
-  </section>`;
-}
-
 await rm(destination,{recursive:true,force:true});
 await mkdir(destination,{recursive:true});
 const assets = [
@@ -281,7 +247,7 @@ function partnerCards() {
 }
 const portal = new URL('index.html', destination);
 const portalHtml = await readFile(portal, 'utf8');
-await writeFile(portal, portalHtml.replace('<!-- ecosystem-navigation -->', ecosystem).replace('<!-- humble-editorial -->',humbleEditorial()).replace('<!-- category-directory -->','<nav aria-label="Guías por categoría"><h2>Explora por categoría</h2><ul>'+categoryLinks+'</ul></nav>').replace('<!-- game-directory -->',gameList([...games,...partnerTiles.map(item=>({...item,desc:item.description}))])));
+await writeFile(portal, portalHtml.replace('<!-- ecosystem-navigation -->', ecosystem).replace('<!-- category-directory -->','<nav aria-label="Guías por categoría"><h2>Explora por categoría</h2><ul>'+categoryLinks+'</ul></nav>').replace('<!-- game-directory -->',gameList([...games,...partnerTiles.map(item=>({...item,desc:item.description}))])));
 for (const file of ['overdrive.html','chess-pro/index.html','zombie-siege/index.html','offline.html']) {
   const route = new URL(file,destination);
   const html = await readFile(route,'utf8');
