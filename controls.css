@@ -35,3 +35,30 @@
 @media (max-width: 560px) {
   :is(main, .room-panel) :is(select,textarea,input:not([type=checkbox],[type=radio])) {font-size:16px}
 }
+
+/* Shared controls for page actions, separate from the cells and keys inside games. */
+:is(.nexus-game-actions, .room-actions, .room-heading, .store-action, .account-actions) :is(button,a),
+:is(.hub-link,.partner-toolbar button,.account-back,.nexus .play-link) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 10px;
+  text-underline-offset: 3px;
+}
+:is(.nexus-game-actions, .room-actions, .room-heading, .store-action, .account-panel, #avatar-dialog) button:disabled {
+  cursor: not-allowed;
+  opacity: .65;
+}
+:is(.hub, .account, .store, .partner-workspace, .nexus-play-page) :is(a,button,summary):focus-visible {
+  outline: 3px solid var(--game-accent, #cdb5ff);
+  outline-offset: 3px;
+}
+:is(.nexus-game-actions, .room-actions, .store-action, .account-actions) {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+@media (max-width: 600px) {
+  .account-actions a { padding-block: 7px; }
+  .partner-toolbar .partner-back { display: inline-flex; align-items: center; min-height: 44px; }
+}

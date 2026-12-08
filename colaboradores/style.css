@@ -61,3 +61,20 @@
   .partner-workspace:not(:fullscreen):not(.partner-expanded) .partner-toolbar h1 {flex:0 0 auto;white-space:normal;}
   .partner-game-description {display:none;}
 }
+
+.partner-toolbar { overflow-y: auto; }
+.partner-provider {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  min-height: 44px;
+  color: #cedaf5;
+  font-size: .82rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media(max-width:760px) {
+  .partner-provider { justify-content: center; min-width: 32px; }
+  .partner-provider-name { display: none; }
+}

@@ -32,3 +32,5 @@ games.push({id:'umbral-de-sal',title:'Umbral de Sal',category:'Estrategia',
   desc:'Explora cinco sectores inundados, combate por turnos y mejora tu equipo para escapar.',
   url:'/juegos/umbral-de-sal/',accent:'#99ede0',glow:'#25485a'});
 export default games;
+
+export const featuredSlugs = ['chess-pro', 'partner-playgama-moto-x3m', 'space-survivor', 'partner-playgama-bubble-shooter-tap--pop', 'click-sprint', '2048'];

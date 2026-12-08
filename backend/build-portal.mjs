@@ -2,7 +2,7 @@ import { cp, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/pro
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
-import games from '../catalog-data.mjs';
+import games, { featuredSlugs } from '../catalog-data.mjs';
 import {categories,gameTips,categoryPath} from './game-discovery.mjs';
 import { ecosystemNavigation } from './ecosystem.mjs';
 import { partnerCatalog } from './partner-catalog.mjs';
@@ -158,13 +158,15 @@ await writeFile(privacyPage,(await readFile(privacyPage,'utf8')).replace('/ad-di
 const hubStyle = await versionedAsset('/hub.css');
 const chatStyle = await versionedAsset('/chat/chat.css');
 const chatPage = new URL('chat/index.html',destination);
-await writeFile(chatPage,(await readFile(chatPage,'utf8')).replace('/hub.css',hubStyle).replace('/chat/chat.css',chatStyle));
+await writeFile(chatPage,(await readFile(chatPage,'utf8')).replace('/hub.css',hubStyle).replace('/chat/chat.css',chatStyle)
+  .replace('</head>',`<link rel="stylesheet" href="${controlsStyle}"></head>`));
 await metadata('chat/index.html','/chat/','Chat de Shami Gameplays | Arcade Nexus',
   'Conversa con la comunidad de Shami Gameplays en Discord desde Arcade Nexus.', '/art/shami-gameplays.webp',
   {'@context':'https://schema.org','@type':'WebPage',name:'Chat de Shami Gameplays',url:origin+'/chat/'});
 for (const page of ['multiplayer', 'rankings', 'desafio']) {
   const file=new URL(page+'/index.html',destination);
-  await writeFile(file,(await readFile(file,'utf8')).replace('/hub.css',hubStyle).replace('/ad-display.mjs',displayScript));
+  await writeFile(file,(await readFile(file,'utf8')).replace('/hub.css',hubStyle).replace('/ad-display.mjs',displayScript)
+    .replace('</head>',page==='multiplayer' ? `<link rel="stylesheet" href="${controlsStyle}"></head>` : '</head>'));
 }
 const rankingPage = await versionedAsset('/rankings/page.mjs',{'/catalog-data.mjs':catalogData,'/ranking.mjs':rankingScript,
   '/* RANKING_COVERS */ {}':JSON.stringify(covers)});
@@ -247,7 +249,7 @@ function partnerCards() {
 }
 const portal = new URL('index.html', destination);
 const portalHtml = await readFile(portal, 'utf8');
-await writeFile(portal, portalHtml.replace('<!-- ecosystem-navigation -->', ecosystem).replace('<!-- category-directory -->','<nav aria-label="Guías por categoría"><h2>Explora por categoría</h2><ul>'+categoryLinks+'</ul></nav>').replace('<!-- game-directory -->',gameList([...games,...partnerTiles.map(item=>({...item,desc:item.description}))])));
+await writeFile(portal, portalHtml.replace('<!-- ecosystem-navigation -->', ecosystem).replace('<!-- category-directory -->','<nav aria-label="Guías por categoría"><h2>Explora por categoría</h2><ul>'+categoryLinks+'</ul></nav>'));
 for (const file of ['overdrive.html','chess-pro/index.html','zombie-siege/index.html','offline.html']) {
   const route = new URL(file,destination);
   const html = await readFile(route,'utf8');
@@ -263,7 +265,7 @@ if (externalGames.length) {
   const layout = (title,description,contents,frameOrigin='') => `<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${escape(title)} | Arcade Nexus</title>
 <meta name="description" content="${escape(description)}"><link rel="stylesheet" href="/portal.css">
-<link rel="stylesheet" href="${partnerStyle}">
+<link rel="stylesheet" href="${partnerStyle}"><link rel="stylesheet" href="${controlsStyle}">
 ${frameOrigin?`<meta http-equiv="Content-Security-Policy" content="frame-src ${frameOrigin}; object-src 'none'; base-uri 'none'">`:''}</head><body${frameOrigin?' class="partner-play"':''}><main class="${frameOrigin?'partner-workspace':'page partner-page'}">
 ${contents}</main></body></html>`;
   const title = 'Juegos asociados';
@@ -282,6 +284,7 @@ ${contents}</main></body></html>`;
   <h1 title="${title}">${title}</h1>
   <p class="partner-game-description">${description}</p>
   <button id="partner-fullscreen" type="button" hidden aria-pressed="false">Pantalla completa</button>
+  <a class="partner-provider" href="${escape(item.url)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir juego en ${escape(item.name)}" title="Abrir juego en ${escape(item.name)}"><span aria-hidden="true">↗</span><span class="partner-provider-name">Abrir en ${escape(item.name)}</span></a>
   <a class="partner-privacy" href="/privacidad/">Privacidad</a>
 </header>
 <section class="partner-stage" aria-label="Reproductor de ${title}" data-provider="${item.provider}"
@@ -314,10 +317,25 @@ const creatorProfiles = [
 const creatorAnchors = creatorProfiles.map(([name,url])=>`<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${name}</a>`).join('');
 const creatorLinks = '<nav class="creator-links" aria-label="Redes de Shami Gameplays"><strong>Shami Gameplays</strong>'+
   creatorAnchors+'</nav>';
-const creatorTile = `<template id="creator-tile"><article class="creator-tile" aria-label="Shami Gameplays">
+const creatorCard = `<article class="creator-tile" aria-label="Shami Gameplays">
   <figure><img src="/art/shami-gameplays.webp" width="480" height="480" loading="lazy" alt="Logo de Shami Gameplays"></figure>
   <div><h3>Shami Gameplays</h3><nav aria-label="Canales de Shami Gameplays">${creatorAnchors}</nav></div>
-</article></template>`;
+</article>`;
+const creatorTile = `<template id="creator-tile">${creatorCard}</template>`;
+const initialGames = [...games.map(game=>({
+  slug:game.id, title:game.title, url:game.url, categoryName:game.category, cover:covers[game.id],
+})),...partnerTiles].sort((a,b)=>a.title.localeCompare(b.title,'es',{numeric:true}));
+const coverImage = game => game.cover
+  ? `<img src="${escape(game.cover)}" alt="" width="512" height="320" loading="lazy" decoding="async">` : '';
+const initialTiles = initialGames.map(game=>`<article class="tile"><a href="${escape(game.url)}">
+  <figure>${coverImage(game)}</figure><div class="tile-copy">
+  <small>${escape(game.provider ? game.categoryName+' · '+game.provider : game.categoryName)}</small>
+  <h3>${escape(game.title)}</h3></div></a></article>`);
+initialTiles.splice(5,0,creatorCard);
+const initialSpotlight = featuredSlugs.map(slug=>initialGames.find(game=>game.slug===slug)).filter(Boolean).slice(0,4)
+  .map(game=>`<a class="discovery-cover" href="${escape(game.url)}">${coverImage(game)}<span>${escape(game.title)}</span></a>`).join('');
+const initialChips = ['Todos los juegos',...new Set([...games.map(game=>game.category),...partnerTiles.map(game=>game.categoryName)])]
+  .map((title,i)=>`<button type="button" aria-pressed="${i===0}">${escape(title)}</button>`).join('');
 const gamingPages = ['index.html','multiplayer/index.html','rankings/index.html','desafio/index.html','tienda/index.html',
   ...games.map(game=>'juegos/'+game.id+'/index.html'),
   ...categories.map(category=>categoryPath(category).slice(1)+'index.html'),
@@ -325,7 +343,9 @@ const gamingPages = ['index.html','multiplayer/index.html','rankings/index.html'
 for (const path of gamingPages) {
   const file = new URL(path,destination);
   const html = await readFile(file,'utf8');
-  await writeFile(file,html.replace('<!-- creator-tile -->',creatorTile).replace('</main>',creatorLinks+'</main>')
+  await writeFile(file,html.replace('<!-- creator-tile -->',creatorTile)
+    .replace('<!-- initial-spotlight -->',initialSpotlight).replace('<!-- initial-chips -->',initialChips)
+    .replace('<!-- initial-catalog -->',initialTiles.join('')).replace('</main>',creatorLinks+'</main>')
     .replace('</head>',`<link rel="stylesheet" href="${creatorStyle}"></head>`));
 }
 const urls = ['/',...(externalGames.length?['/colaboradores/',...externalGames.map(x=>'/colaboradores/'+x.slug+'/')]:[]),...categories.map(categoryPath),...games.map(game=>game.url),'/acerca/','/desafio/','/rankings/','/tienda/','/multiplayer/','/chat/','/privacidad/','/terminos/'];
@@ -341,7 +361,7 @@ const offline = ['/',...(partnerStyle?[partnerStyle,...externalGames.map(partner
   radioScript,creatorStyle,hubStyle,catalogStyle,avatarModule,controlsStyle,gameStyle,rankingStyle,'/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css',gameShell,gameProgress,'/game-motion.mjs',rankingScript,'/juegos/click-sprint/sprint.css',arcadeScript,'/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',
   '/juegos/umbral-de-sal/style.css','/juegos/umbral-de-sal/play.mjs','/juegos/umbral-de-sal/engine.mjs',
   '/juegos/ruta-de-carga/style.css','/juegos/ruta-de-carga/play.mjs','/juegos/ruta-de-carga/maps.mjs',
-  '/juegos/pulso-orbital/style.css','/juegos/pulso-orbital/play.mjs',...games.map(game=>game.url),...Object.values(covers),'/art/overdrive-hero.webp','/art/icon-192.png','/art/icon-512.png','/art/nexo-icon.png'];
+  '/juegos/pulso-orbital/style.css','/juegos/pulso-orbital/play.mjs',...games.map(game=>game.url),...Object.values(covers),'/art/overdrive-hero-small.webp','/art/overdrive-hero.webp','/art/icon-192.png','/art/icon-512.png','/art/nexo-icon.png'];
 const resolved = (await Promise.all(offline.map(async path => {
   const file = path === '/overdrive' ? 'overdrive.html' : path.endsWith('/') ? path.slice(1)+'index.html' : path.slice(1);
   try { return [path,await readFile(new URL(file,destination))]; } catch (error) {

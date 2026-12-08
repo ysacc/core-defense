@@ -1,5 +1,5 @@
 import { showAvatar } from './avatars.mjs';
-import offlineCatalog from './catalog-data.mjs';
+import offlineCatalog, { featuredSlugs } from './catalog-data.mjs';
 
 const $ = id => document.getElementById(id);
 const local = {
@@ -105,7 +105,6 @@ function selectGames(query) {
   return result;
 }
 
-const featuredSlugs = ['chess-pro', 'partner-playgama-moto-x3m', 'space-survivor', 'partner-playgama-bubble-shooter-tap--pop', 'click-sprint', '2048'];
 function discoveryCard(game) {
   const link = node('a', null, 'discovery-cover');
   link.href = game.url;
@@ -254,6 +253,7 @@ import('/nexus-auth.mjs').then(async client => {
   render();
 }).catch(() => {});
 renderCategories();
+render();
 
 get('/api/partners').then(items => {
   const list = $('partners').querySelector('ul');
