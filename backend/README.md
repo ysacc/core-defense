@@ -70,3 +70,7 @@ El catálogo exige una preferencia explícita para Adsterra, respeta el benefici
 ### Cargas diarias de NexoDistrito
 
 La portada raíz incrementa un contador diario en hora de Lima mediante `POST /api/activity/district-view`. La petición no lleva cookies ni identificadores y la tabla solo guarda fecha y total. El informe autenticado en **Administración → NexoDistrito · cargas diarias** muestra hasta 30 días. Las cifras corresponden a cargas registradas, incluidas recargas. Las solicitudes de navegadores deben proceder del mismo origen de la portada.
+
+### Aportes voluntarios
+
+`https://nexodistrito.lat/apoya/` enlaza al perfil público oficial de Ko-fi. Para habilitar la opción de Yape, agrega el QR oficial de cobro como `art/yape-cobro.png` y vuelve a compilar. Si falta ese archivo, la opción de Yape queda oculta. Los aportes se completan en cada plataforma y no se vinculan a una cuenta de Arcade Nexus.

@@ -12,3 +12,5 @@
 .creator-links strong { color: var(--ink, #f0edf9); }
 .creator-links a { color: inherit; text-underline-offset: 3px; }
 .creator-links a:hover, .creator-links a:focus-visible { text-decoration: underline; }
+.creator-support { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted,#bdc6da); font-size: .88rem; text-underline-offset: 3px; }
+.creator-support:hover,.creator-support:focus-visible { text-decoration: underline; }

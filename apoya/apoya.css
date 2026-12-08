@@ -1,0 +1,39 @@
+:root {
+  color-scheme: dark;
+  --ink: #faf8ff;
+  --muted: #c3bdd9;
+  --line: #4d4367;
+  --lime: #d0fa79;
+  font: 16px/1.55 system-ui,sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; color: var(--ink); background: radial-gradient(ellipse at 68% 6%,#2c2245,transparent 45rem),#111321; }
+a { color: inherit; text-underline-offset: 3px; }
+a:focus-visible,summary:focus-visible { outline: 3px solid #cdb5ff; outline-offset: 4px; }
+.support-header, main { width: min(calc(100% - 28px),1200px); margin-inline: auto; }
+.support-header { min-height: 62px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 20px; border-bottom: 1px solid var(--line); }
+.support-home { font-weight: 850; text-decoration: none; }
+.support-header a + a { font-size: .92rem; }
+main { padding-block: clamp(20px,4vw,54px); }
+.support-intro {
+  display: grid;
+  grid-template-columns: minmax(105px, 210px) minmax(0,1fr);
+  align-items: center;
+  gap: clamp(14px,4vw,48px);
+  padding: clamp(16px,4vw,48px);
+  border: 1px solid var(--line);
+  border-radius: 21px;
+  background: linear-gradient(135deg,#312349,#1a2032);
+}
+.support-intro img { display: block; width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--line); }
+h1 { margin: 0; font-size: clamp(2rem,5.5vw,4.4rem); line-height: 1.03; letter-spacing: -.05em; text-wrap: balance; }
+p { color: var(--muted); }
+.support-intro p { max-width: 52ch; margin: 12px 0 0; }
+.support-options { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,280px),1fr)); gap: 14px; }
+.support-card { min-width: 0; padding: clamp(16px,3vw,26px); border: 1px solid var(--line); border-radius: 16px; background: #1b2032; }
+.support-card h3 { margin: 0; font-size: 1.28rem; }
+.support-button { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border-radius: 9px; font-weight: 800; color: #1b2312; background: var(--lime); text-decoration: none; }
+.support-button:hover { background: #e1ffa6; }
+.yape-qr { display: block; width: min(100%,220px); height: auto; padding: 8px; border-radius: 12px; background: white; }
+.support-card summary { width: fit-content; cursor: pointer; padding: 8px 0; text-decoration: underline; }
+@media (max-width: 520px) { .support-intro { grid-template-columns: minmax(0,1fr); } .support-intro img { width: min(100%,115px); } }

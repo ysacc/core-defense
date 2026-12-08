@@ -20,7 +20,7 @@ const externalGames = partnerCatalog(process.env);
 await rm(destination,{recursive:true,force:true});
 await mkdir(destination,{recursive:true});
 const assets = [
-  'acerca','adsterra.mjs','admin','art','chat','chess-pro','cuenta','desafio','inicio','juegos','multiplayer','privacidad','rankings','tienda','terminos','zombie-siege',
+  'acerca','adsterra.mjs','admin','apoya','art','chat','chess-pro','cuenta','desafio','inicio','juegos','multiplayer','privacidad','rankings','tienda','terminos','zombie-siege',
   'avatars.mjs','sidebar-radio.mjs','creator-links.css','hub.css','ranking.mjs','ranking.css','controls.css','invite.html','ad-manager.mjs','ad-display.mjs','arena3d.js','catalog.js','catalog-data.mjs','classic.js','game.js','game-shell.mjs','game-shell.css',
   'game-arcade.mjs','game-progress.mjs','save-2048.mjs','index.html','manifest.webmanifest','map.js','nexus.css','offline.html','overdrive.html',
   'partners.json','portal.css','privacy.mjs','pwa.mjs','style.css',
@@ -314,6 +314,23 @@ ${item.sponsored?'<p>Podemos recibir una comisión por este enlace.</p>':''}</se
        url:origin+path,gamePlatform:'Web browser'});
   }
 }
+const supportPage = new URL('apoya/index.html',destination);
+const supportMarkup = await readFile(supportPage,'utf8');
+const yapeQr = new URL('art/yape-cobro.png',destination);
+let yapeSection = '';
+try {
+  const png = await readFile(yapeQr);
+  if(!png.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))throw new Error('El QR de Yape debe ser PNG.');
+  yapeSection = `<article class="support-card"><h3>Yape · Perú</h3>
+  <p>Escanea el QR con Yape y elige un monto en soles. Verifica el nombre del destinatario antes de confirmar.</p>
+  <details><summary>Mostrar QR de Yape</summary>
+  <img class="yape-qr" src="/art/yape-cobro.png" width="220" height="220" loading="lazy" alt="QR de pago de Shami Gameplays en Yape">
+  <p><a href="/art/yape-cobro.png" download>Guardar QR</a></p></details></article>`;
+} catch(error) {
+  if(error.code!=='ENOENT')throw error;
+}
+await writeFile(supportPage,supportMarkup.replace('<!-- yape-support -->',yapeSection));
+
 const creatorStyle = await versionedAsset('/creator-links.css');
 const creatorProfiles = [
   ['Facebook','https://www.facebook.com/ShamiGameplays'],
@@ -324,7 +341,7 @@ const creatorProfiles = [
 ];
 const creatorAnchors = creatorProfiles.map(([name,url])=>`<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${name}</a>`).join('');
 const creatorLinks = '<nav class="creator-links" aria-label="Redes de Shami Gameplays"><strong>Shami Gameplays</strong>'+
-  creatorAnchors+'</nav>';
+  creatorAnchors+'</nav><a class="creator-support" href="https://nexodistrito.lat/apoya/">Apoyar a Shami Gameplays ↗</a>';
 const creatorCard = `<article class="creator-tile" aria-label="Shami Gameplays">
   <figure><img src="/art/shami-gameplays.webp" width="480" height="480" loading="lazy" alt="Logo de Shami Gameplays"></figure>
   <div><h3>Shami Gameplays</h3><nav aria-label="Canales de Shami Gameplays">${creatorAnchors}</nav></div>
@@ -365,7 +382,7 @@ const robots = pilotNoIndex ? 'User-agent: *\nDisallow: /api/\nDisallow: /identi
   'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /cuenta/\nSitemap: '+origin+'/sitemap.xml\n';
 await writeFile(new URL('robots.txt',destination),robots);
 if(pilotNoIndex){
-  for(const file of [...new Set([...urls.map(path=>path.slice(1)+'index.html'),...gamingPages,'inicio/index.html','admin/index.html','cuenta/index.html','invite.html','overdrive.html','chess-pro/index.html','zombie-siege/index.html'])]){
+  for(const file of [...new Set([...urls.map(path=>path.slice(1)+'index.html'),...gamingPages,'inicio/index.html','apoya/index.html','admin/index.html','cuenta/index.html','invite.html','overdrive.html','chess-pro/index.html','zombie-siege/index.html'])]){
     const target=new URL(file,destination);
     const html=await readFile(target,'utf8');
     if(!html.includes('name="robots"'))await writeFile(target,html.replace('</head>','<meta name="robots" content="noindex"></head>'));
