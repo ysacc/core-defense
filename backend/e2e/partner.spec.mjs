@@ -18,7 +18,7 @@ test('a partner card opens on the first tap and preserves attribution and fullsc
   await expect(fallback).toHaveAttribute('target','_blank');
   await iframe.contentFrame().getByRole('button',{name:'Jugar'}).tap();
   await expect(iframe.contentFrame().getByRole('button',{name:'Toque recibido'})).toBeVisible();
-  const fullscreen=page.getByRole('button',{name:/Pantalla completa|Ampliar vista/});
+  const fullscreen=page.locator('#partner-fullscreen');
   await fullscreen.tap();
   await expect(fullscreen).toHaveAttribute('aria-pressed','true');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
