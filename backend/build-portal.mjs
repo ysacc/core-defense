@@ -168,6 +168,14 @@ for (const page of ['multiplayer', 'rankings', 'desafio']) {
   await writeFile(file,(await readFile(file,'utf8')).replace('/hub.css',hubStyle).replace('/ad-display.mjs',displayScript)
     .replace('</head>',page==='multiplayer' ? `<link rel="stylesheet" href="${controlsStyle}"></head>` : '</head>'));
 }
+for(const [path,title,description,image] of [
+  ['multiplayer','Multijugador','Entra a una sala pública o invita a un amigo a jugar en Arcade Nexus.','/art/zombie-siege.webp'],
+  ['desafio','Desafío diario de cálculo mental','Resuelve diez operaciones de cálculo mental en el desafío diario de Arcade Nexus.','/art/2048.webp'],
+]){
+  const route='/'+path+'/';
+  await metadata(path+'/index.html',route,title+' | Arcade Nexus',description,image,
+    {'@context':'https://schema.org','@type':'WebPage',name:title,url:origin+route});
+}
 const rankingPage = await versionedAsset('/rankings/page.mjs',{'/catalog-data.mjs':catalogData,'/ranking.mjs':rankingScript,
   '/* RANKING_COVERS */ {}':JSON.stringify(covers)});
 const rankingsDocument = new URL('rankings/index.html',destination);
