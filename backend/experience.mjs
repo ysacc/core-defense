@@ -229,6 +229,18 @@ export function installExperience({ pool, route, authenticate, admin, walletOper
       (SELECT count(converted_at)::int FROM consented_visits WHERE first_seen>=now()-interval '30 days') AS conversions_30d,
       (SELECT coalesce(sum(amount) FILTER (WHERE amount>0),0)::text FROM wallet_transactions) AS issued,
       (SELECT coalesce(-sum(amount) FILTER (WHERE amount<0),0)::text FROM wallet_transactions) AS spent`));
+  route('POST','/api/activity/district-view',null,null,null,async(req,reply)=>{
+    if(req.headers.origin!=='https://nexodistrito.lat' || req.headers['sec-fetch-site']!=='same-origin'){
+      fail(403,'district_origin_denied');
+    }
+    await pool.query(`INSERT INTO district_page_views (day,views)
+      VALUES ((now() AT TIME ZONE 'America/Lima')::date,1)
+      ON CONFLICT (day) DO UPDATE SET views=district_page_views.views+1`);
+    return reply.code(204).send();
+  });
+  route('GET','/api/admin/district-traffic',admin,null,null,()=>rows(pool,`
+    SELECT day::text AS day,views::text AS district_views FROM district_page_views
+    WHERE day >= (now() AT TIME ZONE 'America/Lima')::date - 29 ORDER BY day DESC`));
   route('GET','/api/admin/catalog-traffic',admin,null,null,()=>rows(pool,`
     WITH utc AS (SELECT (now() AT TIME ZONE 'UTC')::date AS today)
     SELECT day::text AS day,count(*)::int AS catalog_views

@@ -66,3 +66,7 @@ El adaptador está desactivado por defecto. Configura los identificadores de uni
 Tras desplegar el backend y el portal, la activación requiere `ADSTERRA_DISPLAY_ENABLED=true` y la ubicación `home-feed` habilitada en **Administración → Publicidad**, con proveedor `adsterra` e identificador externo `banner`. Se sirve un banner por carga del catálogo, de 468×60 si está configurado y cabe, o de 300×250 si cabe. Deshabilitar la ubicación o el proveedor detiene las nuevas cargas. La misma ubicación admite AdSense con su configuración existente.
 
 El catálogo exige una preferencia explícita para Adsterra, respeta el beneficio sin anuncios y respeta Global Privacy Control. Si hay una plataforma TCF, la unidad solo se solicita cuando la señal confirma que el RGPD no aplica. Sin plataforma TCF, se exige la aceptación informada de Adsterra en Privacidad. Las pruebas locales usan claves de prueba y no contactan al proveedor. Los identificadores son públicos para el navegador únicamente cuando se publica la ubicación.
+
+### Cargas diarias de NexoDistrito
+
+La portada raíz incrementa un contador diario en hora de Lima mediante `POST /api/activity/district-view`. La petición no lleva cookies ni identificadores y la tabla solo guarda fecha y total. El informe autenticado en **Administración → NexoDistrito · cargas diarias** muestra hasta 30 días. Las cifras corresponden a cargas registradas, incluidas recargas. Las solicitudes de navegadores deben proceder del mismo origen de la portada.

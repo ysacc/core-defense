@@ -10,6 +10,7 @@ const sections = [
       revenue_cents:(row.revenue_cents ?? 0)/100,cost_cents:(row.cost_cents ?? 0)/100}) },
   { title:'Estadísticas', path:'/admin/statistics' },
   { title:'Juegos asociados · últimos 30 días', path:'/admin/partner-traffic' },
+  { title:'NexoDistrito · cargas diarias (hora de Lima)', path:'/admin/district-traffic' },
   { title:'Vistas del catálogo con consentimiento', path:'/admin/catalog-traffic' },
   { title:'Retención D1/D7', path:'/admin/retention' },
   { title:'Juegos', path:'/admin/games', key:'slug', url:key=>'/admin/games/'+key,
@@ -90,6 +91,7 @@ function updateForm(section, row = {}) {
 }
 const usd=new Intl.NumberFormat('es',{style:'currency',currency:'USD'});
 const labels={
+  district_views:'Cargas de la portada',
   launch_requests:'Aperturas solicitadas', frames_loaded:'Marcos cargados', exits_before_load:'Cierres antes de cargar',day:'Fecha',revenue_cents:'Ingresos reportados (USD)',cost_cents:'Costos (USD)',
   ad_impressions:'Impresiones reportadas',title:'Juego',starts:'Partidas iniciadas',closes:'Cierres válidos',
   average_seconds:'Duración media (s)',external_id:'ID del bloque',enabled:'Activa'};

@@ -32,6 +32,7 @@ before(async () => {
   await db.exec(await readFile(new URL('../../db/014-nexus-store.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/015-gomoku.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/018-partner-pilot.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../../db/019-district-page-views.sql',import.meta.url),'utf8'));
   // PGlite has one underlying connection. Hold its transaction lock until release.
   const pool = {
     query: (...args) => db.query(...args),
@@ -463,4 +464,19 @@ test('partner pilot stores consented-client launch stages once and restricts rep
   assert.deepEqual((await request('GET','/api/admin/partner-traffic',admin)).data,[{
     provider:'playgama',game_slug:'fixture',launch_requests:1,frames_loaded:0,exits_before_load:1,
   }]);
+});
+
+test('counts aggregate NexoDistrito loads and restricts the daily report', async()=>{
+  const url='/api/activity/district-view';
+  assert.equal((await app.inject({method:'POST',url})).statusCode,403);
+  assert.equal((await app.inject({method:'POST',url,headers:{origin:'https://nexodistrito.lat','sec-fetch-site':'cross-site'}})).statusCode,403);
+  for(const _ of [1,2]){
+    assert.equal((await app.inject({method:'POST',url,headers:{origin:'https://nexodistrito.lat','sec-fetch-site':'same-origin'}})).statusCode,204);
+  }
+  const report='/api/admin/district-traffic';
+  assert.equal((await request('GET',report,player)).status,403);
+  const {data,status}=await request('GET',report,admin);
+  assert.equal(status,200);
+  assert.equal(data[0].district_views,'2');
+  assert.deepEqual(Object.keys(data[0]).sort(),['day','district_views']);
 });
