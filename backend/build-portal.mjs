@@ -352,7 +352,17 @@ const urls = ['/',...(externalGames.length?['/colaboradores/',...externalGames.m
 await writeFile(new URL('sitemap.xml',destination),
   '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
   urls.map(path=>'<url><loc>'+origin+path+'</loc></url>').join('')+'</urlset>');
-await writeFile(new URL('robots.txt',destination),'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /cuenta/\nSitemap: '+origin+'/sitemap.xml\n');
+const pilotNoIndex = process.env.PUBLIC_ROBOTS_NOINDEX==='1';
+const robots = pilotNoIndex ? 'User-agent: *\nDisallow: /api/\nDisallow: /identity/\n' :
+  'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /cuenta/\nSitemap: '+origin+'/sitemap.xml\n';
+await writeFile(new URL('robots.txt',destination),robots);
+if(pilotNoIndex){
+  for(const file of [...new Set([...urls.map(path=>path.slice(1)+'index.html'),...gamingPages,'inicio/index.html','admin/index.html','cuenta/index.html','invite.html','overdrive.html','chess-pro/index.html','zombie-siege/index.html'])]){
+    const target=new URL(file,destination);
+    const html=await readFile(target,'utf8');
+    if(!html.includes('name="robots"'))await writeFile(target,html.replace('</head>','<meta name="robots" content="noindex"></head>'));
+  }
+}
 
 const offline = ['/',...(partnerStyle?[partnerStyle,...externalGames.map(partnerCover).filter(Boolean)]:[]),...categories.map(categoryPath), '/offline.html','/rankings/',rankingPage,'/desafio/','/desafio/play.mjs','/desafio/questions.mjs','/controls.css','/overdrive.html','/chess-pro/','/zombie-siege/',
   '/chess-classic.mjs',roomClient,...Object.values(lobbyAssets),'/multiplayer/grid.css','/multiplayer/grid-rules.mjs','/chess-pro/rules.mjs',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),

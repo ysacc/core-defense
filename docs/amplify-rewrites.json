@@ -1,0 +1,62 @@
+[
+  {
+    "source": "/api/<*>",
+    "target": "https://br-square-recipe-bbd2biyf-arcadenexus.compute.c-15.us-east-1.aws.neon.tech/api/<*>",
+    "status": "200",
+    "condition": null
+  },
+  {
+    "source": "/identity/<*>",
+    "target": "https://br-square-recipe-bbd2biyf-arcadenexus.compute.c-15.us-east-1.aws.neon.tech/identity/<*>",
+    "status": "200",
+    "condition": null
+  },
+  {
+    "source": "/r/<*>",
+    "target": "/invite.html",
+    "status": "200",
+    "condition": null
+  },
+  {
+    "source": "/overdrive",
+    "target": "/overdrive.html",
+    "status": "200",
+    "condition": null
+  },
+  {
+    "source": "/anime/<*>",
+    "target": "https://anime.nexodistrito.lat/<*>",
+    "status": "302",
+    "condition": null
+  },
+  {
+    "source": "/manga/<*>",
+    "target": "https://manga.nexodistrito.lat/<*>",
+    "status": "302",
+    "condition": null
+  },
+  {
+    "source": "/mangas/<*>",
+    "target": "https://manga.nexodistrito.lat/<*>",
+    "status": "302",
+    "condition": null
+  },
+  {
+    "source": "/manhwa/<*>",
+    "target": "https://manga.nexodistrito.lat/<*>",
+    "status": "302",
+    "condition": null
+  },
+  {
+    "source": "/noticias/<*>",
+    "target": "https://news.nexodistrito.lat/<*>",
+    "status": "302",
+    "condition": null
+  },
+  {
+    "source": "/news/<*>",
+    "target": "https://news.nexodistrito.lat/<*>",
+    "status": "302",
+    "condition": null
+  }
+]
