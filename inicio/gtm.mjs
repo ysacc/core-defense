@@ -4,36 +4,33 @@ const key = 'nexodistrito-analytics-consent';
 const preference = document.querySelector('#district-analytics');
 
 if (location.origin === origin && location.pathname === '/' && preference) {
-  let loaded = false;
-  function consentState(analytics) {
+  window.dataLayer ??= [];
+  function tag() { window.dataLayer.push(arguments); }
+  function readPreference() {
+    try { return localStorage.getItem(key) === 'yes'; }
+    catch { return false; }
+  }
+  function consentState(accepted) {
     return {
-      analytics_storage: analytics,
+      analytics_storage: accepted ? 'granted' : 'denied',
       ad_storage: 'denied',
       ad_user_data: 'denied',
       ad_personalization: 'denied',
     };
   }
-  function tag() { window.dataLayer.push(arguments); }
   function sync() {
-    try { preference.checked = localStorage.getItem(key) === 'yes'; }
-    catch { preference.checked = false; }
-    if (!preference.checked) {
-      if (loaded) {
-        tag('consent', 'update', consentState('denied'));
-        location.reload();
-      }
-      return;
-    }
-    if (loaded) return;
-    loaded = true;
-    window.dataLayer ??= [];
-    tag('consent', 'default', consentState('granted'));
-    window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
-    const script = document.createElement('script');
-    script.async = true;
-    script.src = 'https://www.googletagmanager.com/gtm.js?id=' + id;
-    document.head.append(script);
+    preference.checked = readPreference();
+    tag('consent', 'update', consentState(preference.checked));
   }
+
+  preference.checked = readPreference();
+  tag('consent', 'default', consentState(preference.checked));
+  window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = 'https://www.googletagmanager.com/gtm.js?id=' + id;
+  document.head.append(script);
+
   preference.closest('label').hidden = false;
   preference.addEventListener('change', () => {
     try { localStorage.setItem(key, preference.checked ? 'yes' : 'no'); } catch {}
@@ -41,5 +38,4 @@ if (location.origin === origin && location.pathname === '/' && preference) {
   });
   window.addEventListener('storage', event => { if (event.key === key || event.key === null) sync(); });
   window.addEventListener('pageshow', event => { if (event.persisted) sync(); });
-  sync();
 }
