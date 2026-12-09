@@ -340,8 +340,10 @@ const creatorProfiles = [
   ['YouTube','https://www.youtube.com/@shamigameplays9'],
 ];
 const creatorAnchors = creatorProfiles.map(([name,url])=>`<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${name}</a>`).join('');
-const creatorLinks = '<nav class="creator-links" aria-label="Redes de Shami Gameplays"><strong>Shami Gameplays</strong>'+
-  creatorAnchors+'</nav><a class="creator-support" href="https://nexodistrito.lat/apoya/">Apoyar a Shami Gameplays ↗</a>';
+const creatorLinks = `<footer class="creator-footer">
+  <div class="creator-footer-brand"><img src="/art/shami-gameplays.webp" width="42" height="42" loading="lazy" alt=""><div><strong>Shami Gameplays</strong><span>Guías, clips y directos</span></div></div>
+  <nav class="creator-links" aria-label="Redes de Shami Gameplays">${creatorAnchors}</nav>
+</footer>`;
 const creatorCard = `<article class="creator-tile" aria-label="Shami Gameplays">
   <figure><img src="/art/shami-gameplays.webp" width="480" height="480" loading="lazy" alt="Logo de Shami Gameplays"></figure>
   <div><h3>Shami Gameplays</h3><nav aria-label="Canales de Shami Gameplays">${creatorAnchors}</nav></div>

@@ -1,7 +1,7 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NexoDistrito | Juegos, Anime, Manga y Noticias</title>
 <meta name="description" content="Juega en Arcade Nexus, descubre anime, explora mangas y manhwas, o lee las guías de Noticias.">
-<link rel="stylesheet" href="/inicio/inicio.css"><script type="module" src="/inicio/gtm.mjs?v=2"></script>
+<link rel="stylesheet" href="/inicio/inicio.css"><script type="module" src="/inicio/gtm.mjs?v=3"></script>
 <script type="module" src="/inicio/views.mjs"></script></head>
 <body>
 <header class="district-header"><a class="district-brand" href="/inicio/"><span aria-hidden="true">N</span>NexoDistrito</a></header>
@@ -33,11 +33,22 @@
     </a>
   </nav>
 </main>
-<footer>
-  <span>NexoDistrito</span>
-  <a href="/apoya/">Apoyar a Shami Gameplays</a>
-  <label hidden><input id="district-analytics" type="checkbox"> Permitir medición de visitas con Google</label>
-  <a href="https://games.nexodistrito.lat/privacidad/">Privacidad</a>
+<footer class="district-footer">
+  <div class="district-footer-brand"><span aria-hidden="true">N</span><strong>NexoDistrito</strong></div>
+  <nav aria-label="Información del sitio">
+    <button type="button" id="district-cookie-settings" hidden>Preferencias de cookies</button>
+    <a href="https://games.nexodistrito.lat/privacidad/">Privacidad</a>
+  </nav>
 </footer>
+<dialog id="district-cookie-dialog" class="district-cookie-dialog" aria-labelledby="district-cookie-title" aria-describedby="district-cookie-description">
+  <form method="dialog">
+    <h2 id="district-cookie-title">Preferencias de cookies</h2>
+    <p id="district-cookie-description">La medición opcional con Google nos ayuda a entender qué secciones se visitan. Puedes cambiar tu elección en cualquier momento.</p>
+    <div class="district-cookie-actions">
+      <button value="no" autofocus>Solo necesarias</button>
+      <button value="yes">Permitir medición</button>
+    </div>
+  </form>
+</dialog>
 
 <script defer src="/kofi-widget.js"></script></body></html>
