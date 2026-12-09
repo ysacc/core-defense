@@ -23,6 +23,12 @@ for (const [slug,[control,target,expected]] of Object.entries(controls)) {
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     await page.goto('/juegos/'+slug+'/');
+    await expect(page.getByRole('link',{name:'Privacidad'})).toHaveCount(0);
+    const outsideDomainLinks=await page.locator('a').evaluateAll(anchors=>anchors.map(anchor=>anchor.href).filter(href=>{
+      const {hostname}=new URL(href,location.href);
+      return hostname!==location.hostname && hostname!=='nexodistrito.lat' && !hostname.endsWith('.nexodistrito.lat');
+    }));
+    expect(outsideDomainLinks).toEqual([]);
     await expect(page.locator('.nexus-game-tools')).toBeVisible();
     await page.getByText('Guía rápida',{exact:true}).click();
     await expect(page.locator('.nexus-game-tools details').first().locator('p')).toBeVisible();

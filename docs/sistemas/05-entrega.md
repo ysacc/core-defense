@@ -1,5 +1,30 @@
 # Entrega local — Next.js e infraestructura
 
+## Addendum — preparación de la revisión actual (2026-12-09)
+
+Esta actualización se refiere al seguimiento local del acceso compartido. Los commits previos documentados más abajo no incluyen estos cambios locales:
+
+| Repositorio | Rama / HEAD confirmado | Cambios locales de este seguimiento |
+| --- | --- | --- |
+| `ysacc/core-defense` | `main` / `a6303ed` | Asset compartido, builder, pantallas/juegos, pruebas y documentación. `AGENTS.md` sin seguimiento se conserva y no se incluye. |
+| `ysacc/nexodistrito-home` | `work/shared-sso-local` / `a4bb903` | HTML y README apuntan al asset de Games. |
+| `ysacc/nexodistrito-news` | `work/shared-sso-local` / `2662cfe` | Layout apunta al asset de Games. |
+| `ysacc/nexodistrito-wiki` | `main` / `d52fbac` | Layout compartido Anime/Manga apunta al asset de Games. |
+| `ysacc/wikigames` | `work/shared-sso-local` / `9c20e5d` | Generador apunta al asset de Games. |
+
+Los cambios de la tabla siguen sin commit, push o despliegue. Los informes locales se actualizaron en [03-qa.md](./03-qa.md) y [04-seguridad.md](./04-seguridad.md). Build y Playwright locales pasan según esos informes; esto no acredita los dominios de producción.
+
+### Verificación remota y secuencia de salida
+
+- Comprobado: `https://games.nexodistrito.lat/nexo-common.js?v=3` responde HTTP 404. La causa inmediata es que el asset servido por Core aún no está publicado en producción.
+- Primero publicar Core Defense y comprobar que el asset devuelve HTTP 200 con contenido JavaScript. No actualizar los consumidores antes de ese control.
+- Luego publicar Home, Noticias, Anime/Manga y WikiGames con sus referencias a `games.nexodistrito.lat/nexo-common.js?v=3`; comprobar cabecera, inicio/cierre de sesión, retorno permitido y rechazo de retorno externo en cada dominio.
+- El smoke test de sesión productivo requiere una cuenta de prueba habilitada por el operador. No enviar contraseñas o tokens por chat. Si no hay una cuenta disponible, marcar esa validación como pendiente.
+- No cambiar DNS, visibilidad, esquema de base de datos, proveedores ni configuración de GTM en esta salida.
+- Rollback: restaurar en cada proyecto la versión de despliegue anterior; para el asset, volver a la versión anterior de Core. No revertir commits históricos ni el `AGENTS.md` sin autorización.
+
+La solicitud de ver los cambios en producción queda pendiente de autorización operativa específica después de cerrar esta etapa; no se ha ejecutado ningún push ni despliegue de estos cambios locales.
+
 ## Estado vigente — preparación de entrega (2026-12-09)
 
 Esta sección consolida el estado actual de las cinco aplicaciones. El 2026-12-09 las cinco ramas de revisión se empujaron a `main` mediante fast-forward, sin `--force`; GitHub confirma las cabezas indicadas abajo. No se creó PR ni se cambió DNS. No se inició un despliegue manual; el push a `main` podría activar despliegues automáticos de Vercel y ese estado no se verificó. El `AGENTS.md` sin seguimiento en `core-defense` se conserva y no se incluye.

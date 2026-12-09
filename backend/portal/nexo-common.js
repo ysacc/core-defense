@@ -1,0 +1,363 @@
+(() => {
+  const homeOrigin = 'https://nexodistrito.lat';
+  const gamesOrigin = 'https://games.nexodistrito.lat';
+  const sharedConsentEnabled = location.hostname !== 'games.nexodistrito.lat' ||
+    document.body.classList.contains('partner-play');
+  const analyticsContainer = 'GTM-T5SSLH97';
+  const consentCookie = 'nexo_consent_v1';
+  const productionOrigins = new Set([
+    homeOrigin,
+    gamesOrigin,
+    'https://anime.nexodistrito.lat',
+    'https://manga.nexodistrito.lat',
+    'https://news.nexodistrito.lat',
+    'https://wikigames.nexodistrito.lat',
+  ]);
+  const style = document.createElement('style');
+  style.textContent = `
+    .nexo-account{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+    .nexo-account-header{display:flex;justify-content:flex-end;padding:8px 12px;position:relative;z-index:10}
+    .nexo-account a,.nexo-account button,.nexo-consent-settings{font:inherit;color:inherit}
+    .nexo-account a,.nexo-account button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 12px;border:1px solid currentColor;border-radius:9px;background:transparent;text-decoration:none;cursor:pointer}
+    .nexo-account button,.nexo-consent-settings{cursor:pointer}
+    .nexo-account a:focus-visible,.nexo-account button:focus-visible,.nexo-consent-settings:focus-visible,.nexo-consent-banner button:focus-visible,.nexo-consent-banner input:focus-visible{outline:3px solid #e5c4ff;outline-offset:3px}
+    .nexo-account-status{font-size:.8rem;color:inherit}
+    .nexo-consent-banner{width:min(920px,calc(100% - 24px));margin:12px auto;padding:16px;border:1px solid #75658e;border-radius:14px;background:#1d1b30;color:#f8f6ff;box-shadow:0 12px 36px #08071540}
+    .nexo-consent-banner h2{margin:0 0 6px;font-size:1.2rem}
+    .nexo-consent-banner p{margin:6px 0 12px;color:#ded9eb}
+    .nexo-consent-actions,.nexo-consent-options{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .nexo-consent-banner button{min-height:42px;padding:8px 12px;border:1px solid #8876a5;border-radius:9px;background:#29243f;color:#fff;font:inherit;cursor:pointer}
+    .nexo-consent-banner button:hover,.nexo-consent-settings:hover{background:#40365d;color:#fff}
+    .nexo-consent-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));margin:12px 0}
+    .nexo-consent-option{display:grid;gap:4px;padding:10px;border:1px solid #514762;border-radius:9px}
+    .nexo-consent-option label{display:flex;align-items:center;gap:8px;font-weight:700}
+    .nexo-consent-option small{color:#ded9eb}
+    .nexo-consent-settings{padding:8px 10px;border:0;border-radius:8px;background:transparent}
+    @media(max-width:560px){.nexo-account{gap:4px}.nexo-account a,.nexo-account button{min-height:36px;padding:6px 8px;font-size:.88rem}.nexo-consent-banner{padding:12px}.nexo-consent-actions button{flex:1 1 145px}}
+  `;
+  document.head.append(style);
+
+  function accountMount() {
+    if (location.pathname.startsWith('/cuenta/')) return null;
+    const header = document.querySelector('header');
+    if (!header) return null;
+    if (header.querySelector('a.profile-link[href="/cuenta/"]')) return null;
+    let mount = header.querySelector('[data-nexo-account]');
+    if (!mount) {
+      const oldLink = header.querySelector('a.profile-link[href="/cuenta/"]');
+      mount = document.createElement('nav');
+      mount.setAttribute('aria-label','Cuenta');
+      mount.className = 'nexo-account';
+      mount.dataset.nexoAccount = '';
+      if (oldLink) {
+        oldLink.before(mount);
+        mount.append(oldLink);
+      } else {
+        header.append(mount);
+      }
+    }
+    return mount;
+  }
+
+  let mount = accountMount();
+  let currentUser = null;
+  let sessionError = null;
+  let checkingSession = false;
+
+  function returnTarget() {
+    const url = new URL(location.pathname + location.hash,location.origin);
+    return url.href;
+  }
+
+  function loginUrl() {
+    const target = new URL('/cuenta/',gamesOrigin);
+    target.searchParams.set('returnTo',returnTarget());
+    return target.href;
+  }
+
+  function renderAccount() {
+    if (!mount) return;
+    mount.replaceChildren();
+    const account = document.createElement('a');
+    const label = currentUser ? 'Mi cuenta' : 'Iniciar sesión';
+    account.className = 'profile-link';
+    account.setAttribute('aria-label',label);
+    account.href = currentUser ? new URL('/cuenta/',gamesOrigin).href : loginUrl();
+    const icon = document.createElement('span');
+    icon.className = 'profile-icon';
+    icon.setAttribute('aria-hidden','true');
+    icon.textContent = '◈';
+    const text = document.createElement('span');
+    text.className = 'profile-label';
+    text.textContent = label;
+    account.append(icon,text);
+    mount.append(account);
+    if (sessionError) {
+      const status = document.createElement('span');
+      status.className = 'nexo-account-status';
+      status.setAttribute('role','status');
+      status.textContent = 'No se pudo verificar la sesión.';
+      mount.append(status);
+    }
+    if (currentUser) {
+      const signOut = document.createElement('button');
+      signOut.type = 'button';
+      signOut.textContent = 'Cerrar sesión';
+      signOut.addEventListener('click',async()=>{
+        signOut.disabled = true;
+        sessionError = null;
+        try {
+          const response = await fetch('/identity/sign-out',{
+            method:'POST',
+            credentials:'same-origin',
+            cache:'no-store',
+            headers:{'content-type':'application/json','accept':'application/json'},
+            body:'{}',
+          });
+          if (!response.ok) throw new Error('No se pudo cerrar la sesión.');
+          currentUser = null;
+          renderAccount();
+        } catch (error) {
+          sessionError = error;
+          renderAccount();
+          console.error('NexoDistrito: no se pudo cerrar la sesión.',error);
+        }
+      });
+      mount.append(signOut);
+    }
+  }
+
+  async function refreshSession() {
+    if (!mount || checkingSession) return;
+    checkingSession = true;
+    try {
+      const response = await fetch('/identity/get-session',{
+        credentials:'same-origin',
+        cache:'no-store',
+        headers:{accept:'application/json'},
+      });
+      if (response.status === 401) {
+        currentUser = null;
+      } else {
+        if (!response.ok) throw new Error(`Consulta de sesión fallida (${response.status}).`);
+        const body = await response.text();
+        const session = body ? JSON.parse(body) : null;
+        if (session === null) currentUser = null;
+        else if (Object.hasOwn(session,'user')) currentUser = session.user;
+        else if (session.data && Object.hasOwn(session.data,'user')) currentUser = session.data.user;
+        else throw new Error('Respuesta de sesión inesperada.');
+      }
+      sessionError = null;
+    } catch (error) {
+      sessionError = error;
+      console.error('NexoDistrito: no se pudo consultar la sesión.',error);
+    } finally {
+      checkingSession = false;
+      renderAccount();
+    }
+  }
+
+  function readConsent() {
+    const raw = document.cookie.split(';').map(value=>value.trim())
+      .find(value=>value.startsWith(consentCookie+'='));
+    if (!raw) return null;
+    try {
+      const value = JSON.parse(decodeURIComponent(raw.slice(consentCookie.length+1)));
+      if (value.version !== 1 || typeof value.analytics !== 'boolean' || typeof value.advertising !== 'boolean')
+        return null;
+      return {analytics:value.analytics,advertising:value.advertising};
+    } catch (error) {
+      console.warn('NexoDistrito: preferencia de cookies inválida; se solicitará una nueva elección.',error);
+      return null;
+    }
+  }
+
+  function writeConsent(value) {
+    const cookieValue = encodeURIComponent(JSON.stringify({
+      version:1,
+      analytics:value.analytics,
+      advertising:value.advertising,
+    }));
+    const secure = location.protocol === 'https:' ? '; Secure' : '';
+    const domain = productionOrigins.has(location.origin) ? '; Domain=.nexodistrito.lat' : '';
+    document.cookie = `${consentCookie}=${cookieValue}; Path=/; Max-Age=31536000; SameSite=Lax${secure}${domain}`;
+  }
+
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};
+  const denied = {
+    analytics_storage:'denied',
+    ad_storage:'denied',
+    ad_user_data:'denied',
+    ad_personalization:'denied',
+  };
+  window.gtag('consent','default',denied);
+  let gtmLoaded = false;
+
+  function clearCookies(prefixes) {
+    const names = document.cookie.split(';').map(value=>value.trim().split('=')[0])
+      .filter(name=>prefixes.some(prefix=>name.startsWith(prefix)));
+    const domain = productionOrigins.has(location.origin) ? '; Domain=.nexodistrito.lat' : '';
+    for (const name of names) {
+      document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Lax${domain}`;
+      document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Lax`;
+    }
+  }
+
+  function applyConsent(value) {
+    writeConsent(value);
+    window.nexoConsent.currentValue = value;
+    window.gtag('consent','update',{
+      analytics_storage:value.analytics?'granted':'denied',
+      ad_storage:'denied',
+      ad_user_data:'denied',
+      ad_personalization:'denied',
+    });
+    if (value.analytics && !gtmLoaded && sharedConsentEnabled && productionOrigins.has(location.origin)) {
+      const script = document.createElement('script');
+      script.async = true;
+      script.dataset.nexoGtm = '';
+      script.src = `https://www.googletagmanager.com/gtm.js?id=${analyticsContainer}`;
+      script.addEventListener('error',()=>console.error('NexoDistrito: no se pudo cargar Google Tag Manager.'));
+      window.dataLayer.push({'gtm.start':Date.now(),event:'gtm.js'});
+      document.head.append(script);
+      gtmLoaded = true;
+    }
+    if (!value.analytics) clearCookies(['_ga','_gid','_gat']);
+    if (!value.advertising) clearCookies(['_gcl']);
+    document.dispatchEvent(new CustomEvent('nexo:consent-change',{detail:value}));
+    recordDistrictView(value);
+  }
+
+  function recordDistrictView(value) {
+    if (location.origin !== homeOrigin || location.pathname !== '/' || !value.analytics) return;
+    try {
+      if (sessionStorage.getItem('nexo-district-view-recorded') === 'yes') return;
+      sessionStorage.setItem('nexo-district-view-recorded','yes');
+    } catch (error) {
+      console.error('NexoDistrito: no se pudo guardar el control de medición de visita.',error);
+      return;
+    }
+    fetch('/api/activity/district-view',{
+      method:'POST',
+      credentials:'omit',
+      keepalive:true,
+      referrerPolicy:'no-referrer',
+    }).then(response=>{
+      if (!response.ok) throw new Error(`Registro de visita fallido (${response.status}).`);
+    }).catch(error=>console.error('NexoDistrito: no se pudo registrar la visita consentida.',error));
+  }
+
+  function createBanner() {
+    const banner = document.createElement('section');
+    banner.className = 'nexo-consent-banner';
+    banner.id = 'nexo-consent-banner';
+    banner.setAttribute('aria-labelledby','nexo-consent-title');
+    banner.setAttribute('aria-describedby','nexo-consent-description');
+    banner.hidden = true;
+    banner.innerHTML = `
+      <h2 id="nexo-consent-title">Tu privacidad en NexoDistrito</h2>
+      <p id="nexo-consent-description">Usamos cookies necesarias para el sitio. La analítica es opcional; las herramientas publicitarias están desactivadas y esta elección no las activa.</p>
+      <div class="nexo-consent-actions" data-consent-actions>
+        <button type="button" data-consent-necessary>Solo necesarias</button>
+        <button type="button" data-consent-accept>Aceptar opcionales</button>
+        <button type="button" data-consent-configure>Configurar</button>
+      </div>
+      <div data-consent-settings hidden>
+        <div class="nexo-consent-options">
+          <div class="nexo-consent-option"><label><input type="checkbox" data-consent-analytics> Analítica</label><small>GA4: medición de uso del sitio.</small></div>
+          <div class="nexo-consent-option"><label><input type="checkbox" data-consent-advertising> Publicidad</label><small>Se guarda tu elección; no hay etiquetas publicitarias activas.</small></div>
+        </div>
+        <div class="nexo-consent-actions"><button type="button" data-consent-save>Guardar preferencias</button><button type="button" data-consent-cancel>Volver</button></div>
+      </div>`;
+    const firstFocusable = document.querySelector('a.skip');
+    if (firstFocusable?.nextSibling) firstFocusable.after(banner);
+    else document.body.prepend(banner);
+    banner.querySelector('[data-consent-necessary]').addEventListener('click',()=>save({analytics:false,advertising:false}));
+    banner.querySelector('[data-consent-accept]').addEventListener('click',()=>save({analytics:true,advertising:true}));
+    banner.querySelector('[data-consent-configure]').addEventListener('click',()=>showSettings(true));
+    banner.querySelector('[data-consent-save]').addEventListener('click',()=>{
+      save({
+        analytics:banner.querySelector('[data-consent-analytics]').checked,
+        advertising:banner.querySelector('[data-consent-advertising]').checked,
+      });
+    });
+    banner.querySelector('[data-consent-cancel]').addEventListener('click',()=>showSettings(false));
+    return banner;
+  }
+
+  let banner;
+  function showSettings(configure) {
+    if (!sharedConsentEnabled) return;
+    if (!banner?.isConnected) banner = createBanner();
+    const settings = banner.querySelector('[data-consent-settings]');
+    const actions = banner.querySelector('[data-consent-actions]');
+    const current = window.nexoConsent.current();
+    banner.hidden = false;
+    settings.hidden = !configure;
+    actions.hidden = configure;
+    banner.querySelector('[data-consent-analytics]').checked = current?.analytics ?? false;
+    banner.querySelector('[data-consent-advertising]').checked = current?.advertising ?? false;
+    if (configure) banner.querySelector('[data-consent-analytics]').focus();
+    else banner.querySelector('[data-consent-necessary]').focus();
+  }
+
+  function save(value) {
+    applyConsent({analytics:Boolean(value.analytics),advertising:Boolean(value.advertising)});
+    if (banner) banner.hidden = true;
+  }
+
+  window.nexoConsent = {
+    current:()=>window.nexoConsent.currentValue,
+    openSettings:()=>showSettings(true),
+    currentValue:readConsent(),
+  };
+  let settingsButton = null;
+  function installSettings() {
+    if (!sharedConsentEnabled) return;
+    if (!settingsButton?.isConnected) {
+      settingsButton = document.querySelector('[data-nexo-cookie-settings]');
+    }
+    if (!settingsButton) {
+      const location = document.querySelector('footer') || document.querySelector('header');
+      if (!location) return;
+      settingsButton = document.createElement('button');
+      settingsButton.type = 'button';
+      settingsButton.className = 'nexo-consent-settings';
+      settingsButton.textContent = 'Preferencias de cookies';
+      settingsButton.dataset.nexoCookieSettings = '';
+      location.append(settingsButton);
+    }
+    settingsButton.hidden = false;
+    if (settingsButton.dataset.nexoBound === 'true') return;
+    settingsButton.dataset.nexoBound = 'true';
+    settingsButton.addEventListener('click',()=>showSettings(true));
+  }
+
+  installSettings();
+  if (mount) void refreshSession();
+  window.addEventListener('pageshow',()=>void refreshSession());
+  document.addEventListener('visibilitychange',()=>{
+    if (document.visibilityState === 'visible') void refreshSession();
+  });
+  const observer = new MutationObserver(()=>{
+      if (mount?.isConnected && settingsButton?.isConnected) return;
+    if (!mount?.isConnected) {
+      mount = accountMount();
+      if (mount) {
+        renderAccount();
+        void refreshSession();
+      }
+    }
+    installSettings();
+  });
+  observer.observe(document.body,{childList:true,subtree:true});
+
+  const savedConsent = window.nexoConsent.current();
+  if (savedConsent && sharedConsentEnabled) {
+    applyConsent(savedConsent);
+  } else if (sharedConsentEnabled) {
+    window.gtag('consent','update',denied);
+    showSettings(false);
+  }
+})();

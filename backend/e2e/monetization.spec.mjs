@@ -1,6 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
+test.beforeEach(async({page})=>{
+  await page.route('**/identity/get-session',route=>route.fulfill({
+    status:401,contentType:'application/json',body:'{}',
+  }));
+});
+
 test('admin sees the leading game and edits a daily report in dollars', async ({page}) => {
   const source = await readFile(new URL('../portal/admin.mjs', import.meta.url), 'utf8');
   await page.route('**/nexus-admin.mjs', route => route.fulfill({

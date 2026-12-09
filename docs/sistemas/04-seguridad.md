@@ -80,3 +80,26 @@ La cookie compartida y la lista cerrada de aplicaciones reflejan la arquitectura
 - No se repitió `npm audit` ni se ejecutó un escaneo de secretos en esta etapa. El resultado previo de dependencias no sustituye una auditoría nueva. No se enviaron manifests, código o datos a servicios externos.
 
 No encontré hallazgos críticos o altos en el alcance revisado. La autenticación real entre los seis dominios, límites de Neon Auth, protección de previews y estado actual de DNS permanecen pendientes de verificación antes de considerar completa la preparación para producción.
+
+## Addendum — auditoría de la publicación del acceso compartido (2026-12-09)
+
+### Alcance y controles revisados
+
+Se revisaron los cambios locales de `backend/portal/nexo-common.js`, `backend/build-portal.mjs`, los rewrites de identidad de los cinco sitios y las pruebas añadidas. No se usaron cuentas reales, secretos, conexiones de escritura ni escaneos externos.
+
+- `identityProxy` limita rutas/métodos y orígenes, reenvía solo cookies Neon, aplica `private, no-store` y establece las cookies de sesión con `Secure`, `HttpOnly`, `SameSite=Lax` y `Path=/identity`. `Domain=.nexodistrito.lat` solo se aplica a los seis orígenes canónicos; las previews permitidas reciben cookies host-only.
+- La cuenta hace solicitudes de identidad al origen actual y no guarda tokens en `localStorage`. `returnTo` se genera desde la ruta actual y la página de cuenta permite solo los seis orígenes registrados (o localhost en desarrollo).
+- Las fichas de juegos asociados ya no ofrecen navegación a Playgama ni enlaces de Privacidad; el iframe conserva sandbox sin permisos de popups o navegación superior. Las pruebas locales revisan enlaces de salida y fullscreen.
+- Las pruebas focalizadas de proxy y rewrites pasaron 8/8. Las pruebas de sesión compartida siguen siendo sintéticas y no reemplazan una comprobación con Neon real.
+
+### Hallazgos y riesgos residuales
+
+| Nivel | Hallazgo | Evidencia e impacto | Acción |
+| --- | --- | --- | --- |
+| Medio, condicionado | Sesión compartida en todos los subdominios | El cookie de sesión tiene `Domain=.nexodistrito.lat`; cualquier subdominio bajo ese dominio recibe cookies en `/identity`. No se encontró evidencia de un subdominio comprometido. | Mantener inventario y control de DNS/despliegues de los seis hosts antes de habilitar SSO en todos ellos. |
+| Medio, validación pendiente | Sesión real no probada entre dominios | Playwright simula el cookie y el servicio de identidad; las pruebas unitarias verifican el rewrite de cookies, pero no prueban una cuenta real ni el comportamiento remoto de Vercel/Neon. | Hacer smoke test con una cuenta de prueba después de publicar el asset y antes de declarar SSO operativo. Nunca compartir credenciales por chat. |
+| Bajo, integridad | Script compartido sin SRI | Home, Noticias, Anime/Manga y WikiGames cargan JavaScript desde `games.nexodistrito.lat`; una alteración del asset afecta a todos esos sitios. El origen pertenece al mismo ecosistema, pero centraliza confianza. | Restringir cambios y despliegues del asset; mantener revisión de cambios y verificar el hash/versionado en cada release. |
+| Medio, configuración pendiente | Contenedor GTM no auditado | El código solo solicita GTM tras consentimiento analítico y mantiene `ad_storage` denegado, pero no se inspeccionó la configuración publicada del contenedor `GTM-T5SSLH97` ni sus etiquetas. | Confirmar etiquetas, Consent Mode y el ID GA4 en GTM antes de afirmar medición o cumplimiento efectivo. |
+| Operativo, bloqueante para SSO visible | Asset común devuelve 404 en producción | La petición pública a `https://games.nexodistrito.lat/nexo-common.js?v=3` respondió 404. Las aplicaciones consumidoras no pueden ejecutar el login compartido hasta que Core publique ese asset. | Publicar Core primero y confirmar HTTP 200 y tipo JavaScript antes de actualizar/validar consumidores. |
+
+No se encontraron vulnerabilidades críticas o altas en el alcance de esta revisión. No se repitió `npm audit`, no se ejecutó un escaneo de secretos y no se verificó la autenticación real, los límites antiabuso de Neon Auth, la protección de previews ni el inventario DNS. Los riesgos condicionados anteriores permanecen abiertos; no deben presentarse como controles verificados.

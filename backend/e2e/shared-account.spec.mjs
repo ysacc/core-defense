@@ -1,10 +1,9 @@
-import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 
-const commonScriptPath = fileURLToPath(new URL('../../../nexodistrito-home/nexo-common.js',import.meta.url));
-const commonScript = existsSync(commonScriptPath) ? await readFile(commonScriptPath,'utf8') : null;
+const commonScriptPath = fileURLToPath(new URL('../portal/nexo-common.js',import.meta.url));
+const commonScript = await readFile(commonScriptPath,'utf8');
 const homeOrigin = 'https://nexodistrito.lat';
 const gamesOrigin = 'https://games.nexodistrito.lat';
 const animeOrigin = 'https://anime.nexodistrito.lat';
@@ -38,7 +37,7 @@ function documentFor(url) {
     </body></html>`;
   }
   return `<!doctype html><html lang="es"><head><meta charset="utf-8">
-    <script defer src="https://nexodistrito.lat/nexo-common.js?v=2"></script></head><body>
+    <script defer src="https://games.nexodistrito.lat/nexo-common.js?v=3"></script></head><body>
     <a class="skip" href="#main">Saltar</a>
     <header><nav class="nexo-account" data-nexo-account aria-label="Cuenta"></nav></header>
     <main id="main"><nav aria-label="Ecosistema">
@@ -59,8 +58,8 @@ async function installSyntheticServices(page) {
       return route.fulfill({status:200,contentType:'application/javascript',body:''});
     }
     if (!sharedOrigins.has(url.origin)) return route.abort();
-    if (url.hostname === 'nexodistrito.lat' && url.pathname === '/nexo-common.js') {
-      return route.fulfill({status:200,contentType:'application/javascript',body:commonScript ?? ''});
+    if (url.hostname === 'games.nexodistrito.lat' && url.pathname === '/nexo-common.js') {
+      return route.fulfill({status:200,contentType:'application/javascript',body:commonScript});
     }
     if (url.pathname === '/identity/get-session') {
       const signedIn = (request.headers().cookie ?? '').includes(sessionCookie);
@@ -89,7 +88,6 @@ async function installSyntheticServices(page) {
 
 for (const viewport of [{width:390,height:844},{width:1440,height:900}]) {
   test(`consent can be granted and revoked without activating ads at ${viewport.width}px`,async({page})=>{
-    test.skip(!commonScript,'Requires the sibling nexodistrito-home repository.');
     await page.setViewportSize(viewport);
     const counts = await installSyntheticServices(page);
     await page.goto(homeOrigin+'/');
@@ -130,7 +128,6 @@ for (const viewport of [{width:390,height:844},{width:1440,height:900}]) {
 
 for (const viewport of [{width:390,height:844},{width:1440,height:900}]) {
   test(`synthetic shared session survives Home and all six sites at ${viewport.width}px`,async({page})=>{
-    test.skip(!commonScript,'Requires the sibling nexodistrito-home repository.');
     await page.setViewportSize(viewport);
     const counts = await installSyntheticServices(page);
     await page.goto(homeOrigin+'/');
@@ -165,7 +162,6 @@ for (const viewport of [{width:390,height:844},{width:1440,height:900}]) {
 }
 
 test('necessary-only choice does not load analytics or record visits',async({page})=>{
-  test.skip(!commonScript,'Requires the sibling nexodistrito-home repository.');
   const counts = await installSyntheticServices(page);
   await page.goto(homeOrigin+'/');
   await page.getByRole('button',{name:'Solo necesarias'}).click();

@@ -36,7 +36,7 @@ npm test
 npm run build
 ```
 
-Usa Node.js 22 o posterior para desarrollo. Neon Functions ejecuta el bundle en Node.js 24. `npm run build` en la raíz genera `public/` y compila Next.js; `npm run build` dentro de `backend/` genera `backend/dist/index.mjs`. `npm run build:portal` dentro de `backend/` genera el sitio estático legado, los módulos del navegador, los archivos SEO y la caché versionada. Puedes usar Chromium ya instalado con `CHROMIUM_PATH=/ruta/a/chromium npm run test:e2e`. Las pruebas de navegador arrancan un servidor estático local y sustituyen algunas respuestas con fixtures. Para comprobar una instalación publicada, usa `NEXUS_TEST_URL=https://tu-portal`.
+Usa Node.js 22 o posterior para desarrollo. Neon Functions ejecuta el bundle en Node.js 24. `npm run build` en la raíz genera `public/` y compila Next.js; `npm run build` dentro de `backend/` genera `backend/dist/index.mjs`. `npm run build:portal` dentro de `backend/` genera el sitio estático legado, los módulos del navegador, los archivos SEO y la caché versionada. También publica `backend/portal/nexo-common.js` en `/nexo-common.js`, recurso compartido de cuenta y privacidad que consumen los demás sitios del ecosistema. Puedes usar Chromium ya instalado con `CHROMIUM_PATH=/ruta/a/chromium npm run test:e2e`. Las pruebas de navegador arrancan un servidor estático local y sustituyen algunas respuestas con fixtures. Para comprobar una instalación publicada, usa `NEXUS_TEST_URL=https://tu-portal`.
 
 | Variable | Ámbito | Uso |
 | --- | --- | --- |

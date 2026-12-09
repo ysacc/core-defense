@@ -11,6 +11,9 @@ async function routeApprovedHost(page){
 }
 test.beforeEach(async({page})=>{
   if(process.env.NEXUS_TEST_URL)return;
+  await page.route('**/identity/get-session',route=>route.fulfill({
+    status:401,contentType:'application/json',body:'{}',
+  }));
   await page.route(/\/api\//,async route=>{
     const path=new URL(route.request().url()).pathname;
     const result=path==='/api/games'?fixtures:[];
@@ -42,6 +45,15 @@ test('catalog search, local favorite, recent history, keyboard and theme',async(
   await expect(page.locator('body')).toHaveClass(/light/);
   await page.reload();
   await expect(page.locator('body')).toHaveClass(/light/);
+});
+
+test('shared account script mounts login on a static page without a header',async({page,request})=>{
+  const asset=await request.get('/nexo-common.js?v=3');
+  expect(asset.ok()).toBe(true);
+  expect(asset.headers()['content-type']).toContain('javascript');
+  await page.goto('/acerca/');
+  await expect(page.locator('.nexo-account-header')).toBeVisible();
+  await expect(page.getByRole('link',{name:'Iniciar sesión'})).toBeVisible();
 });
 
 for(const viewport of [{width:390,height:844},{width:768,height:1024},{width:1440,height:900}]) {

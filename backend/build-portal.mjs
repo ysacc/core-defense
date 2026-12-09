@@ -26,6 +26,7 @@ const assets = [
   'partners.json','portal.css','privacy.mjs','pwa.mjs','style.css',
 ];
 for (const asset of assets) await cp(new URL(asset,root),new URL(asset,destination),{recursive:true});
+await cp(new URL('portal/nexo-common.js',import.meta.url),new URL('nexo-common.js',destination));
 if (externalGames.length) await cp(new URL('colaboradores/',root),new URL('colaboradores/',destination),{recursive:true});
 const three = new URL('./node_modules/three/',import.meta.url);
 await mkdir(new URL('vendor/',destination));
@@ -271,16 +272,16 @@ for (const file of ['cuenta/index.html','admin/index.html','chess-pro/index.html
     .replace('</head>',`<link rel="stylesheet" href="${controlsStyle}"></head>`));
 }
 if (externalGames.length) {
-  const layout = (title,description,contents,frameOrigin='') => `<!doctype html><html lang="es"><head><meta charset="utf-8">
+  const layout = (title,description,contents,frameOrigin='',showKofi=false) => `<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${escape(title)} | Arcade Nexus</title>
 <meta name="description" content="${escape(description)}"><link rel="stylesheet" href="/portal.css">
 <link rel="stylesheet" href="${partnerStyle}"><link rel="stylesheet" href="${controlsStyle}">
 ${frameOrigin?`<meta http-equiv="Content-Security-Policy" content="frame-src ${frameOrigin}; object-src 'none'; base-uri 'none'">`:''}</head><body${frameOrigin?' class="partner-play"':''}><main class="${frameOrigin?'partner-workspace':'page partner-page'}">
-${contents}</main>${frameOrigin?'':'<script defer src="/kofi-widget.js"></script>'}</body></html>`;
+${contents}</main>${showKofi?'<script defer src="/kofi-widget.js"></script>':''}</body></html>`;
   const title = 'Juegos asociados';
   const description = 'Descubre juegos de editores asociados en Arcade Nexus.';
   await writeFile(new URL('colaboradores/index.html',destination),layout(title,description,
-    `<a href="/">← Arcade Nexus</a><h1>${title}</h1><ul class="partner-list">${partnerCards()}</ul>`));
+    `<a href="/">← Arcade Nexus</a><h1>${title}</h1><ul class="partner-list">${partnerCards()}</ul>`,'',true));
   await metadata('colaboradores/index.html','/colaboradores/',title,description,'/art/overdrive-hero.webp',
     {'@context':'https://schema.org','@type':'CollectionPage',name:title,url:origin+'/colaboradores/'});
   for (const item of externalGames) {
@@ -293,20 +294,19 @@ ${contents}</main>${frameOrigin?'':'<script defer src="/kofi-widget.js"></script
   <h1 title="${title}">${title}</h1>
   <p class="partner-game-description">${description}</p>
   <button id="partner-fullscreen" type="button" hidden aria-pressed="false">Pantalla completa</button>
-  <a class="partner-provider" href="${escape(item.url)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir juego en ${escape(item.name)}" title="Abrir juego en ${escape(item.name)}"><span aria-hidden="true">↗</span><span class="partner-provider-name">Abrir en ${escape(item.name)}</span></a>
-  <a class="partner-privacy" href="/privacidad/">Privacidad</a>
+  <p class="partner-attribution">Juego integrado y atribuido a ${escape(item.name)}.</p>
 </header>
 <section class="partner-stage" aria-label="Reproductor de ${title}" data-provider="${item.provider}"
   data-game="${item.slug}" data-title="${title}" data-url="${escape(item.url)}">
   <p id="partner-status" role="status">Cargando juego…</p>
   <div id="partner-frame"></div>
-  <noscript><a href="${escape(item.url)}">Jugar en ${item.name}</a></noscript>
+  <noscript><p>El reproductor requiere JavaScript.</p></noscript>
 </section>
 <script type="module" src="${partnerPlayer}"></script>`
     : `<a href="/#games">← Catálogo de juegos</a><h1>${title}</h1><p>${description}</p>
 <section class="partner-panel" aria-label="${item.name}">
-<a class="primary" rel="${item.sponsored?'sponsored ':''}noopener" href="${escape(item.url)}">Jugar en ${item.name} ↗</a>
-${item.sponsored?'<p>Podemos recibir una comisión por este enlace.</p>':''}</section>`;
+<p>Este juego no está disponible dentro de Arcade Nexus.</p>
+<p class="partner-attribution">Ficha atribuida a ${escape(item.name)}.</p></section>`;
     await mkdir(new URL(path.slice(1),destination),{recursive:true});
     const file = path.slice(1)+'index.html';
     await writeFile(new URL(file,destination),layout(item.title,item.description,contents,embedded?new URL(item.url).origin:''));
@@ -371,11 +371,15 @@ const gamingPages = ['index.html','multiplayer/index.html','rankings/index.html'
 for (const path of gamingPages) {
   const file = new URL(path,destination);
   const html = await readFile(file,'utf8');
-  await writeFile(file,html.replace('<!-- creator-tile -->',creatorTile)
+  let updated = html.replace('<!-- creator-tile -->',creatorTile)
     .replace('<!-- initial-spotlight -->',initialSpotlight).replace('<!-- initial-chips -->',initialChips)
-    .replace('<!-- initial-catalog -->',initialTiles.join('')).replace('</main>',creatorLinks+'</main>')
-    .replace('</head>',`<link rel="stylesheet" href="${creatorStyle}"></head>`));
+    .replace('<!-- initial-catalog -->',initialTiles.join(''))
+    .replace('</main>',(path.startsWith('juegos/')?'':creatorLinks)+'</main>')
+    .replace('</head>',`<link rel="stylesheet" href="${creatorStyle}"></head>`);
+  if (path.startsWith('juegos/')) updated = updated.replaceAll('<a href="/privacidad/">Privacidad</a>','');
+  await writeFile(file,updated);
 }
+const standaloneGamePages = new Set(['overdrive.html','chess-pro/index.html','zombie-siege/index.html']);
 async function installSharedUi(directory) {
   for (const entry of await readdir(directory,{withFileTypes:true})) {
     const target = new URL(entry.name+(entry.isDirectory()?'/':''),directory);
@@ -384,14 +388,20 @@ async function installSharedUi(directory) {
       continue;
     }
     if (!entry.isFile() || !entry.name.endsWith('.html')) continue;
+    const relativePath = target.pathname.slice(new URL(destination).pathname.length);
+    if (standaloneGamePages.has(relativePath)) continue;
     let html = await readFile(target,'utf8');
     let changed = false;
     if (!html.includes('nexo-common.js')) {
-      html = html.replace('</head>','<script defer src="https://nexodistrito.lat/nexo-common.js?v=2"></script></head>');
+      html = html.replace('</head>','<script defer src="/nexo-common.js?v=3"></script></head>');
       changed = true;
     }
-    if (!html.includes('data-nexo-account') && /<header\b/i.test(html)) {
-      html = html.replace(/<\/header>/i,'<nav class="nexo-account" data-nexo-account aria-label="Cuenta"></nav></header>');
+    if (!html.includes('data-nexo-account') && relativePath !== 'cuenta/index.html') {
+      if (/<header\b/i.test(html)) {
+        html = html.replace(/<\/header>/i,'<nav class="nexo-account" data-nexo-account aria-label="Cuenta"></nav></header>');
+      } else {
+        html = html.replace(/<body\b[^>]*>/i,'$&<header class="nexo-account-header"><nav class="nexo-account" data-nexo-account aria-label="Cuenta"></nav></header>');
+      }
       changed = true;
     }
     if (changed) await writeFile(target,html);
@@ -414,7 +424,7 @@ if(pilotNoIndex){
   }
 }
 
-const offline = ['/',...(partnerStyle?[partnerStyle,...externalGames.map(partnerCover).filter(Boolean)]:[]),...categories.map(categoryPath), '/offline.html','/rankings/',rankingPage,'/desafio/','/desafio/play.mjs','/desafio/questions.mjs','/controls.css','/overdrive.html','/chess-pro/','/zombie-siege/',
+const offline = ['/',...(partnerStyle?[partnerStyle,...externalGames.map(partnerCover).filter(Boolean)]:[]),...categories.map(categoryPath), '/offline.html','/rankings/',rankingPage,'/desafio/','/desafio/play.mjs','/desafio/questions.mjs','/controls.css','/overdrive.html','/chess-pro/','/zombie-siege/','/nexo-common.js',
   '/chess-classic.mjs',roomClient,...Object.values(lobbyAssets),'/multiplayer/grid.css','/multiplayer/grid-rules.mjs','/chess-pro/rules.mjs',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),
   siegeArt,'/arena3d.js','/vendor/three.module.js',
   catalog,catalogData,'/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',

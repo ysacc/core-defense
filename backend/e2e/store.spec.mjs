@@ -1,5 +1,11 @@
 import {test,expect} from '@playwright/test';
 
+test.beforeEach(async({page})=>{
+  await page.route('**/identity/get-session',route=>route.fulfill({
+    status:401,contentType:'application/json',body:'{}',
+  }));
+});
+
 test('store previews a skin, debits the wallet, and equips it from the collection',async({page})=>{
   let purchased=false, skin='classic';
   await page.route('**/api/shop',route=>route.fulfill({json:[

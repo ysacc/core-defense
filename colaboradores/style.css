@@ -31,7 +31,8 @@
 }
 .partner-toolbar h1 { margin:0; font-size:clamp(1rem,1.7vw,1.4rem); line-height:1.2; overflow-wrap:anywhere; }
 .partner-game-description { margin:0; font-size:.85rem; line-height:1.45; color:#bbc6dd; }
-.partner-back,.partner-privacy { font-size:.82rem; text-decoration:underline; text-underline-offset:3px; }
+.partner-back { font-size:.82rem; text-decoration:underline; text-underline-offset:3px; }
+.partner-attribution { margin:0; color:#bbc6dd; font-size:.78rem; line-height:1.4; }
 .partner-toolbar button { padding:7px 9px; border:1px solid #526282; border-radius:8px; font-size:.82rem; }
 .partner-toolbar :focus-visible { outline:2px solid #adf4cb; outline-offset:2px; }
 .partner-stage { position:relative; display:grid; place-items:center; min-width:0; min-height:0; overflow:hidden; }
@@ -51,7 +52,7 @@
     padding-top:max(7px,env(safe-area-inset-top)); border-right:0; border-bottom:1px solid #303952;
   }
   .partner-toolbar h1 { flex:1; font-size:.87rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .partner-game-description,.partner-toolbar .partner-privacy { display:none; }
+  .partner-game-description { display:none; }
   .partner-toolbar button { flex-shrink:0; font-size:.74rem; }
   .partner-stage { margin-bottom:env(safe-area-inset-bottom); }
 }
@@ -63,18 +64,3 @@
 }
 
 .partner-toolbar { overflow-y: auto; }
-.partner-provider {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex: none;
-  min-height: 44px;
-  color: #cedaf5;
-  font-size: .82rem;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-@media(max-width:760px) {
-  .partner-provider { justify-content: center; min-width: 32px; }
-  .partner-provider-name { display: none; }
-}
