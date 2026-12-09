@@ -55,4 +55,58 @@ No se alteraron datos ni servicios externos. La reversión de código consiste e
 
 ## Estado
 
-La rama continúa en `main`, alineada con `origin/main` en la última comprobación. No se hizo commit, push ni despliegue. La migración de páginas internas a Next queda como trabajo futuro, no como parte de esta entrega.
+La migración de la portada descrita arriba quedó local y no se desplegó. El estado actual de las mejoras de Anime y monetización se detalla en el addendum siguiente.
+
+## Addendum — entrega local de Anime y monetización
+
+### Repositorios y commits
+
+Los cambios están en ramas locales separadas:
+
+| Repositorio | Rama | Commits |
+| --- | --- | --- |
+| `ysacc/core-defense` | `work/monetization-local-improvements` | `a98e080` diagnóstico de anuncios; `cecce5a` expectativa de WikiGames en Playwright; `8d91661` reportes QA/seguridad. |
+| `nexodistrito-wiki` | `work/anime-v1-contract` | `b58e111` API editorial versionada de Anime. |
+
+No se hizo push, PR, despliegue, cambio DNS, migración de datos ni cambio de credenciales. En `core-defense` permanece sin seguimiento el `AGENTS.md` preexistente; no forma parte de estos commits.
+
+### Contrato y configuración
+
+`nexodistrito-wiki` expone en la edición Anime:
+
+- `GET /api/v1/anime/catalog?page=1&limit=12&genre=Fantasía`
+- `GET /api/v1/anime/search?q=Frieren&page=1&limit=12`
+- `GET /api/v1/anime/:id`
+
+El contrato devuelve `source`, `id`, `title`, `coverUrl`, `synopsis`, `genres`, `detailUrl` y, en colecciones, `pagination`. `id` es el slug editorial. `limit` admite 1–50; `q`, 2–100 caracteres. Los errores siguen `{ "error": { "code": "...", "message": "..." } }`; respuestas válidas usan caché pública breve y errores `no-store`. La edición Manga responde 404. La API no configura CORS ni consulta Anime1V.
+
+No se añadieron variables de entorno ni dependencias comerciales nuevas. La fuente es el catálogo editorial ya existente. Anime1V queda bloqueado hasta verificar un servicio operativo, sus campos reales y autorización para usar los datos; no se habilitan streams ni descargas.
+
+En Arcade Nexus, el navegador conserva los controles actuales de consentimiento, GPC y beneficio sin anuncios. Los estados de configuración, carga y errores se exponen en `data-ad-state` / `data-ad-reason` y mediante `nexus:ad-status`, sin contabilizar impresiones. El script cargado de Adsterra no demuestra que haya inventario.
+
+### Verificación local
+
+- `npm --prefix backend test`: 51 aprobadas.
+- `npm --prefix backend run test:e2e`: 65 aprobadas, 1 omitida por requerir `NEXUS_PARTNER_FIXTURE=1`.
+- `nexodistrito-wiki`: `npm test` (4 aprobadas), `npm run check` y `npm run build` aprobados.
+- Smoke HTTP en servidor local temporal: catálogo, búsqueda y ficha Anime devolvieron 200; el catálogo con host Manga devolvió 404. El servidor de prueba se detuvo.
+- Las pruebas de anuncios interceptaron las solicitudes con fixtures. No se cargó un proveedor real ni se verificaron ingresos o impresiones. No hay URL de Preview publicada.
+
+### Riesgos y límites de salida
+
+- Hallazgo bajo: la selección de edición existente trata hosts desconocidos como Anime, así que previews/aliases pueden leer el catálogo público. Si se exige exclusividad de dominio, definir la allowlist antes de producción.
+- Sin evidencia de entrega real de Adsterra/AdSense o métricas de ingresos verificadas.
+- El backend compartido y el adaptador Anime1V no están implementados. El contrato de Anime es local a la app Next y editorial.
+- No se verificaron autenticación/escrituras reales contra Neon, preview de Vercel ni comportamiento de producción.
+
+### Reversión
+
+No hay migraciones ni estado remoto que revertir. Los commits son reversibles individualmente: revertir `b58e111` en `nexodistrito-wiki`; en `core-defense`, revertir `8d91661`, `cecce5a` y `a98e080` en orden inverso. No usar reset ni retirar el cambio upstream `c75cec3` de WikiGames.
+
+### Checklist antes de publicar
+
+- Acordar si los hosts de Preview deben servir el catálogo Anime; restringirlos si la política exige solo dominios canónicos.
+- Ejecutar estos commits en una Preview aislada y repetir los smoke tests por host Anime/Manga.
+- Verificar entrega con el panel/documentación oficial del proveedor en un entorno autorizado, sin tratar carga de script como impresión.
+- Mantener desactivada cualquier integración nueva hasta aprobar y configurar el proveedor; no publicar Anime1V sin verificar derechos y payload.
+- Confirmar rollback por commit y obtener autorización específica para push y despliegue. Esta entrega no los autoriza.
