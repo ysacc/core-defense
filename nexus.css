@@ -235,3 +235,13 @@
 }
 .nexus [data-ad-slot="home-feed"] a:hover,
 .nexus [data-ad-slot="home-feed"] a:focus-visible { color: var(--ink); }
+
+.nexus .rail-icon { width: 18px; height: 18px; flex: 0 0 18px; color: #a991e5; }
+.nexus.light .rail-icon { color: #6343ab; }
+.nexus .rail [aria-current=true] .rail-icon { color: var(--accent); }
+.nexus.light .rail [aria-current=true] .rail-icon { color: #526521; }
+.nexus .radio-heading { display: flex; align-items: center; gap: 9px; margin-bottom: 7px; }
+.nexus .radio-heading h2, .nexus .radio-heading p { margin: 0; }
+.nexus .radio-mark { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 9px; background: var(--raised); color: #a991e5; }
+.nexus.light .radio-mark { color: #6343ab; }
+.nexus .sidebar-radio .radio-toggle { width: 100%; border: 1px solid var(--border); border-radius: 9px; background: var(--raised); color: var(--ink); text-align: center; }

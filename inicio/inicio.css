@@ -28,3 +28,19 @@ a:focus-visible{outline:3px solid #f0ceff;outline-offset:4px}
 .district-news{--accent:#d7f69e}
 footer{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;padding:24px 0 84px;margin-top:30px;border-top:1px solid var(--line);color:var(--muted)}
 @media(max-width:760px){main,footer,.district-header{width:calc(100% - 28px)}.district-grid{grid-template-columns:1fr}.district-games{min-height:260px}.district-card{min-height:220px}}
+
+.district-footer { align-items: center; gap: 12px 24px; padding-top: 18px; }
+.district-footer-brand { display: inline-flex; gap: 9px; align-items: center; color: var(--text); }
+.district-footer-brand span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: #dfc6ff; color: #262031; font-weight: 800; }
+.district-footer nav { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.district-footer button, .district-footer nav a { padding: 10px 8px; color: var(--muted); background: transparent; border: 0; border-radius: 8px; font: inherit; font-size: .88rem; text-decoration: none; }
+.district-footer button { cursor: pointer; }
+.district-footer button:hover, .district-footer nav a:hover { background: #25233a; color: var(--text); }
+.district-footer button:focus-visible, .district-cookie-dialog button:focus-visible { outline: 2px solid #e5c4ff; outline-offset: 3px; }
+.district-cookie-dialog { width: min(480px, calc(100% - 28px)); max-height: calc(100dvh - 28px); padding: clamp(18px, 5vw, 28px); border: 1px solid #62527c; border-radius: 18px; background: #1d1b30; color: var(--text); box-shadow: 0 22px 60px #08071596; }
+.district-cookie-dialog::backdrop { background: #0b0b1ab0; backdrop-filter: blur(4px); }
+.district-cookie-dialog h2 { margin: 0; font-size: 1.45rem; letter-spacing: -.035em; }
+.district-cookie-dialog p { margin: 8px 0 18px; color: var(--muted); }
+.district-cookie-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.district-cookie-actions button { flex: 1 1 155px; min-height: 44px; padding: 8px; border: 1px solid #776596; border-radius: 9px; color: var(--text); background: #29243f; font: inherit; cursor: pointer; }
+.district-cookie-actions button:hover { background: #40365d; }

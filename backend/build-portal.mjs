@@ -81,6 +81,7 @@ const roomDependencies = {'/chess-pro/online.mjs':roomClient};
 const siegeArt = await versionedAsset('/zombie-siege/arena-art.mjs');
 const lobbyAssets = {
   '/chess-pro/play.mjs': await versionedAsset('/chess-pro/play.mjs',roomDependencies),
+  '/zombie-siege/style.css': await versionedAsset('/zombie-siege/style.css'),
   '/zombie-siege/game.js': await versionedAsset('/zombie-siege/game.js',{...roomDependencies,'./arena-art.mjs':siegeArt}),
   '/multiplayer/grid-play.mjs': await versionedAsset('/multiplayer/grid-play.mjs',roomDependencies),
   '/multiplayer/lobby.css': await versionedAsset('/multiplayer/lobby.css'),
@@ -340,8 +341,10 @@ const creatorProfiles = [
   ['YouTube','https://www.youtube.com/@shamigameplays9'],
 ];
 const creatorAnchors = creatorProfiles.map(([name,url])=>`<a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${name}</a>`).join('');
-const creatorLinks = '<nav class="creator-links" aria-label="Redes de Shami Gameplays"><strong>Shami Gameplays</strong>'+
-  creatorAnchors+'</nav><a class="creator-support" href="https://nexodistrito.lat/apoya/">Apoyar a Shami Gameplays ↗</a>';
+const creatorLinks = `<footer class="creator-footer">
+  <div class="creator-footer-brand"><img src="/art/shami-gameplays.webp" width="42" height="42" loading="lazy" alt=""><div><strong>Shami Gameplays</strong><span>Guías, clips y directos</span></div></div>
+  <nav class="creator-links" aria-label="Redes de Shami Gameplays">${creatorAnchors}</nav>
+</footer>`;
 const creatorCard = `<article class="creator-tile" aria-label="Shami Gameplays">
   <figure><img src="/art/shami-gameplays.webp" width="480" height="480" loading="lazy" alt="Logo de Shami Gameplays"></figure>
   <div><h3>Shami Gameplays</h3><nav aria-label="Canales de Shami Gameplays">${creatorAnchors}</nav></div>
@@ -413,7 +416,7 @@ if(pilotNoIndex){
 
 const offline = ['/',...(partnerStyle?[partnerStyle,...externalGames.map(partnerCover).filter(Boolean)]:[]),...categories.map(categoryPath), '/offline.html','/rankings/',rankingPage,'/desafio/','/desafio/play.mjs','/desafio/questions.mjs','/controls.css','/overdrive.html','/chess-pro/','/zombie-siege/',
   '/chess-classic.mjs',roomClient,...Object.values(lobbyAssets),'/multiplayer/grid.css','/multiplayer/grid-rules.mjs','/chess-pro/rules.mjs',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),
-  lobbyAssets['/zombie-siege/game.js'],siegeArt,'/zombie-siege/style.css','/arena3d.js','/vendor/three.module.js',
+  siegeArt,'/arena3d.js','/vendor/three.module.js',
   catalog,catalogData,'/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',
   radioScript,creatorStyle,hubStyle,catalogStyle,avatarModule,controlsStyle,gameStyle,rankingStyle,'/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css',gameShell,gameProgress,'/game-motion.mjs',rankingScript,'/juegos/click-sprint/sprint.css',arcadeScript,'/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',
   '/juegos/umbral-de-sal/style.css','/juegos/umbral-de-sal/play.mjs','/juegos/umbral-de-sal/engine.mjs',

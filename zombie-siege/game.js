@@ -2,6 +2,9 @@ import { onlineChess } from '/chess-pro/online.mjs';
 import * as T from '/vendor/three.module.js';
 import {buildOutpost, defenseModel, infectedModel, paintGround, groundWidth, groundDepth} from './arena-art.mjs';
 const $=x=>document.getElementById(x),canvas=$('board');
+if (window !== window.parent) document.body.dataset.embedded = '';
+$('show-rules').onclick = () => $('rules-dialog').showModal();
+$('show-raids').onclick = () => $('raid-dialog').showModal();
 const defs=[['Barricada',10,0,1,0,0x94633d,'block'],['Mina',15,95,1,.6,0xe4ad44,'mine'],['Púas',20,5,.5,.65,0x9caebc,'spike'],['Cañón',35,30,1.1,3.3,0xffb45b,'gun'],['Ametralladora',45,8,.23,2.8,0x52d8ff,'rapid'],['Lanzagranadas',55,24,1.35,3.2,0xc8ed65,'area'],['Lanzallamas',65,9,.3,1.65,0xff713e,'flame'],['Francotirador',70,72,2.1,5,0xd4e5ff,'sniper'],['Tesla',85,28,.85,3,0xb38aff,'chain'],['Lanzacohetes',95,65,2.1,4,0xff7488,'area'],['Bombardeo',120,180,1,2.5,0xffdc76,'bomb']];
 const names=['Tú','Atlas · BOT','Nova · BOT'],colors=[0x4ba9ff,0xf2ba57,0xbe90ff],zlane=i=>(i-1)*3.65;
 const gl=canvas.getContext('webgl2',{antialias:true});
@@ -163,8 +166,11 @@ function ui() {
   const self = players[activeLane()];
   const openPositions = hasMatch() && self.alive && !paused && ['prep','fight'].includes(phase);
   const isTrap = pathTypes.includes(defs[selected][6]);
+  const affordable = self.coins >= defs[selected][1];
+  $('arsenal-balance').textContent = Math.floor(self.coins);
+  $('arsenal-balance').setAttribute('aria-label', Math.floor(self.coins) + ' monedas disponibles');
   for (const slot of slots) {
-    slot.hint.visible = openPositions && slot.lane===self.id && slot.path===isTrap &&
+    slot.hint.visible = openPositions && affordable && slot.lane===self.id && slot.path===isTrap &&
       !self.towers.some(tower=>tower.slot===slot);
   }
   $('start').disabled = !hasMatch() || isGuest() || phase !== 'prep';
@@ -183,12 +189,32 @@ function ui() {
     button.setAttribute('aria-pressed', selected === index);
   });
 }
+const defenseArt = [
+  '<path fill="#f0a572" d="M8 12h34v8H8zm0 17h34v8H8z"/><path fill="#a26040" d="M12 8h7v34h-7zm19 0h7v34h-7z"/><path d="m9 16 32 17"/>',
+  '<path fill="#a78d48" d="M7 24q3-10 18-10t18 10v10q-18 10-36 0z"/><ellipse cx="25" cy="24" rx="18" ry="8" fill="#ffd36f"/><circle cx="25" cy="22" r="5" fill="#ff664d"/><path d="M13 29v6m24-6v6"/>',
+  '<path fill="#536f7b" d="M6 33h38v8H6z"/><path fill="#c9e6ec" d="m9 33 6-19 6 19m-1 0 5-25 5 25m0 0 6-19 6 19"/>',
+  '<path fill="#c47745" d="M8 32h34v8H8z"/><path fill="#ffc171" d="M14 31V21l6-7h13l7 7v10z"/><path fill="#eb9b53" d="m22 21 20-10 4 7-20 10z"/><circle cx="24" cy="25" r="4" fill="#5e3b32"/>',
+  '<path fill="#40758d" d="M8 34h30v7H8zm7-13h17v13H15z"/><path fill="#91e5f5" d="M24 14h20v5H24zm0 8h20v5H24z"/><path d="M33 14v13"/>',
+  '<path fill="#718741" d="M10 33h31v8H10zm7-12h15v12H17z"/><path fill="#cfe88b" d="m16 24 19-13 6 7-19 13z"/><circle cx="39" cy="11" r="5" fill="#f3cf6c"/>',
+  '<path fill="#9b4b37" d="M7 33h30v7H7zm8-15h13v15H15z"/><path fill="#e4ad76" d="M23 20h14v6H23z"/><path fill="#ff8455" d="M35 24c0-7 7-7 8-14 7 8 5 18-2 20-4 1-7-2-6-6z"/><path fill="#ffe280" d="M39 26c0-4 4-3 4-7 4 6 0 10-4 7z"/>',
+  '<path fill="#718292" d="M9 33h30v8H9z"/><path fill="#e2edf6" d="M13 19h33v5H13zm7 5h13v7H20z"/><path d="m20 30-6 6m16-6 6 6"/><path fill="#84ccf6" d="M21 12h13v6H21z"/>',
+  '<path fill="#7857a8" d="M10 34h30v7H10zm13-19h5v19h-5z"/><path fill="#d9bbff" d="M17 19h17v4H17zm-2 7h21v4H15z"/><circle cx="25" cy="12" r="7" fill="#aa8cff"/><path stroke="#f6e4ff" d="m13 10-6 6h7l-6 7m30-12 5 5h-6l6 6"/>',
+  '<path fill="#74465b" d="M8 33h34v8H8zm13-13h10v13H21z"/><path fill="#ff9d9f" d="m12 23 24-13 4 8-24 13z"/><path fill="#ffd187" d="m37 10 9-1-6 9z"/>',
+  '<path fill="#ffe48f" d="m25 5 4 12 10-5-4 11 10 3-10 5 4 9-11-3-3 9-5-11-11 4 5-10-9-4 11-4-4-10 10 6z"/><path fill="#ff9657" d="m25 17 3 7 7 2-7 3-3 7-3-7-7-3 7-2z"/>',
+];
+const coinArt = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="#ffd573" stroke="#9a632e"/><path d="m8 4 3 4-3 4-3-4z" fill="#fff0a6"/></svg>';
+function drawDefense(index){
+  return '<svg class="defense-art" viewBox="0 0 50 50" aria-hidden="true" stroke="#111a20" stroke-width="1.6" stroke-linejoin="round">'+defenseArt[index]+'</svg>';
+}
 defs.forEach((def, index) => {
   const button = document.createElement('button');
-  button.innerHTML = '<b>' + def[0] + '</b><small>' + def[1] + ' <span aria-label="monedas">◈</span></small>';
+  button.type = 'button';
+  button.title = def[0] + ' · ' + def[1] + ' monedas';
+  button.setAttribute('aria-label', button.title);
+  button.innerHTML = drawDefense(index) + '<small aria-hidden="true">' + coinArt + def[1] + '</small>';
   button.onclick = () => {
     selected = index;
-    $('notice').textContent = def[0] + (pathTypes.includes(def[6]) ? ' · Coloca en tu camino.' : ' · Coloca a un lado de tu camino.');
+    $('notice').textContent = def[0] + ' · Toca un punto iluminado para colocarla.';
     ui();
   };
   $('shop').append(button);
