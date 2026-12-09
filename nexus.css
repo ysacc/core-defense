@@ -210,3 +210,28 @@
 .creator-tile nav { display: flex; flex-wrap: wrap; gap: 4px 8px; }
 .nexus .creator-tile a { color: var(--muted); font-size: .76rem; text-underline-offset: 3px; }
 .nexus .creator-tile a:hover, .nexus .creator-tile a:focus-visible { color: var(--ink); text-decoration: underline; }
+.nexus main { padding-bottom: 84px; }
+.nexus [data-ad-slot="home-feed"] {
+  margin: 22px 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--panel);
+  text-align: center;
+}
+.nexus [data-ad-slot="home-feed"] p {
+  margin: 0 0 8px;
+  font-size: .75rem;
+  color: var(--muted);
+}
+.nexus [data-ad-slot="home-feed"] a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 12px;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.nexus [data-ad-slot="home-feed"] a:hover,
+.nexus [data-ad-slot="home-feed"] a:focus-visible { color: var(--ink); }

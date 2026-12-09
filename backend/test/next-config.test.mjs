@@ -1,0 +1,31 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import nextConfig from '../../next.config.mjs';
+
+test('maps legacy directory pages and special static HTML routes', async () => {
+  const { beforeFiles } = await nextConfig.rewrites();
+  assert.deepEqual(beforeFiles.slice(0, 3), [
+    { source: '/invite/', destination: '/invite.html' },
+    { source: '/overdrive/', destination: '/overdrive.html' },
+    { source: '/:segments+/', destination: '/:segments+/index.html' },
+  ]);
+});
+
+test('proxies development API requests only to the local backend', async () => {
+  const previousEnvironment = process.env.NODE_ENV;
+  try {
+    process.env.NODE_ENV = 'development';
+    const development = await nextConfig.rewrites();
+    assert.equal(
+      development.beforeFiles.find(({ source }) => source === '/api/:path*')?.destination,
+      'http://localhost:3000/api/:path*',
+    );
+
+    process.env.NODE_ENV = 'production';
+    const production = await nextConfig.rewrites();
+    assert.equal(production.beforeFiles.some(({ source }) => source === '/api/:path*'), false);
+  } finally {
+    if (previousEnvironment === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousEnvironment;
+  }
+});

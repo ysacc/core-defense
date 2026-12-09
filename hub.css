@@ -8,6 +8,7 @@
 }
 .hub .hub-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   padding: 12px clamp(14px, 3vw, 48px);
@@ -16,7 +17,7 @@
 .hub-header nav { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .hub-header nav a { padding: 6px 0; color: var(--hub-muted); font-size: .9rem; }
 .hub-header nav a:hover { color: white; }
-.hub-main { width: min(100%, 1800px); margin: auto; padding: clamp(14px, 2.8vw, 48px); }
+.hub-main { width: min(100%, 1800px); margin: auto; padding: clamp(14px, 2.8vw, 48px) clamp(14px, 2.8vw, 48px) max(84px, clamp(14px, 2.8vw, 48px)); }
 .hub-hero {
   padding: clamp(18px, 3vw, 48px);
   margin-bottom: clamp(16px, 2vw, 30px);
@@ -97,6 +98,9 @@
 @media (max-width: 1020px) {
   .hub-layout { grid-template-columns: minmax(0,1fr); }
   .hub-side { grid-template-columns: repeat(auto-fit,minmax(min(100%,320px),1fr)); }
+}
+@media (max-width: 420px) {
+  .challenge-stage #form { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 620px) {
   .hub .hub-header { position: relative; }

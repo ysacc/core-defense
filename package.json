@@ -5,7 +5,16 @@
     "node": ">=22"
   },
   "scripts": {
+    "predev": "npm --prefix backend ci --include=dev",
+    "dev": "npm run build:portal && next dev -p 3001",
     "prebuild": "npm --prefix backend ci --include=dev",
-    "build": "npm --prefix backend run build:portal"
+    "build:portal": "npm --prefix backend run build:portal",
+    "build": "npm run build:portal && next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }

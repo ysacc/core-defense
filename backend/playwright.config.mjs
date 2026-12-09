@@ -10,7 +10,7 @@ export default defineConfig({
     launchOptions:{executablePath:process.env.CHROMIUM_PATH || undefined,args:['--no-sandbox','--disable-webgl']},
   },
   webServer:process.env.NEXUS_TEST_URL ? undefined : {
-    command:'python3 -m http.server 3175 --bind 127.0.0.1 --directory ../public',
+    command:'node ../node_modules/next/dist/bin/next start .. -p 3175',
     url:'http://127.0.0.1:3175',reuseExistingServer:false,
   },
 });

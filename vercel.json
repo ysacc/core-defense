@@ -1,9 +1,8 @@
 {
-  "framework": null,
+  "framework": "nextjs",
   "cleanUrls": true,
-  "installCommand": "npm --prefix backend ci",
-  "buildCommand": "npm --prefix backend run build:portal",
-  "outputDirectory": "public",
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build",
   "rewrites": [
     {
       "source": "/",
@@ -14,10 +13,6 @@
         }
       ],
       "destination": "/inicio/"
-    },
-    {
-      "source": "/",
-      "destination": "/arcade-home"
     },
     {
       "source": "/r/:code",

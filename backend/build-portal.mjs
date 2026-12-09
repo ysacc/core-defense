@@ -1,4 +1,4 @@
-import { cp, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -237,7 +237,7 @@ for (const category of categories) {
 <meta name="description" content="${escape(category.description)}"><link rel="stylesheet" href="/portal.css"></head>
 <body><main class="page"><nav aria-label="Ruta"><a href="/">Arcade Nexus</a> › ${escape(category.name)}</nav>
 <h1>${escape(title)}</h1><p>${escape(category.description)}</p>${gameList(entries)}
-<nav aria-label="Otras categorías"><h2>Más categorías</h2><ul>${categoryLinks}</ul></nav></main></body></html>`);
+<nav aria-label="Otras categorías"><h2>Más categorías</h2><ul>${categoryLinks}</ul></nav></main><script defer src="/kofi-widget.js"></script></body></html>`);
   await metadata(file,path,title,category.description,'/art/'+entries[0].id+'.webp',{
     '@context':'https://schema.org','@type':'CollectionPage',name:title,url:origin+path,
   });
@@ -275,7 +275,7 @@ if (externalGames.length) {
 <meta name="description" content="${escape(description)}"><link rel="stylesheet" href="/portal.css">
 <link rel="stylesheet" href="${partnerStyle}"><link rel="stylesheet" href="${controlsStyle}">
 ${frameOrigin?`<meta http-equiv="Content-Security-Policy" content="frame-src ${frameOrigin}; object-src 'none'; base-uri 'none'">`:''}</head><body${frameOrigin?' class="partner-play"':''}><main class="${frameOrigin?'partner-workspace':'page partner-page'}">
-${contents}</main></body></html>`;
+${contents}</main>${frameOrigin?'':'<script defer src="/kofi-widget.js"></script>'}</body></html>`;
   const title = 'Juegos asociados';
   const description = 'Descubre juegos de editores asociados en Arcade Nexus.';
   await writeFile(new URL('colaboradores/index.html',destination),layout(title,description,
@@ -410,7 +410,3 @@ hash.update(template);
 for (const [path, contents] of resolved) hash.update(path).update(contents);
 await writeFile(new URL('sw.js',destination),template.replace('__VERSION__',hash.digest('hex').slice(0,16))
   .replace('__PUBLIC_PATHS__',JSON.stringify(resolved.map(([path])=>path))));
-
-if (process.env.VERCEL === '1') {
-  await rename(portal, new URL('arcade-home.html', destination));
-}

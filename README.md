@@ -7,20 +7,36 @@ Arcade Nexus reúne 16 videojuegos de navegador. Vercel sirve el portal, el Serv
 - [Arquitectura y hoja de ruta del ecosistema](docs/ecosistema.md)
 - [Monetización y requisitos de activación](docs/monetizacion.md)
 - [Informe final de QA](docs/QA-final.md)
+- [QA de la migración Next.js](docs/sistemas/03-qa.md)
+- [Revisión de seguridad Next.js](docs/sistemas/04-seguridad.md)
+- [Entrega local de Next.js](docs/sistemas/05-entrega.md)
 
 ## Desarrollo
 
 ```sh
-cd backend
 npm ci
-npm test
+npm run dev
+```
+
+La portada se sirve con Next.js en `http://localhost:3001`. Las páginas de juegos y las rutas existentes siguen siendo archivos estáticos generados en `public/`; `npm run build` genera esos archivos y después compila Next.js para Vercel. En desarrollo, `/api/*` se reenvía a un backend local en el puerto `3000`; para usar la API, inicia `backend/server.mjs` con credenciales de una base de desarrollo en `backend/.env`. No uses credenciales de producción. Para ejecutar las pruebas de navegador contra Next.js:
+
+```sh
+npm ci
 npm run build
-npm run build:portal
+cd backend
 npx playwright install chromium
 npm run test:e2e
 ```
 
-Usa Node.js 22 o posterior para desarrollo. Neon Functions ejecuta el bundle en Node.js 24. `npm run build` genera `backend/dist/index.mjs`. `npm run build:portal` genera `public/` con los módulos del navegador, las páginas de juego, los archivos SEO y la caché versionada. Puedes usar Chromium ya instalado con `CHROMIUM_PATH=/ruta/a/chromium npm run test:e2e`. Las pruebas de navegador arrancan un servidor estático local y sustituyen algunas respuestas con fixtures. Para comprobar una instalación publicada, usa `NEXUS_TEST_URL=https://tu-portal`.
+Para validar la API y su bundle:
+
+```sh
+cd backend
+npm test
+npm run build
+```
+
+Usa Node.js 22 o posterior para desarrollo. Neon Functions ejecuta el bundle en Node.js 24. `npm run build` en la raíz genera `public/` y compila Next.js; `npm run build` dentro de `backend/` genera `backend/dist/index.mjs`. `npm run build:portal` dentro de `backend/` genera el sitio estático legado, los módulos del navegador, los archivos SEO y la caché versionada. Puedes usar Chromium ya instalado con `CHROMIUM_PATH=/ruta/a/chromium npm run test:e2e`. Las pruebas de navegador arrancan un servidor estático local y sustituyen algunas respuestas con fixtures. Para comprobar una instalación publicada, usa `NEXUS_TEST_URL=https://tu-portal`.
 
 | Variable | Ámbito | Uso |
 | --- | --- | --- |

@@ -24,7 +24,7 @@
 .account-main {
   width: min(100%, 1800px);
   margin-inline: auto;
-  padding: clamp(16px, 3vw, 56px);
+  padding: clamp(16px, 3vw, 56px) clamp(16px, 3vw, 56px) 84px;
 }
 
 .account-intro {

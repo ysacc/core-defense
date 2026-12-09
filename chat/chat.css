@@ -15,7 +15,7 @@
 .community-chat {
   display: block;
   width: 100%;
-  height: clamp(480px, 73dvh, 960px);
+  height: clamp(420px, 68dvh, 880px);
   border: 1px solid var(--hub-border);
   border-radius: 16px;
   background: var(--hub-panel);
