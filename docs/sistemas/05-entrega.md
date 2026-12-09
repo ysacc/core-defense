@@ -2,23 +2,23 @@
 
 ## Estado vigente — preparación de entrega (2026-12-09)
 
-Esta sección consolida el estado actual de las cinco aplicaciones. Todo está en ramas locales de revisión: no se hizo push, PR, despliegue, cambio DNS ni migración de datos. El `AGENTS.md` sin seguimiento en `core-defense` se conserva y no se incluye.
+Esta sección consolida el estado actual de las cinco aplicaciones. El trabajo está aislado en ramas de revisión; no se integró a `main`, no se hizo despliegue de producción, cambio DNS ni migración de datos. Se actualizaron las referencias remotas; Core Defense incorporó `origin/main` en la rama de revisión mediante un merge local. El `AGENTS.md` sin seguimiento en `core-defense` se conserva y no se incluye.
 
 ### Repositorios, ramas y commits locales
 
 | Repositorio | Dominio previsto | Rama local | Base local / estado frente a `origin/main` |
 | --- | --- | --- | --- |
-| `ysacc/core-defense` | `games.nexodistrito.lat` | `work/shared-sso-local` | Merge-base `c61d62a`; la referencia local `origin/main` apunta a `99c57d1`. Hay 1 commit solo en `origin/main` y 10 commits de funcionalidad locales listados abajo, además del commit documental de esta etapa. Requiere reconciliación antes de publicar. |
+| `ysacc/core-defense` | `games.nexodistrito.lat` | `work/shared-sso-local` | Base original `c61d62a`; `origin/main` actualizado a `ceb8f26` e integrado mediante el merge `524069b`. Revisar el diff candidato antes de cualquier integración a `main`. |
 | `ysacc/nexodistrito-home` | `nexodistrito.lat` | `work/shared-sso-local` | Base `5d6fc95`; 2 commits locales. |
 | `ysacc/nexodistrito-news` | `news.nexodistrito.lat` | `work/shared-sso-local` | Base `531a847`; 1 commit local. |
 | `ysacc/nexodistrito-wiki` | `anime.nexodistrito.lat`, `manga.nexodistrito.lat` | `work/shared-sso-local` | Base `a12b260`; 2 commits locales. |
 | `ysacc/wikigames` | `wikigames.nexodistrito.lat` | `work/shared-sso-local` | Base `20d7c36`; 1 commit local. |
 
-El estado de `origin/main` es el de las referencias locales; no se hizo `fetch` para comprobar si los remotos avanzaron. No se validaron dashboards de Vercel, DNS ni despliegues vigentes en esta etapa.
+Se hizo `fetch` de `origin` en los cinco repositorios. En Core Defense se integraron tres commits recibidos de `main`; en los otros repositorios `origin/main` ya era ancestro de la rama de revisión. No se validaron dashboards de Vercel, DNS ni despliegues vigentes.
 
 Commits de la entrega local:
 
-- Core Defense: `a98e080`, `cecce5a`, `8d91661`, `995dc77`, `01440e6`, `3bf556b`, `8d178b0`, `5060510`, `f044a1c`, `a69417b`.
+- Core Defense: `a98e080`, `cecce5a`, `8d91661`, `995dc77`, `01440e6`, `3bf556b`, `8d178b0`, `5060510`, `f044a1c`, `a69417b`; merge de `origin/main`: `524069b`.
 - Home: `6fd17d2`, `21e63c6`.
 - Noticias: `e2a534c`.
 - Anime/Manga: `b58e111`, `360ede8`.
@@ -53,9 +53,9 @@ Requisitos: Node.js 22 o posterior; instala dependencias con `npm ci` en cada ap
 
 | Proyecto | Comprobación local registrada |
 | --- | --- |
-| Core Defense backend | `npm test`: 53/53 aprobadas. |
-| Core Defense Playwright | 71 aprobadas, 1 omitida por el fixture sintético opcional de Playgama (`NEXUS_PARTNER_FIXTURE=1`). |
-| Core Defense / Next | Build local de portal y Next aprobado. |
+| Core Defense backend | Tras integrar `origin/main`, `npm test`: 53/53 aprobadas. |
+| Core Defense Playwright | Tras integrar `origin/main`: 71 aprobadas, 1 omitida por el fixture sintético opcional de Playgama (`NEXUS_PARTNER_FIXTURE=1`). |
+| Core Defense / Next | Tras integrar `origin/main`, `npm run build`: portal y Next aprobados. |
 | Noticias | Build local aprobado. |
 | Anime/Manga | Pruebas (4), `npm run check` y build aprobados. |
 | WikiGames | Build local aprobado. |
@@ -66,7 +66,7 @@ Las pruebas de identidad, anuncios y Playgama son sintéticas cuando así se ind
 
 ### Riesgos y bloqueos antes de producción
 
-1. Integrar con cuidado la rama de Core Defense: su base local está una revisión por detrás de `origin/main` local y tiene un commit remoto divergente. No rebasar ni fusionar sin revisar ese cambio y el árbol completo.
+1. Core Defense ya contiene el `origin/main` recibido; revisar el diff de la rama de revisión y repetir pruebas antes de cualquier integración a `main`.
 2. Verificar con cuentas de prueba que Neon Auth comparte sesión y cierre entre los seis dominios; confirmar límites antiabuso de Neon Auth y protección de las dos previews permitidas.
 3. Confirmar inventario DNS y control de cada subdominio, dado el alcance de la cookie compartida.
 4. Confirmar ID GA4, consentimiento, una sola emisión de `page_view` y eventos en cada sitio usando Preview de GTM. Actualmente solo está verificado el ID del contenedor en el código.
@@ -80,7 +80,7 @@ Las pruebas de identidad, anuncios y Playgama son sintéticas cuando así se ind
 
 No hay migraciones que revertir ni despliegues de esta entrega que restaurar. Si se autoriza el rollback de código, revertir commits individuales en orden inverso dentro de cada repositorio, sin `reset` ni eliminar cambios ajenos. El árbol de Core Defense también contiene `AGENTS.md` sin seguimiento: mantenerlo fuera.
 
-Antes de una publicación futura: reconciliar la rama de Core Defense; revisar diffs y configuración de cada Vercel; ejecutar builds y suites desde el commit candidato; probar identidad y consentimiento con cuentas aisladas; validar retornos permitidos/no permitidos; confirmar Analytics y proveedores en sus paneles; verificar versión anterior y procedimiento de rollback. La aprobación de cierre de esta documentación no autoriza push, PR, DNS ni despliegue.
+Antes de una publicación futura: revisar diffs y configuración de cada Vercel; ejecutar builds y suites desde el commit candidato; probar identidad y consentimiento con cuentas aisladas; validar retornos permitidos/no permitidos; confirmar Analytics y proveedores en sus paneles; verificar versión anterior y procedimiento de rollback. El push autorizado se limita a las ramas de revisión; no autoriza integrar a `main`, cambiar DNS ni desplegar a producción.
 
 ## Registro histórico previo a la entrega de identidad
 
