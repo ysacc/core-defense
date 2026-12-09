@@ -103,3 +103,7 @@ Se revisaron los cambios locales de `backend/portal/nexo-common.js`, `backend/bu
 | Operativo, bloqueante para SSO visible | Asset común devuelve 404 en producción | La petición pública a `https://games.nexodistrito.lat/nexo-common.js?v=3` respondió 404. Las aplicaciones consumidoras no pueden ejecutar el login compartido hasta que Core publique ese asset. | Publicar Core primero y confirmar HTTP 200 y tipo JavaScript antes de actualizar/validar consumidores. |
 
 No se encontraron vulnerabilidades críticas o altas en el alcance de esta revisión. No se repitió `npm audit`, no se ejecutó un escaneo de secretos y no se verificó la autenticación real, los límites antiabuso de Neon Auth, la protección de previews ni el inventario DNS. Los riesgos condicionados anteriores permanecen abiertos; no deben presentarse como controles verificados.
+
+### Verificación posterior a publicación
+
+El 2026-12-09 se publicó el asset en Core (`487b620`); la URL antes observada con HTTP 404 respondió después HTTP 200 y con tipo JavaScript. Los consumidores publicados muestran la referencia al asset en sus respuestas HTTP. Esto corrige el bloqueo de disponibilidad descrito arriba, pero no cambia la limitación de que Auth real no se probó. No se comprobó la configuración efectiva de GTM ni el estado de DNS.

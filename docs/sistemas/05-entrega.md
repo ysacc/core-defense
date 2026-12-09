@@ -12,7 +12,7 @@ Esta actualización se refiere al seguimiento local del acceso compartido. Los c
 | `ysacc/nexodistrito-wiki` | `main` / `d52fbac` | Layout compartido Anime/Manga apunta al asset de Games. |
 | `ysacc/wikigames` | `work/shared-sso-local` / `9c20e5d` | Generador apunta al asset de Games. |
 
-Los cambios de la tabla siguen sin commit, push o despliegue. Los informes locales se actualizaron en [03-qa.md](./03-qa.md) y [04-seguridad.md](./04-seguridad.md). Build y Playwright locales pasan según esos informes; esto no acredita los dominios de producción.
+Al redactar esta preparación, antes de la autorización final, los cambios de la tabla seguían sin commit, push o despliegue. Los informes se actualizaron en [03-qa.md](./03-qa.md) y [04-seguridad.md](./04-seguridad.md). El estado posterior está registrado a continuación.
 
 ### Verificación remota y secuencia de salida
 
@@ -23,11 +23,39 @@ Los cambios de la tabla siguen sin commit, push o despliegue. Los informes local
 - No cambiar DNS, visibilidad, esquema de base de datos, proveedores ni configuración de GTM en esta salida.
 - Rollback: restaurar en cada proyecto la versión de despliegue anterior; para el asset, volver a la versión anterior de Core. No revertir commits históricos ni el `AGENTS.md` sin autorización.
 
-La solicitud de ver los cambios en producción queda pendiente de autorización operativa específica después de cerrar esta etapa; no se ha ejecutado ningún push ni despliegue de estos cambios locales.
+En ese corte previo a la autorización final, la solicitud de publicación seguía pendiente; no se había ejecutado push ni despliegue de los cambios locales.
 
-## Estado vigente — preparación de entrega (2026-12-09)
+## Addendum — publicación y smoke de producción (2026-12-09)
 
-Esta sección consolida el estado actual de las cinco aplicaciones. El 2026-12-09 las cinco ramas de revisión se empujaron a `main` mediante fast-forward, sin `--force`; GitHub confirma las cabezas indicadas abajo. No se creó PR ni se cambió DNS. No se inició un despliegue manual; el push a `main` podría activar despliegues automáticos de Vercel y ese estado no se verificó. El `AGENTS.md` sin seguimiento en `core-defense` se conserva y no se incluye.
+Commits publicados en `main`:
+
+| Repositorio | Commit |
+| --- | --- |
+| `ysacc/core-defense` | `487b620` |
+| `ysacc/nexodistrito-home` | `013a290` |
+| `ysacc/nexodistrito-news` | `452e144` |
+| `ysacc/nexodistrito-wiki` | `70ef204` |
+| `ysacc/wikigames` | `31c6b2b` |
+
+GitHub confirmó los cinco commits en `main`. El primer push de Noticias y WikiGames con la credencial Git local fue rechazado; la publicación se completó mediante la conexión Git autenticada disponible, sin token en el chat ni cambios forzados. `AGENTS.md` no se incluyó y permanece sin seguimiento en Core Defense.
+
+Verificación HTTP posterior:
+
+| Sitio | Estado |
+| --- | --- |
+| `https://games.nexodistrito.lat/nexo-common.js?v=3` | HTTP 200, JavaScript |
+| Home, Games, News, Anime, Manga y WikiGames | HTTP 200; HTML incluye la referencia al asset v3 |
+| UI del login en navegador | «Iniciar sesión» visible en WikiGames y Manga, tras resolver la sesión anónima |
+
+No se introdujeron variables nuevas ni se generó `.env`. El smoke no inició sesión ni verificó credenciales reales; para cerrar ese caso hace falta una cuenta de prueba del operador. La configuración de producción permanece en Vercel/Neon, no en archivos locales.
+
+Reversión: revertir individualmente los commits indicados en orden inverso dentro de sus repositorios y restaurar el deployment anterior si el proveedor no lo hace automáticamente. No usar force push, no revertir `AGENTS.md`, no cambiar DNS ni base de datos. El asset central se publicó primero y fue comprobado antes de publicar los consumidores.
+
+## Estado previo — entrega base e inventario (2026-12-09)
+
+Esta sección registra el estado de la entrega base antes del seguimiento de acceso compartido y de su publicación. El resultado actual está en los addenda anteriores.
+
+Esta sección consolida el estado anterior a la publicación del seguimiento de acceso compartido. En ese corte, el 2026-12-09, las ramas de revisión se habían empujado a `main` mediante fast-forward, sin `--force`; GitHub confirmó las cabezas que aparecen en la tabla. No se creó PR ni se cambió DNS. El despliegue automático no se había verificado todavía. El `AGENTS.md` sin seguimiento en `core-defense` se conserva y no se incluye.
 
 ### Repositorios, ramas y commits locales
 
