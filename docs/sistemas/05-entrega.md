@@ -2,19 +2,19 @@
 
 ## Estado vigente — preparación de entrega (2026-12-09)
 
-Esta sección consolida el estado actual de las cinco aplicaciones. El trabajo está aislado en ramas de revisión; no se integró a `main`, no se hizo despliegue de producción, cambio DNS ni migración de datos. Se actualizaron las referencias remotas; Core Defense incorporó `origin/main` en la rama de revisión mediante un merge local. El `AGENTS.md` sin seguimiento en `core-defense` se conserva y no se incluye.
+Esta sección consolida el estado actual de las cinco aplicaciones. El 2026-12-09 las cinco ramas de revisión se empujaron a `main` mediante fast-forward, sin `--force`; GitHub confirma las cabezas indicadas abajo. No se creó PR ni se cambió DNS. No se inició un despliegue manual; el push a `main` podría activar despliegues automáticos de Vercel y ese estado no se verificó. El `AGENTS.md` sin seguimiento en `core-defense` se conserva y no se incluye.
 
 ### Repositorios, ramas y commits locales
 
-| Repositorio | Dominio previsto | Rama local | Base local / estado frente a `origin/main` |
+| Repositorio | Dominio previsto | Rama de revisión subida | `main` remoto confirmado |
 | --- | --- | --- | --- |
-| `ysacc/core-defense` | `games.nexodistrito.lat` | `work/shared-sso-local` | Base original `c61d62a`; `origin/main` actualizado a `ceb8f26` e integrado mediante el merge `524069b`. Revisar el diff candidato antes de cualquier integración a `main`. |
-| `ysacc/nexodistrito-home` | `nexodistrito.lat` | `work/shared-sso-local` | Base `5d6fc95`; 2 commits locales. |
-| `ysacc/nexodistrito-news` | `news.nexodistrito.lat` | `work/shared-sso-local` | Base `531a847`; 1 commit local. |
-| `ysacc/nexodistrito-wiki` | `anime.nexodistrito.lat`, `manga.nexodistrito.lat` | `work/shared-sso-local` | Base `a12b260`; 2 commits locales. |
-| `ysacc/wikigames` | `wikigames.nexodistrito.lat` | `work/shared-sso-local` | Base `20d7c36`; 1 commit local. |
+| `ysacc/core-defense` | `games.nexodistrito.lat` | `work/shared-sso-local` | `3c239f4`; incorpora `origin/main` `ceb8f26` mediante el merge `524069b`. |
+| `ysacc/nexodistrito-home` | `nexodistrito.lat` | `work/shared-sso-local` | `a4bb903`. |
+| `ysacc/nexodistrito-news` | `news.nexodistrito.lat` | `work/shared-sso-local` | `2662cfe`. |
+| `ysacc/nexodistrito-wiki` | `anime.nexodistrito.lat`, `manga.nexodistrito.lat` | `work/shared-sso-local` | `d52fbac`. |
+| `ysacc/wikigames` | `wikigames.nexodistrito.lat` | `work/shared-sso-local` | `9c20e5d`. |
 
-Se hizo `fetch` de `origin` en los cinco repositorios. En Core Defense se integraron tres commits recibidos de `main`; en los otros repositorios `origin/main` ya era ancestro de la rama de revisión. No se validaron dashboards de Vercel, DNS ni despliegues vigentes.
+Se hizo `fetch` de `origin` en los cinco repositorios. En Core Defense se integraron tres commits recibidos de `main`; en los otros repositorios `origin/main` ya era ancestro de la rama de revisión. GitHub confirmó que `main` y `work/shared-sso-local` apuntan a las cabezas indicadas al terminar. No se validaron dashboards de Vercel, DNS ni despliegues vigentes.
 
 Commits de la entrega local:
 
@@ -66,7 +66,7 @@ Las pruebas de identidad, anuncios y Playgama son sintéticas cuando así se ind
 
 ### Riesgos y bloqueos antes de producción
 
-1. Core Defense ya contiene el `origin/main` recibido; revisar el diff de la rama de revisión y repetir pruebas antes de cualquier integración a `main`.
+1. Los cambios ya están en `main`. Verificar los despliegues automáticos de Vercel y ejecutar smoke tests por dominio antes de declarar producción validada.
 2. Verificar con cuentas de prueba que Neon Auth comparte sesión y cierre entre los seis dominios; confirmar límites antiabuso de Neon Auth y protección de las dos previews permitidas.
 3. Confirmar inventario DNS y control de cada subdominio, dado el alcance de la cookie compartida.
 4. Confirmar ID GA4, consentimiento, una sola emisión de `page_view` y eventos en cada sitio usando Preview de GTM. Actualmente solo está verificado el ID del contenedor en el código.
@@ -80,7 +80,7 @@ Las pruebas de identidad, anuncios y Playgama son sintéticas cuando así se ind
 
 No hay migraciones que revertir ni despliegues de esta entrega que restaurar. Si se autoriza el rollback de código, revertir commits individuales en orden inverso dentro de cada repositorio, sin `reset` ni eliminar cambios ajenos. El árbol de Core Defense también contiene `AGENTS.md` sin seguimiento: mantenerlo fuera.
 
-Antes de una publicación futura: revisar diffs y configuración de cada Vercel; ejecutar builds y suites desde el commit candidato; probar identidad y consentimiento con cuentas aisladas; validar retornos permitidos/no permitidos; confirmar Analytics y proveedores en sus paneles; verificar versión anterior y procedimiento de rollback. El push autorizado se limita a las ramas de revisión; no autoriza integrar a `main`, cambiar DNS ni desplegar a producción.
+Verificación posterior pendiente: revisar el estado de cada despliegue automático de Vercel; ejecutar smoke tests por dominio; probar identidad y consentimiento con cuentas aisladas; validar retornos permitidos/no permitidos; confirmar Analytics y proveedores en sus paneles; verificar versión anterior y procedimiento de rollback. El push a `main` no confirma por sí solo que los sitios se hayan desplegado o funcionen en producción.
 
 ## Registro histórico previo a la entrega de identidad
 
