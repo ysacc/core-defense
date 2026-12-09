@@ -114,12 +114,15 @@ function render({publisher,slot}) {
   },10000);
   observer.observe(placement,{attributes:true,attributeFilter:['data-ad-status']});
   const loader=document.createElement('script');
+  let active=true;
   loader.async=true;
   loader.crossOrigin='anonymous';
   loader.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+publisher;
   loader.onload=()=>{
+    if(!active)return;
     try{(window.adsbygoogle ||= []).push({});}
     catch{
+      active=false;
       clearTimeout(responseTimer);
       observer.disconnect();
       container.hidden=true;
@@ -127,6 +130,8 @@ function render({publisher,slot}) {
     }
   };
   loader.onerror=()=>{
+    if(!active)return;
+    active=false;
     clearTimeout(responseTimer);
     observer.disconnect();
     container.hidden=true;
@@ -135,8 +140,12 @@ function render({publisher,slot}) {
   document.head.append(loader);
   report('provider-loading','adsense');
   return ()=>{
+    active=false;
     clearTimeout(responseTimer);
     observer.disconnect();
+    loader.onload=null;
+    loader.onerror=null;
+    loader.remove();
   };
 }
 

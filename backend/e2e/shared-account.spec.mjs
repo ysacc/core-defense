@@ -38,13 +38,13 @@ function documentFor(url) {
   }
   if (url.origin === gamesOrigin && url.pathname === '/') {
     return `<!doctype html><html lang="es"><head><meta charset="utf-8">
-      <script defer src="https://games.nexodistrito.lat/nexo-common.js?v=4"></script></head><body>
+      <script defer src="https://games.nexodistrito.lat/nexo-common.js?v=5"></script></head><body>
       <header class="topbar"><nav class="nexo-account" data-nexo-account aria-label="Cuenta">
         <a class="profile-link" href="/cuenta/" aria-label="Mi cuenta"><span>Mi cuenta</span></a>
       </nav></header><main><h1>Arcade Nexus</h1></main></body></html>`;
   }
   return `<!doctype html><html lang="es"><head><meta charset="utf-8">
-    <script defer src="https://games.nexodistrito.lat/nexo-common.js?v=4"></script></head><body>
+    <script defer src="https://games.nexodistrito.lat/nexo-common.js?v=5"></script></head><body>
     <a class="skip" href="#main">Saltar</a>
     <header><nav class="nexo-account" data-nexo-account aria-label="Cuenta"></nav></header>
     <main id="main"><nav aria-label="Ecosistema">
@@ -104,7 +104,7 @@ for (const viewport of [{width:390,height:844},{width:1440,height:900}]) {
 
     await page.getByRole('button',{name:'Configurar'}).click();
     await page.getByLabel('Analítica').check();
-    await page.getByLabel('Publicidad').check();
+    await page.getByLabel('Publicidad y contenido de terceros').check();
     await page.getByRole('button',{name:'Guardar preferencias'}).click();
     await expect(page.locator('#nexo-consent-banner')).toBeHidden();
     await expect.poll(()=>counts.gtm).toBe(1);
@@ -116,7 +116,7 @@ for (const viewport of [{width:390,height:844},{width:1440,height:900}]) {
 
     await page.locator('[data-nexo-cookie-settings]').click();
     await page.getByLabel('Analítica').uncheck();
-    await page.getByLabel('Publicidad').uncheck();
+    await page.getByLabel('Publicidad y contenido de terceros').uncheck();
     await page.getByRole('button',{name:'Guardar preferencias'}).click();
     const denied = await page.evaluate(()=>window.dataLayer.some(entry=>
       entry?.[0]==='consent' && entry?.[1]==='update' &&
@@ -185,18 +185,57 @@ test('necessary-only choice does not load analytics or record visits',async({pag
   expect(choice).toMatchObject({analytics:false,advertising:false});
 });
 
-test('legacy Games preferences migrate into the shared consent cookie',async({page})=>{
+test('legacy Games preferences do not silently become shared consent',async({page})=>{
   const counts=await installSyntheticServices(page);
   await page.addInitScript(()=>{
     localStorage.setItem('nexus-analytics-consent','no');
     localStorage.setItem('nexus-adsterra-consent','yes');
   });
   await page.goto(gamesOrigin+'/');
-  await expect(page.locator('#nexo-consent-banner')).toBeHidden();
-  await expect.poll(()=>page.evaluate(()=>window.nexoConsent.current())).toEqual({
-    analytics:false,
+  await expect(page.locator('#nexo-consent-banner')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>window.nexoConsent.current())).toBeNull();
+  expect(await page.evaluate(()=>document.cookie.includes('nexo_consent_v1='))).toBe(false);
+  expect(await page.evaluate(()=>localStorage.getItem('nexus-adsterra-consent'))).toBeNull();
+  expect(counts.gtm).toBe(0);
+});
+
+test('revoking consent in another tab updates the shared state without a reload',async({page})=>{
+  const firstCounts=await installSyntheticServices(page);
+  await page.addInitScript(()=>{
+    window.__consentEvents=[];
+    document.addEventListener('nexo:consent-change',event=>window.__consentEvents.push(event.detail));
+  });
+  const second=await page.context().newPage();
+  await installSyntheticServices(second);
+  await page.goto(gamesOrigin+'/');
+  await page.getByRole('button',{name:'Configurar'}).click();
+  await page.getByLabel('Analítica').check();
+  await page.getByLabel('Publicidad y contenido de terceros').check();
+  await page.getByRole('button',{name:'Guardar preferencias'}).click();
+  await expect.poll(()=>firstCounts.gtm).toBe(1);
+
+  await second.goto(homeOrigin+'/');
+  await expect.poll(()=>second.evaluate(()=>window.nexoConsent.current())).toEqual({
+    analytics:true,
     advertising:true,
   });
-  expect(await page.evaluate(()=>document.cookie.includes('nexo_consent_v1='))).toBe(true);
-  expect(counts.gtm).toBe(0);
+  await second.locator('[data-nexo-cookie-settings]').click();
+  await second.getByLabel('Analítica').uncheck();
+  await second.getByLabel('Publicidad y contenido de terceros').uncheck();
+  await second.getByRole('button',{name:'Guardar preferencias'}).click();
+  await expect.poll(()=>page.evaluate(()=>window.nexoConsent.current())).toEqual({
+    analytics:false,
+    advertising:false,
+  });
+  await expect.poll(()=>page.evaluate(()=>window.__consentEvents.some(value=>
+    value.analytics===false && value.advertising===false))).toBe(true);
+  await second.close();
+});
+
+test('login return target preserves path query and fragment',async({page})=>{
+  await installSyntheticServices(page);
+  await page.goto(homeOrigin+'/articulo/demo/?edicion=2#contenido');
+  const login=page.getByRole('link',{name:'Iniciar sesión'});
+  const loginUrl=new URL(await login.getAttribute('href'));
+  expect(loginUrl.searchParams.get('returnTo')).toBe(homeOrigin+'/articulo/demo/?edicion=2#contenido');
 });

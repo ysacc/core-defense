@@ -10,6 +10,10 @@ test('a partner card opens on the first tap and preserves attribution and fullsc
   await page.goto('/colaboradores/');
   await page.locator('.partner-list').getByRole('link',{name:/Juego asociado QA/}).tap();
   await expect(page).toHaveURL(/\/colaboradores\/qa-playgama\//);
+  await expect(page.locator('#partner-frame iframe')).toHaveCount(0);
+  await page.getByRole('button',{name:'Configurar',exact:true}).click();
+  await page.getByLabel('Publicidad y contenido de terceros').check();
+  await page.getByRole('button',{name:'Guardar preferencias'}).click();
   await expect(page.locator('.partner-site-header [data-nexo-account] a')).toBeVisible();
   await expect(page.locator('.partner-site-header [data-nexo-cookie-settings]')).toBeVisible();
   await expect(page.locator('.partner-toolbar [data-nexo-account],.partner-toolbar [data-nexo-cookie-settings]')).toHaveCount(0);

@@ -61,7 +61,7 @@
   let checkingSession = false;
 
   function returnTarget() {
-    const url = new URL(location.pathname + location.hash,location.origin);
+    const url = new URL(location.pathname + location.search + location.hash,location.origin);
     return url.href;
   }
 
@@ -192,21 +192,7 @@
   function readConsent() {
     const raw = document.cookie.split(';').map(value=>value.trim())
       .find(value=>value.startsWith(consentCookie+'='));
-    if (!raw) {
-      if (location.hostname !== new URL(gamesOrigin).hostname) return null;
-      try {
-        const analytics = localStorage.getItem('nexus-analytics-consent');
-        const adsterra = localStorage.getItem('nexus-adsterra-consent');
-        const advertising = ['yes','no'].includes(adsterra)
-          ? adsterra
-          : localStorage.getItem('nexus-display-consent');
-        if (!['yes','no'].includes(analytics) && !['yes','no'].includes(advertising)) return null;
-        return {analytics:analytics === 'yes',advertising:advertising === 'yes'};
-      } catch (error) {
-        console.warn('NexoDistrito: no se pudo migrar la preferencia anterior.',error);
-        return null;
-      }
-    }
+    if (!raw) return null;
     try {
       const value = JSON.parse(decodeURIComponent(raw.slice(consentCookie.length+1)));
       if (value.version !== 1 || typeof value.analytics !== 'boolean' || typeof value.advertising !== 'boolean')
@@ -260,17 +246,15 @@
     }
   }
 
-  function applyConsent(value) {
-    writeConsent(value);
-    clearLegacyConsent();
+  function updateConsentState(value) {
     window.nexoConsent.currentValue = value;
     window.gtag('consent','update',{
-      analytics_storage:value.analytics?'granted':'denied',
+      analytics_storage:value?.analytics?'granted':'denied',
       ad_storage:'denied',
       ad_user_data:'denied',
       ad_personalization:'denied',
     });
-    if (value.analytics && !gtmLoaded && productionOrigins.has(location.origin)) {
+    if (value?.analytics && !gtmLoaded && productionOrigins.has(location.origin)) {
       const script = document.createElement('script');
       script.async = true;
       script.dataset.nexoGtm = '';
@@ -280,10 +264,27 @@
       document.head.append(script);
       gtmLoaded = true;
     }
-    if (!value.analytics) clearCookies(['_ga','_gid','_gat']);
-    if (!value.advertising) clearCookies(['_gcl']);
-    document.dispatchEvent(new CustomEvent('nexo:consent-change',{detail:value}));
-    recordDistrictView(value);
+    if (!value?.analytics) clearCookies(['_ga','_gid','_gat']);
+    if (!value?.advertising) clearCookies(['_gcl']);
+    const effectiveValue = value ?? {analytics:false,advertising:false};
+    document.dispatchEvent(new CustomEvent('nexo:consent-change',{detail:effectiveValue}));
+    if (value) recordDistrictView(value);
+  }
+
+  function applyConsent(value) {
+    const next = {analytics:Boolean(value.analytics),advertising:Boolean(value.advertising)};
+    writeConsent(next);
+    clearLegacyConsent();
+    updateConsentState(next);
+  }
+
+  function syncConsent() {
+    const stored = readConsent();
+    const current = window.nexoConsent.current();
+    if ((!stored && !current) || (stored && current &&
+        stored.analytics === current.analytics && stored.advertising === current.advertising)) return;
+    updateConsentState(stored);
+    if (!stored) showSettings(false);
   }
 
   function recordDistrictView(value) {
@@ -314,7 +315,7 @@
     banner.hidden = true;
     banner.innerHTML = `
       <h2 id="nexo-consent-title">Tu privacidad en NexoDistrito</h2>
-      <p id="nexo-consent-description">Usamos cookies necesarias para el sitio. La analítica es opcional; las herramientas publicitarias están desactivadas y esta elección no las activa.</p>
+      <p id="nexo-consent-description">Usamos cookies necesarias para el sitio. La analítica, la publicidad y la carga de juegos de terceros son opcionales; puedes cambiar tu elección desde Privacidad.</p>
       <div class="nexo-consent-actions" data-consent-actions>
         <button type="button" data-consent-necessary>Solo necesarias</button>
         <button type="button" data-consent-accept>Aceptar opcionales</button>
@@ -323,7 +324,7 @@
       <div data-consent-settings hidden>
         <div class="nexo-consent-options">
           <div class="nexo-consent-option"><label><input type="checkbox" data-consent-analytics> Analítica</label><small>Medición opcional del uso del sitio.</small></div>
-          <div class="nexo-consent-option"><label><input type="checkbox" data-consent-advertising> Publicidad</label><small>Se guarda tu elección; no hay etiquetas publicitarias activas.</small></div>
+          <div class="nexo-consent-option"><label><input type="checkbox" data-consent-advertising> Publicidad y contenido de terceros</label><small>Permite cargar proveedores publicitarios configurados y juegos externos como Playgama.</small></div>
         </div>
         <div class="nexo-consent-actions"><button type="button" data-consent-save>Guardar preferencias</button><button type="button" data-consent-cancel>Volver</button></div>
       </div>`;
@@ -393,14 +394,25 @@
   }
 
   installSettings();
+  clearLegacyConsent();
   if (mount) {
     renderAccount();
     void refreshSession();
   }
-  window.addEventListener('pageshow',()=>void refreshSession());
-  document.addEventListener('visibilitychange',()=>{
-    if (document.visibilityState === 'visible') void refreshSession();
+  window.addEventListener('pageshow',()=>{
+    syncConsent();
+    void refreshSession();
   });
+  window.addEventListener('focus',syncConsent);
+  document.addEventListener('visibilitychange',()=>{
+    if (document.visibilityState === 'visible') {
+      syncConsent();
+      void refreshSession();
+    }
+  });
+  window.setInterval(()=>{
+    if (document.visibilityState === 'visible') syncConsent();
+  },1000);
   const observer = new MutationObserver(()=>{
       if (mount?.isConnected && settingsButton?.isConnected) return;
     if (!mount?.isConnected) {
@@ -416,7 +428,7 @@
 
   const savedConsent = window.nexoConsent.current();
   if (savedConsent) {
-    applyConsent(savedConsent);
+    updateConsentState(savedConsent);
   } else {
     window.gtag('consent','update',denied);
     showSettings(false);

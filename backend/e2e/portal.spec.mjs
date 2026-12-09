@@ -48,7 +48,7 @@ test('catalog search, local favorite, recent history, keyboard and theme',async(
 });
 
 test('shared account script mounts login on a static page without a header',async({page,request})=>{
-  const asset=await request.get('/nexo-common.js?v=4');
+  const asset=await request.get('/nexo-common.js?v=5');
   expect(asset.ok()).toBe(true);
   expect(asset.headers()['content-type']).toContain('javascript');
   await page.goto('/acerca/');
@@ -198,14 +198,14 @@ test('display acceptance exposes provider errors and revocation stops rendering'
   await page.route('https://bauval.org/**',route=>route.abort());
   await page.goto('http://games.nexodistrito.lat:3175/');
   await page.getByRole('button',{name:'Configurar'}).click();
-  await page.getByLabel('Publicidad').check();
+  await page.getByLabel('Publicidad y contenido de terceros').check();
   await page.getByRole('button',{name:'Guardar preferencias'}).click();
   const slot=page.locator('[data-ad-slot="home-feed"]');
   await expect(slot).toHaveAttribute('data-ad-state','provider-script-error');
   await page.goto('http://games.nexodistrito.lat:3175/privacidad/');
   await page.getByRole('button',{name:'Configurar preferencias'}).click();
-  await expect(page.getByLabel('Publicidad')).toBeChecked();
-  await page.getByLabel('Publicidad').uncheck();
+  await expect(page.getByLabel('Publicidad y contenido de terceros')).toBeChecked();
+  await page.getByLabel('Publicidad y contenido de terceros').uncheck();
   await page.getByRole('button',{name:'Guardar preferencias'}).click();
   await page.goto('http://games.nexodistrito.lat:3175/');
   await expect(slot).toHaveAttribute('data-ad-state','consent-denied');
@@ -232,11 +232,60 @@ test('AdSense unfilled response is recorded without treating the slot as an impr
   }));
   await page.goto('http://games.nexodistrito.lat:3175/');
   await page.getByRole('button',{name:'Configurar'}).click();
-  await page.getByLabel('Publicidad').check();
+  await page.getByLabel('Publicidad y contenido de terceros').check();
   await page.getByRole('button',{name:'Guardar preferencias'}).click();
   const slot=page.locator('[data-ad-slot="home-feed"]');
   await expect(slot).toHaveAttribute('data-ad-state','provider-unfilled');
   await expect(slot).toBeHidden();
+});
+
+test('revoking advertising before AdSense loads prevents its delayed callback',async({page})=>{
+  await routeApprovedHost(page);
+  await page.addInitScript(()=>{
+    window.__tcfapi=(command,version,callback)=>{
+      if(command==='addEventListener')callback({eventStatus:'tcloaded',gdprApplies:false,listenerId:1},true);
+    };
+    window.__adPushes=0;
+    window.adsbygoogle={push:()=>{window.__adPushes++;}};
+    const append=HTMLHeadElement.prototype.append;
+    HTMLHeadElement.prototype.append=function(...nodes){
+      for(const node of nodes) {
+        if(node instanceof HTMLScriptElement && node.src.includes('adsbygoogle.js'))
+          window.__pendingAdsCallback=node.onload;
+      }
+      return append.apply(this,nodes);
+    };
+  });
+  await page.route('**/api/ads/display',route=>route.fulfill({json:{
+    placement:{name:'home-feed',provider:'adsense',publisher:'ca-pub-1234567890123456',slot:'123'}
+  }}));
+  await page.route('**/nexus-auth.mjs',route=>route.fulfill({
+    contentType:'text/javascript',
+    body:'export const session=async()=>null; export const api=async()=>({ad_free:false});'
+  }));
+  let releaseScript;
+  let resolveRequest;
+  const scriptRequested=new Promise(resolve=>{resolveRequest=resolve;});
+  await page.route('https://pagead2.googlesyndication.com/**',route=>{
+    resolveRequest();
+    return new Promise(resolve=>{
+      releaseScript=async()=>{
+        await route.fulfill({contentType:'text/javascript',body:''});
+        resolve();
+      };
+    });
+  });
+  await page.goto('http://games.nexodistrito.lat:3175/');
+  await page.getByRole('button',{name:'Configurar'}).click();
+  await page.getByLabel('Publicidad y contenido de terceros').check();
+  await page.getByRole('button',{name:'Guardar preferencias'}).click();
+  await scriptRequested;
+  await page.locator('[data-nexo-cookie-settings]').click();
+  await page.getByLabel('Publicidad y contenido de terceros').uncheck();
+  await page.getByRole('button',{name:'Guardar preferencias'}).click();
+  await page.evaluate(()=>window.__pendingAdsCallback());
+  expect(await page.evaluate(()=>window.__adPushes)).toBe(0);
+  await releaseScript();
 });
 
 test('accounts with the ad-free benefit never load an ad provider',async({page})=>{
@@ -255,7 +304,7 @@ test('accounts with the ad-free benefit never load an ad provider',async({page})
   });
   await page.goto('http://games.nexodistrito.lat:3175/');
   await page.getByRole('button',{name:'Configurar'}).click();
-  await page.getByLabel('Publicidad').check();
+  await page.getByLabel('Publicidad y contenido de terceros').check();
   await page.getByRole('button',{name:'Guardar preferencias'}).click();
   const slot=page.locator('[data-ad-slot="home-feed"]');
   await expect(slot).toHaveAttribute('data-ad-state','adfree-excluded');

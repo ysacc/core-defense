@@ -305,7 +305,8 @@ ${contents}</main>${showKofi?'<script defer src="/kofi-widget.js"></script>':''}
   </header>
   <section class="partner-stage" aria-label="Reproductor de ${title}" data-provider="${item.provider}"
     data-game="${item.slug}" data-title="${title}" data-url="${escape(item.url)}">
-    <p id="partner-status" role="status">Cargando juego…</p>
+      <p id="partner-status" role="status">Para cargar este juego de terceros, elige tus preferencias de cookies.</p>
+      <button id="partner-load" type="button">Configurar preferencias para cargar</button>
     <div id="partner-frame"></div>
     <noscript><p>El reproductor requiere JavaScript.</p></noscript>
   </section>
@@ -401,7 +402,7 @@ async function installSharedUi(directory) {
     let html = await readFile(target,'utf8');
     let changed = false;
     if (!html.includes('nexo-common.js')) {
-      html = html.replace('</head>','<script defer src="/nexo-common.js?v=4"></script></head>');
+      html = html.replace('</head>','<script defer src="/nexo-common.js?v=5"></script></head>');
       changed = true;
     }
     if (!html.includes('data-nexo-account') && relativePath !== 'cuenta/index.html') {

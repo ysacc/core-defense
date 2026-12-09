@@ -2,6 +2,7 @@ const stage = document.querySelector('.partner-stage');
 const workspace = document.querySelector('.partner-workspace');
 const slot = document.querySelector('#partner-frame');
 const status = document.querySelector('#partner-status');
+const loadButton = document.querySelector('#partner-load');
 const fullscreen = document.querySelector('#partner-fullscreen');
 const nativeFullscreen = document.fullscreenEnabled && Boolean(workspace.requestFullscreen);
 const {provider,game,title,url} = stage.dataset;
@@ -48,6 +49,29 @@ function openGame() {
   slot.append(player);
 }
 
+function updateConsent() {
+  const allowed = window.nexoConsent?.current()?.advertising === true;
+  if (!allowed) {
+    if (frame) {
+      frame.remove();
+      frame = undefined;
+      attempt = undefined;
+      loaded = false;
+    }
+    status.textContent = 'Este juego se carga desde un proveedor externo. Activa “Publicidad y contenido de terceros” en tus preferencias para continuar.';
+    status.hidden = false;
+    loadButton.hidden = false;
+    return;
+  }
+  status.hidden = true;
+  loadButton.hidden = true;
+  openGame();
+}
+
+loadButton.addEventListener('click',()=>window.nexoConsent?.openSettings());
+document.addEventListener('nexo:consent-change',updateConsent);
+window.addEventListener('load',updateConsent,{once:true});
+
 function updateFullscreen() {
   const expanded = document.fullscreenElement===workspace || workspace.classList.contains('partner-expanded');
   fullscreen.setAttribute('aria-pressed',String(expanded));
@@ -70,6 +94,6 @@ window.addEventListener('pagehide',()=>{
   frame?.remove();
   frame = undefined;
 });
-window.addEventListener('pageshow',event=>{ if (event.persisted) openGame(); });
+window.addEventListener('pageshow',event=>{ if (event.persisted) updateConsent(); });
+updateConsent();
 updateFullscreen();
-openGame();
