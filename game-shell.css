@@ -90,3 +90,8 @@ body:has(.nexus-game-tools) .daily{border-top:2px solid var(--game-accent,#bc9df
   .nexus-play-page :is(.tiles,.board,.solcols) {max-width:820px}
 }
 .nexus-personal-record{font-weight:750;color:var(--game-accent,#e4caff);font-variant-numeric:tabular-nums}
+
+@media (min-width: 1040px) {
+  main.siege-play-page.nexus-play-page { padding-inline: var(--page-gutter); }
+  .siege-play-page.nexus-play-page .game-tips { position: static; width: auto; margin-top: 24px; }
+}

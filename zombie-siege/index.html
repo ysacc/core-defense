@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/zombie-siege/style.css">
   <link rel="stylesheet" href="/multiplayer/lobby.css">
 </head>
-<body>
+<body class="siege-page">
 <main class="siege" id="siege">
   <header class="masthead">
     <div>
@@ -52,6 +52,14 @@
   <div class="players" id="players" aria-label="Estado de las bases"></div>
 
   <div class="layout">
+    <aside class="arsenal" aria-labelledby="arsenal-title">
+      <header class="arsenal-head">
+        <div><h2 id="arsenal-title">Defensas</h2><p>Elige una y toca un punto del tablero.</p></div>
+        <output id="arsenal-balance" aria-label="Monedas disponibles"></output>
+      </header>
+      <div id="shop" class="shop"></div>
+
+    </aside>
     <section class="arena" aria-label="Arena de combate">
       <div class="arenahead"><strong id="wave">Oleada 1</strong><span id="phase">Preparación</span></div>
       <div class="field">
@@ -72,17 +80,14 @@
       </section>
     </section>
 
-    <aside class="arsenal" aria-labelledby="arsenal-title">
-      <h2 id="arsenal-title">Arsenal</h2>
-      <div id="shop" class="shop"></div>
-      <div class="raids">
-        <h3>Ataques a rivales</h3>
+
+  </div>
+
+      <details class="raids"><summary>Ataques a rivales</summary><div class="raid-actions">
         <p>Disponibles desde la tercera oleada.</p>
         <button id="send1" type="button">Enviar a Atlas <span>20</span></button>
         <button id="send2" type="button">Enviar a Nova <span>20</span></button>
-      </div>
-    </aside>
-  </div>
+      </div></details>
 
   <details class="help">
     <summary>Controles y reglas</summary>
