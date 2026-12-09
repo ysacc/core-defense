@@ -12,6 +12,14 @@ function contentWidth(element) {
   return element.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
 }
 
+function report(state,reason) {
+  if(!container)return;
+  container.dataset.adState=state;
+  if(reason)container.dataset.adReason=reason;
+  else delete container.dataset.adReason;
+  container.dispatchEvent(new CustomEvent('nexus:ad-status',{detail:{state,reason}}));
+}
+
 function consent(provider) {
   return new Promise(resolve=>{
     if(navigator.globalPrivacyControl===true){resolve(false);return;}
@@ -46,19 +54,38 @@ function renderAdsterra(units) {
   container.hidden=false;
   const frame = adsterraFrame(units, contentWidth(container));
   container.hidden=true;
-  if (!frame) return;
+  if (!frame) {
+    report('not-rendered','placement-too-small');
+    return ()=>{};
+  }
   const label = document.createElement('p');
   label.textContent = 'Publicidad';
-  const failed = event => {
-    if(event.source!==frame.contentWindow || event.data!=='nexus-adsterra-loader-error')return;
-    container.hidden=true;
-    frame.remove();
-    window.removeEventListener('message',failed);
+  let responseTimer;
+  const cleanup = ()=>{
+    clearTimeout(responseTimer);
+    window.removeEventListener('message',message);
   };
-  window.addEventListener('message',failed);
-  setTimeout(()=>window.removeEventListener('message',failed),10000);
+  const message = event => {
+    if(event.source!==frame.contentWindow)return;
+    if(event.data==='nexus-adsterra-loader-error'){
+      cleanup();
+      container.hidden=true;
+      frame.remove();
+      report('provider-script-error','adsterra-loader');
+    }else if(event.data==='nexus-adsterra-loader-loaded'){
+      cleanup();
+      report('provider-script-loaded','fill-not-confirmed');
+    }
+  };
+  window.addEventListener('message',message);
+  responseTimer=setTimeout(()=>{
+    cleanup();
+    report('provider-response-unconfirmed','adsterra-no-response');
+  },10000);
   container.replaceChildren(label, frame);
   container.hidden = false;
+  report('provider-loading','adsterra');
+  return cleanup;
 }
 
 function render({publisher,slot}) {
@@ -73,43 +100,133 @@ function render({publisher,slot}) {
   placement.dataset.fullWidthResponsive='true';
   container.replaceChildren(label,placement);
   container.hidden=false;
+  const observer=new MutationObserver(()=>{
+    const status=placement.getAttribute('data-ad-status');
+    if(status==='filled'){
+      clearTimeout(responseTimer);
+      report('provider-filled','adsense');
+    }else if(status==='unfilled'){
+      clearTimeout(responseTimer);
+      observer.disconnect();
+      container.hidden=true;
+      report('provider-unfilled','adsense');
+    }
+  });
+  let responseTimer=setTimeout(()=>{
+    observer.disconnect();
+    report('provider-response-unconfirmed','adsense-no-status');
+  },10000);
+  observer.observe(placement,{attributes:true,attributeFilter:['data-ad-status']});
   const loader=document.createElement('script');
   loader.async=true;
   loader.crossOrigin='anonymous';
   loader.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+publisher;
   loader.onload=()=>{
-    try{(window.adsbygoogle ||= []).push({});}catch{container.hidden=true;}
+    try{(window.adsbygoogle ||= []).push({});}
+    catch{
+      clearTimeout(responseTimer);
+      observer.disconnect();
+      container.hidden=true;
+      report('provider-request-error','adsense-push');
+    }
   };
-  loader.onerror=()=>{container.hidden=true;};
+  loader.onerror=()=>{
+    clearTimeout(responseTimer);
+    observer.disconnect();
+    container.hidden=true;
+    report('provider-script-error','adsense-loader');
+  };
   document.head.append(loader);
+  report('provider-loading','adsense');
+  return ()=>{
+    clearTimeout(responseTimer);
+    observer.disconnect();
+  };
 }
 
 async function init(){
   if(location.hostname!==approvedHost || (!choice&&!container))return;
-  const response=await fetch('/api/ads/display',{cache:'no-store',signal:AbortSignal.timeout(5000)});
-  if(!response.ok)return;
-  const {placement}=await response.json();
-  if(placement?.name!=='home-feed')return;
+  let response;
+  try{
+    response=await fetch('/api/ads/display',{cache:'no-store',signal:AbortSignal.timeout(5000)});
+  }catch(error){
+    report('configuration-error',error.name==='TimeoutError'?'timeout':'network');
+    return;
+  }
+  if(!response.ok){
+    report('configuration-error',`http-${response.status}`);
+    return;
+  }
+  let payload;
+  try{payload=await response.json();}
+  catch{
+    report('configuration-error','invalid-json');
+    return;
+  }
+  const {placement}=payload;
+  if(!placement){
+    report('placement-unavailable','not-configured');
+    return;
+  }
+  if(placement.name!=='home-feed'){
+    report('placement-unavailable','unsupported-placement');
+    return;
+  }
   const isAdsterra = placement.provider==='adsterra';
   if(isAdsterra ? !validAdsterraKey(placement.units?.compact) :
-    !/^ca-pub-[0-9]{16}$/.test(placement.publisher) || !/^[0-9]{1,20}$/.test(placement.slot))return;
-  if(moduleSlot && !isAdsterra)return;
+    !/^ca-pub-[0-9]{16}$/.test(placement.publisher) || !/^[0-9]{1,20}$/.test(placement.slot)){
+    report('placement-unavailable','invalid-configuration');
+    return;
+  }
+  if(moduleSlot && !isAdsterra){
+    report('placement-unavailable','unsupported-slot');
+    return;
+  }
   const preference = isAdsterra ? adsterraSetting : setting;
-  let decision;
-  try{decision=localStorage.getItem(preference);}catch{}
+  let decision=null;
+  try{
+    const saved=localStorage.getItem(preference);
+    if(saved==='yes' || saved==='no')decision=saved;
+  }catch{
+    report('preference-error','storage-read');
+  }
   let refreshId=0;
+  let cleanupProvider=()=>{};
   async function refresh(){
     const id=++refreshId;
     if(!container)return;
+    cleanupProvider();
+    cleanupProvider=()=>{};
     container.hidden=true;
     container.replaceChildren();
-    if(decision!=='yes')return;
-    if(!await consent(placement.provider) || id!==refreshId)return;
-    const client=await import('/nexus-auth.mjs');
-    if(await client.session() && (await client.api('/me')).ad_free)return;
+    if(decision!=='yes'){
+      report(decision==='no'?'consent-denied':'consent-required');
+      return;
+    }
+    let consented;
+    try{consented=await consent(placement.provider);}
+    catch{
+      report('consent-error','consent-check');
+      return;
+    }
+    if(!consented){
+      report('consent-denied',navigator.globalPrivacyControl===true?'global-privacy-control':'provider-consent');
+      return;
+    }
     if(id!==refreshId)return;
-    if(isAdsterra)renderAdsterra(placement.units);
-    else render(placement);
+    let client;
+    try{
+      client=await import('/nexus-auth.mjs');
+      if(await client.session() && (await client.api('/me')).ad_free){
+        report('adfree-excluded');
+        return;
+      }
+    }catch{
+      report('account-check-error','adfree-check');
+      return;
+    }
+    if(id!==refreshId)return;
+    cleanupProvider=isAdsterra?renderAdsterra(placement.units):render(placement);
   }
 
   if(choice){
@@ -146,11 +263,16 @@ async function init(){
 
   function save(value){
     decision=value;
-    try{localStorage.setItem(preference,value);}catch{}
+    try{localStorage.setItem(preference,value);}
+    catch{
+      container?.dispatchEvent(new CustomEvent('nexus:ad-status',{detail:{state:'preference-error',reason:'storage-write'}}));
+    }
     if(choice)choice.checked=value==='yes';
-    refresh().catch(()=>{});
+    refresh().catch(()=>report('render-error','unexpected'));
   }
-  await refresh();
+  await refresh().catch(()=>report('render-error','unexpected'));
 }
 
-init().catch(()=>{});
+init().catch(()=>{
+  if(location.hostname===approvedHost)report('initialization-error','unexpected');
+});

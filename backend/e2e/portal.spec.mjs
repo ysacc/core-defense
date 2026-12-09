@@ -2,6 +2,13 @@ import { test, expect } from '@playwright/test';
 import offline from '../../catalog-data.mjs';
 
 const fixtures=offline.map(game=>({slug:game.id,title:game.title,description:game.desc,category:'arcade',url:game.url}));
+async function routeApprovedHost(page){
+  await page.route('http://games.nexodistrito.lat:3175/**',route=>{
+    const url=new URL(route.request().url());
+    url.hostname='127.0.0.1';
+    return route.fallback({url:url.toString()});
+  });
+}
 test.beforeEach(async({page})=>{
   if(process.env.NEXUS_TEST_URL)return;
   await page.route(/\/api\//,async route=>{
@@ -108,6 +115,94 @@ test('catalog counts a load only after first-party analytics consent',async({pag
   await page.goto('/');
   await expect(page.locator('#games .tile')).toHaveCount(fixtures.length);
   expect(measured).toHaveLength(2);
+});
+
+test('display consent rejection prevents provider requests and is observable',async({page})=>{
+  let providerRequests=0;
+  await routeApprovedHost(page);
+  await page.route('**/api/ads/display',route=>route.fulfill({json:{
+    placement:{name:'home-feed',provider:'adsterra',units:{compact:'a'.repeat(32),wide:null}}
+  }}));
+  await page.route('https://bauval.org/**',route=>{
+    providerRequests++;
+    return route.abort();
+  });
+  await page.goto('http://games.nexodistrito.lat:3175/');
+  await expect(page.locator('.cookie-dialog')).toBeVisible();
+  await page.getByRole('button',{name:'Solo necesarias'}).click();
+  await expect(page.locator('[data-ad-slot="home-feed"]')).toHaveAttribute('data-ad-state','consent-denied');
+  expect(providerRequests).toBe(0);
+  expect(await page.evaluate(()=>localStorage.getItem('nexus-adsterra-consent'))).toBe('no');
+});
+
+test('display acceptance exposes provider errors and revocation stops rendering',async({page})=>{
+  await routeApprovedHost(page);
+  await page.route('**/api/ads/display',route=>route.fulfill({json:{
+    placement:{name:'home-feed',provider:'adsterra',units:{compact:'a'.repeat(32),wide:null}}
+  }}));
+  await page.route('**/nexus-auth.mjs',route=>route.fulfill({
+    contentType:'text/javascript',
+    body:'export const session=async()=>null; export const api=async()=>({ad_free:false});'
+  }));
+  await page.route('https://bauval.org/**',route=>route.abort());
+  await page.goto('http://games.nexodistrito.lat:3175/');
+  await page.getByRole('button',{name:'Aceptar publicidad'}).click();
+  const slot=page.locator('[data-ad-slot="home-feed"]');
+  await expect(slot).toHaveAttribute('data-ad-state','provider-script-error');
+  await page.goto('http://games.nexodistrito.lat:3175/privacidad/');
+  await expect(page.locator('#display-consent')).toBeChecked();
+  await page.locator('#display-consent').uncheck();
+  expect(await page.evaluate(()=>localStorage.getItem('nexus-adsterra-consent'))).toBe('no');
+  await page.goto('http://games.nexodistrito.lat:3175/');
+  await expect(slot).toHaveAttribute('data-ad-state','consent-denied');
+  await expect(slot).toBeHidden();
+});
+
+test('AdSense unfilled response is recorded without treating the slot as an impression',async({page})=>{
+  await routeApprovedHost(page);
+  await page.addInitScript(()=>{
+    window.__tcfapi=(command,version,callback)=>{
+      if(command==='addEventListener')callback({eventStatus:'tcloaded',gdprApplies:false,listenerId:1},true);
+    };
+  });
+  await page.route('**/api/ads/display',route=>route.fulfill({json:{
+    placement:{name:'home-feed',provider:'adsense',publisher:'ca-pub-1234567890123456',slot:'123'}
+  }}));
+  await page.route('**/nexus-auth.mjs',route=>route.fulfill({
+    contentType:'text/javascript',
+    body:'export const session=async()=>null; export const api=async()=>({ad_free:false});'
+  }));
+  await page.route('https://pagead2.googlesyndication.com/**',route=>route.fulfill({
+    contentType:'text/javascript',
+    body:"document.querySelector('.adsbygoogle')?.setAttribute('data-ad-status','unfilled');"
+  }));
+  await page.goto('http://games.nexodistrito.lat:3175/');
+  await page.getByRole('button',{name:'Aceptar publicidad'}).click();
+  const slot=page.locator('[data-ad-slot="home-feed"]');
+  await expect(slot).toHaveAttribute('data-ad-state','provider-unfilled');
+  await expect(slot).toBeHidden();
+});
+
+test('accounts with the ad-free benefit never load an ad provider',async({page})=>{
+  let providerRequests=0;
+  await routeApprovedHost(page);
+  await page.route('**/api/ads/display',route=>route.fulfill({json:{
+    placement:{name:'home-feed',provider:'adsterra',units:{compact:'a'.repeat(32),wide:null}}
+  }}));
+  await page.route('**/nexus-auth.mjs',route=>route.fulfill({
+    contentType:'text/javascript',
+    body:'export const session=async()=>({id:"member"}); export const api=async()=>({ad_free:true});'
+  }));
+  await page.route('https://bauval.org/**',route=>{
+    providerRequests++;
+    return route.abort();
+  });
+  await page.goto('http://games.nexodistrito.lat:3175/');
+  await page.getByRole('button',{name:'Aceptar publicidad'}).click();
+  const slot=page.locator('[data-ad-slot="home-feed"]');
+  await expect(slot).toHaveAttribute('data-ad-state','adfree-excluded');
+  await expect(slot).toBeHidden();
+  expect(providerRequests).toBe(0);
 });
 
 test('account saves its display name while an unrelated wallet request fails',async({page})=>{

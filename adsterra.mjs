@@ -20,6 +20,6 @@ export function adsterraFrame(units, availableWidth) {
   frame.srcdoc = `<!doctype html><html lang="es"><meta charset="utf-8">
     <style>body{margin:0;overflow:hidden}</style>
     <script>window.atOptions=${options};</script>
-    <script data-cfasync="false" src="https://bauval.org/22/${key}" onerror="parent.postMessage('nexus-adsterra-loader-error','*')"></script></html>`;
+    <script data-cfasync="false" src="https://bauval.org/22/${key}" onload="parent.postMessage('nexus-adsterra-loader-loaded','*')" onerror="parent.postMessage('nexus-adsterra-loader-error','*')"></script></html>`;
   return frame;
 }
