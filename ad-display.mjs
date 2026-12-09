@@ -4,6 +4,7 @@ const approvedHost='games.nexodistrito.lat';
 const setting='nexus-display-consent';
 const adsterraSetting='nexus-adsterra-consent';
 const choice=document.querySelector('#display-consent');
+const preferences=document.querySelector('#open-cookie-preferences');
 const moduleSlot=document.querySelector('[data-ad-slot="module-display"]');
 const container=moduleSlot ?? document.querySelector('[data-ad-slot="home-feed"]');
 function contentWidth(element) {
@@ -13,7 +14,7 @@ function contentWidth(element) {
 
 function consent(provider) {
   return new Promise(resolve=>{
-    if(provider==='adsterra' && navigator.globalPrivacyControl===true){resolve(false);return;}
+    if(navigator.globalPrivacyControl===true){resolve(false);return;}
     if(typeof window.__tcfapi!=='function'){resolve(provider==='adsterra');return;}
     let done=false;
     let listener;
@@ -94,30 +95,62 @@ async function init(){
     !/^ca-pub-[0-9]{16}$/.test(placement.publisher) || !/^[0-9]{1,20}$/.test(placement.slot))return;
   if(moduleSlot && !isAdsterra)return;
   const preference = isAdsterra ? adsterraSetting : setting;
+  let decision;
+  try{decision=localStorage.getItem(preference);}catch{}
+  let refreshId=0;
+  async function refresh(){
+    const id=++refreshId;
+    if(!container)return;
+    container.hidden=true;
+    container.replaceChildren();
+    if(decision!=='yes')return;
+    if(!await consent(placement.provider) || id!==refreshId)return;
+    const client=await import('/nexus-auth.mjs');
+    if(await client.session() && (await client.api('/me')).ad_free)return;
+    if(id!==refreshId)return;
+    if(isAdsterra)renderAdsterra(placement.units);
+    else render(placement);
+  }
+
   if(choice){
     choice.closest('section').hidden=false;
-    if(isAdsterra){
-      choice.parentElement.lastChild.textContent=' Permitir anuncios opcionales de Adsterra en el catálogo';
-      document.querySelector('#adsterra-privacy').hidden=false;
+    choice.checked=decision==='yes';
+    choice.onchange=()=>save(choice.checked?'yes':'no');
+    if(isAdsterra)document.querySelector('#adsterra-privacy').hidden=false;
+  }
+  if(container || preferences){
+    const dialog=document.createElement('dialog');
+    dialog.className='cookie-dialog';
+    dialog.setAttribute('aria-labelledby','cookie-title');
+    dialog.setAttribute('aria-describedby','cookie-description');
+    dialog.innerHTML=`<form method="dialog">
+      <h2 id="cookie-title">Tu privacidad en Arcade Nexus</h2>
+      <p id="cookie-description">Usamos almacenamiento del navegador para guardar tus preferencias y partidas. Puedes permitir que nuestros socios publicitarios usen cookies o identificadores para mostrar y medir anuncios.</p>
+      <a href="/privacidad/#preferencia-publicidad">Política de privacidad y preferencias</a>
+      <div class="cookie-actions">
+        <button type="submit" value="no" autofocus>Solo necesarias</button>
+        <button type="submit" value="yes">Aceptar publicidad</button>
+      </div>
+    </form>`;
+    document.body.append(dialog);
+    function open(){
+      dialog.returnValue='';
+      dialog.showModal();
     }
-    choice.checked=localStorage.getItem(preference)==='yes';
-    choice.onchange=()=>localStorage.setItem(preference,choice.checked?'yes':'no');
+    dialog.addEventListener('close',()=>{
+      if(dialog.returnValue==='yes' || dialog.returnValue==='no')save(dialog.returnValue);
+    });
+    preferences?.addEventListener('click',open);
+    if(container && decision===null && navigator.globalPrivacyControl!==true)open();
   }
-  if(container && isAdsterra && localStorage.getItem(preference)===null && navigator.globalPrivacyControl!==true){
-    const link=document.createElement('a');
-    link.href='/privacidad/#preferencia-publicidad';
-    link.textContent='Configurar publicidad opcional';
-    container.replaceChildren(link);
-    container.hidden=false;
+
+  function save(value){
+    decision=value;
+    try{localStorage.setItem(preference,value);}catch{}
+    if(choice)choice.checked=value==='yes';
+    refresh().catch(()=>{});
   }
-  if(container && localStorage.getItem(preference)==='yes'){
-    const client=await import('/nexus-auth.mjs');
-    if(await client.session()&&(await client.api('/me')).ad_free)return;
-    if(await consent(placement.provider)){
-      if(isAdsterra)renderAdsterra(placement.units);
-      else render(placement);
-    }
-  }
+  await refresh();
 }
 
 init().catch(()=>{});
