@@ -3,6 +3,8 @@ import * as T from '/vendor/three.module.js';
 import {buildOutpost, defenseModel, infectedModel, paintGround, groundWidth, groundDepth} from './arena-art.mjs';
 const $=x=>document.getElementById(x),canvas=$('board');
 if (window !== window.parent) document.body.dataset.embedded = '';
+$('show-rules').onclick = () => $('rules-dialog').showModal();
+$('show-raids').onclick = () => $('raid-dialog').showModal();
 const defs=[['Barricada',10,0,1,0,0x94633d,'block'],['Mina',15,95,1,.6,0xe4ad44,'mine'],['Púas',20,5,.5,.65,0x9caebc,'spike'],['Cañón',35,30,1.1,3.3,0xffb45b,'gun'],['Ametralladora',45,8,.23,2.8,0x52d8ff,'rapid'],['Lanzagranadas',55,24,1.35,3.2,0xc8ed65,'area'],['Lanzallamas',65,9,.3,1.65,0xff713e,'flame'],['Francotirador',70,72,2.1,5,0xd4e5ff,'sniper'],['Tesla',85,28,.85,3,0xb38aff,'chain'],['Lanzacohetes',95,65,2.1,4,0xff7488,'area'],['Bombardeo',120,180,1,2.5,0xffdc76,'bomb']];
 const names=['Tú','Atlas · BOT','Nova · BOT'],colors=[0x4ba9ff,0xf2ba57,0xbe90ff],zlane=i=>(i-1)*3.65;
 const gl=canvas.getContext('webgl2',{antialias:true});

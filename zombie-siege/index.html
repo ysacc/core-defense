@@ -15,7 +15,10 @@
       <h1>Zombie <span>Siege</span></h1>
       <p>Defiende tu base y sobrevive a las oleadas.</p>
     </div>
-    <div class="toolbar">
+    <div class="toolbar">  <div class="siege-mode">
+    <label for="play-mode">Modo de juego</label>
+    <select id="play-mode"><option value="local">Contra bots</option><option value="online">Dos jugadores en línea</option></select>
+  </div><button type="button" id="show-rules">Cómo jugar</button>
       <button id="fullscreen" type="button" hidden>Pantalla completa</button>
       <button id="reset" type="button">Nueva partida</button>
     </div>
@@ -23,10 +26,7 @@
 
   <p class="orientation-tip">Gira el móvil para ampliar el tablero.</p>
 
-  <div class="siege-mode">
-    <label for="play-mode">Modo de juego</label>
-    <select id="play-mode"><option value="local">Contra bots</option><option value="online">Dos jugadores en línea</option></select>
-  </div>
+
   <section id="online-room" class="room-panel" aria-labelledby="rooms-title" hidden>
   <div id="lobby">
     <div class="room-heading"><h2 id="rooms-title">Salas disponibles</h2><button id="refresh-rooms" type="button">Actualizar</button></div>
@@ -58,6 +58,7 @@
         <output id="arsenal-balance" aria-label="Monedas disponibles"></output>
       </header>
       <div id="shop" class="shop"></div>
+      <button type="button" class="raids-toggle" id="show-raids">Ataques a rivales</button>
 
     </aside>
     <section class="arena" aria-label="Arena de combate">
@@ -83,17 +84,18 @@
 
   </div>
 
-      <details class="raids"><summary>Ataques a rivales</summary><div class="raid-actions">
+      <dialog class="control-dialog" id="raid-dialog" aria-labelledby="raid-title"><h2 id="raid-title">Ataques a rivales</h2><div class="raid-actions">
         <p>Disponibles desde la tercera oleada.</p>
         <button id="send1" type="button">Enviar a Atlas <span>20</span></button>
         <button id="send2" type="button">Enviar a Nova <span>20</span></button>
-      </div></details>
+      </div><form method="dialog"><button>Cerrar</button></form></dialog>
 
-  <details class="help">
-    <summary>Controles y reglas</summary>
+  <dialog class="control-dialog" id="rules-dialog" aria-labelledby="rules-title">
+    <h2 id="rules-title">Controles y reglas</h2>
     <p>Selecciona una defensa y toca una posición en tu línea. En línea juegan dos personas y Nova, que controla el juego. Con teclado, enfoca el mapa y usa las flechas y Enter.</p>
     <p>Las trampas y barricadas van en el camino. Las torretas van a los lados. Cada oleada superada da monedas. El desafío de puntería está disponible en el modo contra bots.</p>
-  </details>
+    <form method="dialog"><button>Cerrar</button></form>
+  </dialog>
 </main>
 <script type="module" src="/zombie-siege/game.js"></script>
 <script>

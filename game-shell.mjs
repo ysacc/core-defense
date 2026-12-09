@@ -49,7 +49,9 @@ function install() {
   if(!guide)panel.append(ranking);
   void createRanking(results,10)(slug);
   const heading=page.querySelector('h1');
-  if(heading) heading.after(panel);
+  const siegeStage = page.querySelector('.siege-stage');
+  if(siegeStage) siegeStage.after(panel);
+  else if(heading) heading.after(panel);
   else page.prepend(panel);
   import('./game-motion.mjs').then(({installGameMotion})=>installGameMotion(page,slug)).catch(()=>{});
   let api, active, pending, closing, playerId, sound=false, interacted=false;
