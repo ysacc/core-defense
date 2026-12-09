@@ -8,11 +8,17 @@ const nextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   trailingSlash: true,
+  skipTrailingSlashRedirect: true,
   async rewrites() {
     const beforeFiles = [
+      {
+        source: '/',
+        has: [{ type: 'host', value: 'nexodistrito.lat' }],
+        destination: '/inicio/index.html',
+      },
       { source: '/invite/', destination: '/invite.html' },
       { source: '/overdrive/', destination: '/overdrive.html' },
-      { source: '/:segments+/', destination: '/:segments+/index.html' },
+      { source: '/:section((?!api(?:/|$)|identity(?:/|$))[^/]+?)/:segments*/', destination: '/:section/:segments*/index.html' },
     ];
     if (process.env.NODE_ENV === 'development') {
       beforeFiles.push({

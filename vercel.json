@@ -5,16 +5,6 @@
   "buildCommand": "npm run build",
   "rewrites": [
     {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "nexodistrito.lat"
-        }
-      ],
-      "destination": "/inicio/"
-    },
-    {
       "source": "/r/:code",
       "destination": "/invite"
     },
