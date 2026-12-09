@@ -298,36 +298,50 @@ descrita abajo sí tiene pruebas locales. Los casos de cuenta real, GA4
 configurado, entrega del proveedor, misiones nuevas, administración, radio y
 revisión visual en despliegues no se han ejecutado o implementado todavía.
 
-## Evidencia de implementación local — etapa 2 en curso
+## Remediación del dictamen de integración — revisión local
 
 - **Cuenta compartida:** el script común consulta sesión en las cabeceras; se
   retiró el enlace estático que bloqueaba Games. Playwright simula inicio desde
   Home, visita de los seis hosts, cierre desde Anime y propagación del cierre,
   a 390 y 1440 px. No se usaron cuentas reales.
-- **Consentimiento/medición:** se unificaron las categorías de analítica y
-  publicidad en el consentimiento común. Se migran las elecciones anteriores
-  explícitas de Juegos, el módulo de anuncios reacciona a revocación y el
-  registro first-party de catálogo depende de analítica. GTM solo se solicita
-  con consentimiento; `GTM-T5SSLH97` sigue siendo el contenedor y no se
-  identificó el ID GA4.
-- **Reproductor asociado:** se cambió la prueba para abrir el fixture desde
-  `/colaboradores/`, que es donde el builder genera la ficha. La prueba sintética
-  valida toque, atribución, fullscreen y anchos de 390, 1280 y 1440 px.
-- **Repositorios y build:** Home, Noticias, Anime/Manga y WikiGames actualizan
-  localmente la URL del script común a `v=4`. Core, Noticias y Anime/Manga pasan
-  build; WikiGames pasa test y build. Home es HTML estático y no tiene build.
-- **Resultados:** `npm --prefix backend test`: 53/53; Playwright sin fixture de
-  proveedor: 73 aprobadas y 1 omitida; la prueba Playwright del reproductor con
-  fixture sintético: 1 aprobada. Los builds de Core/News/Wiki y pruebas/build
-  de WikiGames terminaron correctamente.
-- **Límites:** las pruebas del proveedor son simuladas; no demuestran entrega,
-  fill, anuncio visible ni ingresos. Las pruebas SSO usan identidad sintética.
-  Los builds locales no confirman deployments ni cambios publicados.
+- **Consentimiento/medición:** las preferencias antiguas locales de Juegos ya no
+  se migran a consentimiento compartido; se borran y se solicita una elección
+  nueva para evitar ampliar el permiso. Las pestañas visibles vuelven a leer la
+  cookie compartida cada segundo y actualizan anuncios y otros consumidores al
+  cambiar la elección. La etiqueta explica que los opcionales también habilitan
+  proveedores publicitarios y juegos de terceros. GTM sigue condicionado a
+  analítica; `GTM-T5SSLH97` es el contenedor, no se identificó un ID GA4.
+- **Publicidad:** el callback de AdSense comprueba que la carga siga autorizada;
+  al revocar se desconecta el observador y se retira el loader. Prueba sintética
+  fuerza el callback tardío después de la revocación y verifica que no se
+  solicita el espacio publicitario.
+- **Reproductor asociado:** Playgama no monta iframe hasta que `advertising`
+  está habilitado. El panel informa por qué el juego está bloqueado y permite
+  abrir las preferencias. La prueba sintética verifica ausencia de iframe antes
+  de aceptar, atribución, toque, fullscreen y anchos de 390, 1280 y 1440 px.
+- **Retorno de cuenta:** se conserva path, query y fragmento al crear el retorno;
+  el validador de destino permitido se mantiene sin cambios.
+- **Versionado:** Core, Home, Anime/Manga, Noticias y WikiGames apuntan localmente
+  a `nexo-common.js?v=5`. Esto solicita una URL nueva para evitar reutilizar el
+  recurso cacheado que el dictamen observó en producción. La URL pública v5 no
+  se puede verificar hasta publicar el servidor actualizado.
+- **Repositorios y builds:** Core, Noticias y Anime/Manga pasan build; WikiGames
+  pasa test y build; News y Anime/Manga pasan type-check. Home es HTML estático.
+  Los cambios de revisión de Anime/Manga están en la rama local, pero no se
+  pudieron publicar por rechazo de autenticación de GitHub.
+- **Resultados QA local:** backend 53/53; Playwright completo sin fixture,
+  76 aprobadas y 1 omitida; Playwright focal con fixture sintético, 10/10.
+  La suite completa con el catálogo sintético no es comparable: su fixture añade
+  una ficha al catálogo y hace fallar expectativas que asumen el catálogo real.
+- **Límites:** pruebas de proveedor simuladas; no demuestran entrega, fill,
+  anuncio visible ni ingresos. SSO usa identidad sintética. Builds locales no
+  confirman despliegues ni la respuesta del recurso público v5.
 - **Pendiente de implementar en esta etapa:** mejoras del panel/auditoría,
   misiones adicionales verificadas, shell de radio persistente e iconografía.
   La recompensa diaria existente sigue siendo la única que se valida en Wallet.
-- No se crearon migraciones, commits, ramas remotas ni deployments; `AGENTS.md`
-  y los demás cambios locales ajenos se conservaron.
+- No se crearon migraciones ni deployments. La rama de revisión ya publicada
+  conserva los commits anteriores; estas remediaciones aún no están comiteadas.
+  `AGENTS.md` permanece intacto y fuera del staging.
 
 ## Bloqueos y límites de la entrega
 
@@ -350,13 +364,9 @@ revisión visual en despliegues no se han ejecutado o implementado todavía.
 
 ## Reversión y puerta de aprobación
 
-Los cambios están sin commit y limitados a archivos fuente en los cinco
-repositorios enumerados. Revertirlos requiere restaurar solo esos cambios
-revisados, sin tocar `AGENTS.md`; no hay migraciones ni estado productivo que
-revertir. El build local usa un fixture sintético Playgama y puede regenerarse
-sin él con `npm --prefix backend run build:portal`.
-
-La etapa 2 está aprobada y continúa abierta. Antes de cerrar implementación
-deben atenderse los pendientes listados; después se solicitará aprobación para
-QA. No se desplegará ni se migrarán datos productivos sin autorización separada
-después de QA, seguridad y preparación de entrega.
+Las remediaciones siguen sin commit y están limitadas a archivos fuente en los
+cinco repositorios. Revertirlas requiere restaurar únicamente los cambios de
+revisión, sin tocar `AGENTS.md`; no hay migraciones ni estado productivo que
+revertir. El catálogo sintético es solo de QA y el build de distribución se
+regeneró sin él. El push a producción queda pendiente de cerrar QA, revisión de
+seguridad y preparación de entrega; no se ha cambiado producción.

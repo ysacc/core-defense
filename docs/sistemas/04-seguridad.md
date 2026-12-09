@@ -107,3 +107,50 @@ No se encontraron vulnerabilidades críticas o altas en el alcance de esta revis
 ### Verificación posterior a publicación
 
 El 2026-12-09 se publicó el asset en Core (`487b620`); la URL antes observada con HTTP 404 respondió después HTTP 200 y con tipo JavaScript. Los consumidores publicados muestran la referencia al asset en sus respuestas HTTP. Esto corrige el bloqueo de disponibilidad descrito arriba, pero no cambia la limitación de que Auth real no se probó. No se comprobó la configuración efectiva de GTM ni el estado de DNS.
+
+## Addendum — revisión de remediación del dictamen (2026-12-09)
+
+### Alcance
+
+Revisión manual del diff local en consentimiento compartido, retorno de login,
+callbacks de AdSense, carga de iframe Playgama y cambios de referencia a
+`nexo-common.js?v=5`. No se revisó integralmente la infraestructura, la
+configuración de proveedores ni la autenticación real.
+
+### Controles verificados
+
+- Las preferencias heredadas específicas de Games ya no autorizan publicidad o
+  analítica en los demás dominios; se solicita una nueva elección.
+- La sincronización periódica relee solamente los dos booleanos de la cookie
+  compartida y emite cambios locales. No comparte credenciales ni tokens.
+- El retorno sigue sujeto a la allowlist y ahora conserva query y fragmento.
+- El callback AdSense comprueba que la solicitud siga activa; al revocar se
+  limpian el loader y el observador, evitando pedir un espacio publicitario
+  después de revocar.
+- El iframe de Playgama no se monta antes de aceptar la categoría que describe
+  publicidad y contenido de terceros; se conserva el sandbox existente, sin
+  permisos de navegación superior.
+- El `npm ci` ejecutado para la compilación Core reportó cero vulnerabilidades
+  conocidas. No se hizo un nuevo escaneo integral de dependencias ni un escaneo
+  histórico de secretos.
+
+No se identificaron vulnerabilidades críticas o altas introducidas por este
+diff. No se observaron interpolaciones de datos de usuario ni cambios de
+autenticación, Wallet, API de premios o esquema.
+
+### Riesgos residuales
+
+- Un script de proveedor cuya descarga ya comenzó no puede deshacerse
+  retroactivamente; el guard evita la solicitud posterior del espacio
+  publicitario.
+- El significado legal y operativo de agrupar anuncios y contenido externo en
+  una sola preferencia requiere confirmación del operador y de los proveedores.
+- Los servicios de identidad, eventos GA4, impresiones y atribución continúan
+  probados con fixtures o pendientes.
+- El dictamen señaló que producción devuelve contenido antiguo para v3 y v4;
+  la nueva referencia v5 aún no está publicada ni verificada.
+- La rama Anime/Manga sigue local porque GitHub rechazó su autenticación; no hay
+  preview confirmado para todos los consumidores.
+
+Este resultado se limita al diff y a la evidencia local. No autoriza declarar
+lista la integración en producción ni reemplaza la revisión del despliegue.
