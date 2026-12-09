@@ -11,13 +11,13 @@ let pending = Promise.resolve();
 function measure(id, state) {
   if (!id) return;
   pending = pending.then(async () => {
-    if (localStorage.getItem('nexus-analytics-consent')!=='yes') return;
+    if (window.nexoConsent?.current()?.analytics !== true) return;
     const {session,api} = await import('/nexus-auth.mjs');
     if (!await session()) return;
     await api('/activity/partner-game',{method:'POST',keepalive:true,body:{
       id,provider,game,stage:state,
     }});
-  }).catch(()=>{});
+  }).catch(error=>console.error('Arcade Nexus: no se pudo registrar la actividad asociada.',error));
 }
 
 function openGame() {

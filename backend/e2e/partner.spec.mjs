@@ -7,9 +7,12 @@ test('a partner card opens on the first tap and preserves attribution and fullsc
   const url='https://playgama.com/export/game/qa-playgama?clid=affiliate-fixture';
   await page.route(url,route=>route.fulfill({contentType:'text/html',body:`
     <button onclick="this.textContent='Toque recibido'">Jugar</button>`}));
-  await page.goto('/');
-  await page.locator('#games .tile').getByRole('link',{name:/Juego asociado QA/}).tap();
+  await page.goto('/colaboradores/');
+  await page.locator('.partner-list').getByRole('link',{name:/Juego asociado QA/}).tap();
   await expect(page).toHaveURL(/\/colaboradores\/qa-playgama\//);
+  await expect(page.locator('.partner-site-header [data-nexo-account] a')).toBeVisible();
+  await expect(page.locator('.partner-site-header [data-nexo-cookie-settings]')).toBeVisible();
+  await expect(page.locator('.partner-toolbar [data-nexo-account],.partner-toolbar [data-nexo-cookie-settings]')).toHaveCount(0);
   const iframe=page.locator('#partner-frame iframe');
   await expect(iframe).toHaveAttribute('src',url);
   await expect(iframe).toHaveAttribute('sandbox','allow-scripts allow-same-origin allow-pointer-lock');
@@ -30,4 +33,12 @@ test('a partner card opens on the first tap and preserves attribution and fullsc
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
   await page.getByRole('button',{name:'Salir de pantalla completa'}).tap();
   await expect(fullscreen).toHaveAttribute('aria-pressed','false');
+  for (const viewport of [{width:1280,height:720},{width:1440,height:900}]) {
+    await page.setViewportSize(viewport);
+    const titleBox=await page.locator('.partner-toolbar h1').boundingBox();
+    const stageBox=await page.locator('.partner-stage').boundingBox();
+    expect(titleBox.width).toBeGreaterThan(300);
+    expect(stageBox.width).toBeGreaterThan(viewport.width*.9);
+    expect(await page.locator('.partner-toolbar').locator('[data-nexo-account],[data-nexo-cookie-settings]').count()).toBe(0);
+  }
 });
