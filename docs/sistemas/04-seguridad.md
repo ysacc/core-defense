@@ -34,9 +34,9 @@ No se encontraron vulnerabilidades críticas, altas o medias en los cambios revi
 
 Los anuncios requieren una decisión explícita del usuario, que se persiste en el navegador cuando es posible; se respeta Global Privacy Control. El beneficio sin anuncios se aplica cuando `/me` lo confirma y, si la comprobación de autenticación arroja un error, el flujo no carga proveedores. El iframe Adsterra conserva `sandbox="allow-scripts"` sin `allow-same-origin`; su clave se valida como hexadecimal y los mensajes se aceptan solo desde el `contentWindow` de ese iframe. Los diagnósticos se guardan en atributos/eventos DOM y no se envían a un tercero ni se convierten en impresiones o ingresos.
 
-### Hallazgo de hardening — bajo
+### Hallazgo de hardening — bajo, resuelto localmente
 
-`app/site.ts` asigna la edición Anime a cualquier host que no sea exactamente `manga.nexodistrito.lat`. Esto incluye hosts de preview o desconocidos y permite leer el catálogo público desde ellos; no expone secretos ni datos privados y mantiene el mismo origen canónico en las respuestas. Si la política de despliegue exige que la API responda exclusivamente en dominios aprobados, conviene añadir una lista explícita de hosts antes de publicarla.
+La revisión anterior observó que `app/site.ts` resolvía hosts distintos a Manga como Anime. El control fue endurecido: solo `anime.nexodistrito.lat`, `manga.nexodistrito.lat` y los hosts de desarrollo local reciben páginas válidas; hosts desconocidos y previews no autorizadas reciben 404. La comprobación de host está en `site.allowed` y se aplica a las fichas y a los Route Handlers Anime. Esta corrección está en la rama local de `nexodistrito-wiki`; no se ha desplegado.
 
 ### Riesgos residuales
 

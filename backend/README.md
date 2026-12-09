@@ -2,6 +2,20 @@
 
 La API pública de producción está en [Neon Functions](https://br-square-recipe-bbd2biyf-arcadenexus.compute.c-15.us-east-1.aws.neon.tech/health). El portal utiliza el prefijo `/api`. Las operaciones privadas esperan un JWT de Neon Auth en `Authorization: Bearer <token>`. La API crea el perfil al primer acceso válido y deriva el rol de la tabla `admin_users`. Para crear el primer administrador, esa persona inicia sesión y visita la cuenta. Un operador de base inserta su ID de perfil previamente verificado en `admin_users(profile_id)`. La API devuelve `401` por identidad ausente o inválida y `403` cuando una cuenta válida carece del rol requerido.
 
+## Identidad compartida
+
+Las rutas `/identity/*` son un proxy hacia Neon Auth, no un segundo sistema de autenticación. Las aplicaciones conservan sus rutas locales y reenvían al backend de Arcade Nexus. Operaciones permitidas:
+
+| Método | Ruta |
+| --- | --- |
+| `GET` | `/identity/get-session`, `/identity/token` |
+| `POST` | `/identity/sign-in/email`, `/identity/sign-up/email`, `/identity/sign-out` |
+| `POST` | `/identity/email-otp/send-verification-otp`, `/identity/email-otp/verify-email`, `/identity/email-otp/reset-password` |
+
+El proxy valida método, operación y origen; filtra cookies de Neon y no almacena sesión en el cliente. Las respuestas usan `Cache-Control: private, no-store`. En los seis orígenes canónicos comparte la cookie bajo `Domain=.nexodistrito.lat` y `Path=/identity`; las previews permitidas reciben cookies host-only. Las pruebas locales usan respuestas sintéticas: no demuestran que Neon Auth, los límites del proveedor o las cookies funcionen en producción. Verifica la lista de orígenes y la protección de previews antes de publicar.
+
+Para el servidor local se requieren `DATABASE_URL`, `NEON_AUTH_URL` y `APP_ORIGIN`. Neon Functions usa `NEON_AUTH_BASE_URL` y `DATABASE_URL_UNPOOLED` (con fallback a `DATABASE_URL`); `APP_ORIGIN` define el origen de aplicación para el proxy. Configura variables solo en el entorno local o el administrador de secretos del despliegue.
+
 | Operación | Rutas |
 | --- | --- |
 | Catálogo público | `GET /api/categories`, `GET /api/games`, `GET /api/games/:game` |
