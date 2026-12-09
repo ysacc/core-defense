@@ -88,6 +88,38 @@ test('private pages show access shells and the build serves metadata',async({pag
   expect(await game.text()).toContain('"@type":"VideoGame"');
 });
 
+test('account rejects an external return destination for an existing session',async({page})=>{
+  let externalNavigations=0;
+  await page.route('**/identity/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path==='/identity/get-session')return route.fulfill({json:{
+      user:{id:'fixture-player',email:'qa@example.invalid',emailVerified:true},
+      session:{id:'fixture-session'},
+    }});
+    if(path==='/identity/token')return route.fulfill({json:{token:'fixture.player.token'}});
+    return route.fulfill({status:404,json:{}});
+  });
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    const responses={
+      '/api/me':{id:'fixture-player',display_name:'QA',role:'player',avatar:'nova'},
+      '/api/me/wallet':{balance:0},
+      '/api/me/wallet/totals':{earned:0,spent:0},
+      '/api/me/activity':{level:1,xp:0,finished:0,achievements:[]},
+      '/api/me/daily':{credits:10,claimed:false,eligible:false},
+    };
+    return route.fulfill({json:responses[path] ?? []});
+  });
+  await page.route('https://evil.example/**',route=>{
+    externalNavigations++;
+    return route.fulfill({status:200,contentType:'text/html',body:'External navigation intercepted.'});
+  });
+  await page.goto('/cuenta/?returnTo=https%3A%2F%2Fevil.example%2F');
+  await expect(page.locator('#signed-in')).toBeVisible();
+  await expect(page).toHaveURL(/\/cuenta\/\?returnTo=/);
+  expect(externalNavigations).toBe(0);
+});
+
 test('catalog counts a load only after first-party analytics consent',async({page})=>{
   // Keep traffic measurement local to this test, including against deployed builds.
   const measured=[];
