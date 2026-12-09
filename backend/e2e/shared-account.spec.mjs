@@ -36,8 +36,15 @@ function documentFor(url) {
       </script>
     </body></html>`;
   }
+  if (url.origin === gamesOrigin && url.pathname === '/') {
+    return `<!doctype html><html lang="es"><head><meta charset="utf-8">
+      <script defer src="https://games.nexodistrito.lat/nexo-common.js?v=4"></script></head><body>
+      <header class="topbar"><nav class="nexo-account" data-nexo-account aria-label="Cuenta">
+        <a class="profile-link" href="/cuenta/" aria-label="Mi cuenta"><span>Mi cuenta</span></a>
+      </nav></header><main><h1>Arcade Nexus</h1></main></body></html>`;
+  }
   return `<!doctype html><html lang="es"><head><meta charset="utf-8">
-    <script defer src="https://games.nexodistrito.lat/nexo-common.js?v=3"></script></head><body>
+    <script defer src="https://games.nexodistrito.lat/nexo-common.js?v=4"></script></head><body>
     <a class="skip" href="#main">Saltar</a>
     <header><nav class="nexo-account" data-nexo-account aria-label="Cuenta"></nav></header>
     <main id="main"><nav aria-label="Ecosistema">
@@ -139,17 +146,20 @@ for (const viewport of [{width:390,height:844},{width:1440,height:900}]) {
     expect(new URL(page.url()).searchParams.get('returnTo')).toBe(homeOrigin+'/');
     await page.getByRole('button',{name:'Iniciar sesión de prueba'}).click();
     await expect(page).toHaveURL(homeOrigin+'/');
-    await expect(page.getByRole('link',{name:'Mi cuenta'})).toBeVisible();
+    await expect(page.locator('[data-nexo-account]')).toContainText('Mi cuenta');
+    await expect(page.locator('[data-nexo-account]')).not.toContainText('Iniciar sesión');
 
     for (const origin of [gamesOrigin,animeOrigin,mangaOrigin,newsOrigin,wikiGamesOrigin]) {
       await page.goto(origin+'/');
-      await expect(page.getByRole('link',{name:'Mi cuenta'})).toBeVisible();
+      await expect(page.locator('[data-nexo-account]')).toContainText('Mi cuenta');
+      await expect(page.locator('[data-nexo-account]')).not.toContainText('Iniciar sesión');
     }
     for (const origin of [gamesOrigin,animeOrigin,mangaOrigin,newsOrigin,wikiGamesOrigin]) {
       expect(counts.sessionCalls.some(call=>call.origin===origin && call.signedIn)).toBe(true);
     }
 
     await page.goto(animeOrigin+'/');
+    await page.locator('[data-nexo-account] summary').click();
     await page.getByRole('button',{name:'Cerrar sesión'}).click();
     await expect(page.getByRole('link',{name:'Iniciar sesión'})).toBeVisible();
     for (const origin of [...sharedOrigins]) {
@@ -173,4 +183,20 @@ test('necessary-only choice does not load analytics or record visits',async({pag
     return cookie?JSON.parse(decodeURIComponent(cookie.split('=').slice(1).join('='))):null;
   });
   expect(choice).toMatchObject({analytics:false,advertising:false});
+});
+
+test('legacy Games preferences migrate into the shared consent cookie',async({page})=>{
+  const counts=await installSyntheticServices(page);
+  await page.addInitScript(()=>{
+    localStorage.setItem('nexus-analytics-consent','no');
+    localStorage.setItem('nexus-adsterra-consent','yes');
+  });
+  await page.goto(gamesOrigin+'/');
+  await expect(page.locator('#nexo-consent-banner')).toBeHidden();
+  await expect.poll(()=>page.evaluate(()=>window.nexoConsent.current())).toEqual({
+    analytics:false,
+    advertising:true,
+  });
+  expect(await page.evaluate(()=>document.cookie.includes('nexo_consent_v1='))).toBe(true);
+  expect(counts.gtm).toBe(0);
 });

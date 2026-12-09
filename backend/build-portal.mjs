@@ -289,18 +289,26 @@ ${contents}</main>${showKofi?'<script defer src="/kofi-widget.js"></script>':''}
     const embedded = item.mode==='embed';
     const title = escape(item.title);
     const description = escape(item.description);
-    const contents = embedded ? `<header class="partner-toolbar">
-  <a class="partner-back" href="/#games" aria-label="Volver al catálogo"><span aria-hidden="true">←</span> <span>Catálogo</span></a>
-  <h1 title="${title}">${title}</h1>
-  <p class="partner-game-description">${description}</p>
-  <button id="partner-fullscreen" type="button" hidden aria-pressed="false">Pantalla completa</button>
-  <p class="partner-attribution">Juego integrado y atribuido a ${escape(item.name)}.</p>
+    const contents = embedded ? `<header class="partner-site-header">
+  <a class="partner-site-brand" href="/" aria-label="Arcade Nexus">✦ <span>Arcade Nexus</span></a>
+  <nav class="nexo-account" data-nexo-account aria-label="Cuenta"></nav>
+  <button class="nexo-consent-settings" type="button" data-nexo-cookie-settings aria-label="Preferencias de cookies">Privacidad</button>
 </header>
-<section class="partner-stage" aria-label="Reproductor de ${title}" data-provider="${item.provider}"
-  data-game="${item.slug}" data-title="${title}" data-url="${escape(item.url)}">
-  <p id="partner-status" role="status">Cargando juego…</p>
-  <div id="partner-frame"></div>
-  <noscript><p>El reproductor requiere JavaScript.</p></noscript>
+<div class="partner-consent-host" data-nexo-consent-host></div>
+<section class="partner-player">
+  <header class="partner-toolbar">
+    <a class="partner-back" href="/#games" aria-label="Volver al catálogo"><span aria-hidden="true">←</span> <span>Catálogo</span></a>
+    <h1 title="${title}">${title}</h1>
+    <details class="partner-game-details"><summary>Detalles</summary><p class="partner-game-description">${description}</p></details>
+    <button id="partner-fullscreen" type="button" hidden aria-pressed="false">Pantalla completa</button>
+    <p class="partner-attribution">Juego integrado y atribuido a ${escape(item.name)}.</p>
+  </header>
+  <section class="partner-stage" aria-label="Reproductor de ${title}" data-provider="${item.provider}"
+    data-game="${item.slug}" data-title="${title}" data-url="${escape(item.url)}">
+    <p id="partner-status" role="status">Cargando juego…</p>
+    <div id="partner-frame"></div>
+    <noscript><p>El reproductor requiere JavaScript.</p></noscript>
+  </section>
 </section>
 <script type="module" src="${partnerPlayer}"></script>`
     : `<a href="/#games">← Catálogo de juegos</a><h1>${title}</h1><p>${description}</p>
@@ -393,7 +401,7 @@ async function installSharedUi(directory) {
     let html = await readFile(target,'utf8');
     let changed = false;
     if (!html.includes('nexo-common.js')) {
-      html = html.replace('</head>','<script defer src="/nexo-common.js?v=3"></script></head>');
+      html = html.replace('</head>','<script defer src="/nexo-common.js?v=4"></script></head>');
       changed = true;
     }
     if (!html.includes('data-nexo-account') && relativePath !== 'cuenta/index.html') {

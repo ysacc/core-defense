@@ -1,10 +1,6 @@
 import { adsterraFrame, validAdsterraKey } from './adsterra.mjs';
 
 const approvedHost='games.nexodistrito.lat';
-const setting='nexus-display-consent';
-const adsterraSetting='nexus-adsterra-consent';
-const choice=document.querySelector('#display-consent');
-const preferences=document.querySelector('#open-cookie-preferences');
 const moduleSlot=document.querySelector('[data-ad-slot="module-display"]');
 const container=moduleSlot ?? document.querySelector('[data-ad-slot="home-feed"]');
 function contentWidth(element) {
@@ -145,7 +141,7 @@ function render({publisher,slot}) {
 }
 
 async function init(){
-  if(location.hostname!==approvedHost || (!choice&&!container))return;
+  if(location.hostname!==approvedHost || !container)return;
   let response;
   try{
     response=await fetch('/api/ads/display',{cache:'no-store',signal:AbortSignal.timeout(5000)});
@@ -182,16 +178,21 @@ async function init(){
     report('placement-unavailable','unsupported-slot');
     return;
   }
-  const preference = isAdsterra ? adsterraSetting : setting;
-  let decision=null;
-  try{
-    const saved=localStorage.getItem(preference);
-    if(saved==='yes' || saved==='no')decision=saved;
-  }catch{
-    report('preference-error','storage-read');
-  }
+  const savedConsent=window.nexoConsent?.current();
+  let decision=typeof savedConsent?.advertising==='boolean'
+    ? savedConsent.advertising?'yes':'no'
+    : null;
   let refreshId=0;
   let cleanupProvider=()=>{};
+  let refreshCurrent=()=>{};
+  document.addEventListener('nexo:consent-change',event=>{
+    const advertising=event.detail?.advertising;
+    if(typeof advertising!=='boolean')return;
+    const next=advertising?'yes':'no';
+    if(next===decision)return;
+    decision=next;
+    refreshCurrent();
+  });
   async function refresh(){
     const id=++refreshId;
     if(!container)return;
@@ -229,47 +230,7 @@ async function init(){
     cleanupProvider=isAdsterra?renderAdsterra(placement.units):render(placement);
   }
 
-  if(choice){
-    choice.closest('section').hidden=false;
-    choice.checked=decision==='yes';
-    choice.onchange=()=>save(choice.checked?'yes':'no');
-    if(isAdsterra)document.querySelector('#adsterra-privacy').hidden=false;
-  }
-  if(container || preferences){
-    const dialog=document.createElement('dialog');
-    dialog.className='cookie-dialog';
-    dialog.setAttribute('aria-labelledby','cookie-title');
-    dialog.setAttribute('aria-describedby','cookie-description');
-    dialog.innerHTML=`<form method="dialog">
-      <h2 id="cookie-title">Tu privacidad en Arcade Nexus</h2>
-      <p id="cookie-description">Usamos almacenamiento del navegador para guardar tus preferencias y partidas. Puedes permitir que nuestros socios publicitarios usen cookies o identificadores para mostrar y medir anuncios.</p>
-      <a href="/privacidad/#preferencia-publicidad">Política de privacidad y preferencias</a>
-      <div class="cookie-actions">
-        <button type="submit" value="no" autofocus>Solo necesarias</button>
-        <button type="submit" value="yes">Aceptar publicidad</button>
-      </div>
-    </form>`;
-    document.body.append(dialog);
-    function open(){
-      dialog.returnValue='';
-      dialog.showModal();
-    }
-    dialog.addEventListener('close',()=>{
-      if(dialog.returnValue==='yes' || dialog.returnValue==='no')save(dialog.returnValue);
-    });
-    preferences?.addEventListener('click',open);
-    if(container && decision===null && navigator.globalPrivacyControl!==true)open();
-  }
-
-  function save(value){
-    decision=value;
-    try{localStorage.setItem(preference,value);}
-    catch{
-      container?.dispatchEvent(new CustomEvent('nexus:ad-status',{detail:{state:'preference-error',reason:'storage-write'}}));
-    }
-    if(choice)choice.checked=value==='yes';
-    refresh().catch(()=>report('render-error','unexpected'));
-  }
+  refreshCurrent=()=>{void refresh().catch(()=>report('render-error','unexpected'));};
   await refresh().catch(()=>report('render-error','unexpected'));
 }
 

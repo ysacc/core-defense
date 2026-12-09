@@ -1,8 +1,6 @@
 (() => {
   const homeOrigin = 'https://nexodistrito.lat';
   const gamesOrigin = 'https://games.nexodistrito.lat';
-  const sharedConsentEnabled = location.hostname !== 'games.nexodistrito.lat' ||
-    document.body.classList.contains('partner-play');
   const analyticsContainer = 'GTM-T5SSLH97';
   const consentCookie = 'nexo_consent_v1';
   const productionOrigins = new Set([
@@ -17,10 +15,15 @@
   style.textContent = `
     .nexo-account{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
     .nexo-account-header{display:flex;justify-content:flex-end;padding:8px 12px;position:relative;z-index:10}
-    .nexo-account a,.nexo-account button,.nexo-consent-settings{font:inherit;color:inherit}
-    .nexo-account a,.nexo-account button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 12px;border:1px solid currentColor;border-radius:9px;background:transparent;text-decoration:none;cursor:pointer}
+    .nexo-account a,.nexo-account button,.nexo-account summary,.nexo-consent-settings{font:inherit;color:inherit}
+    .nexo-account a,.nexo-account button,.nexo-account summary{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 12px;border:1px solid currentColor;border-radius:9px;background:transparent;text-decoration:none;cursor:pointer}
+    .nexo-account details{position:relative}
+    .nexo-account summary{list-style:none}
+    .nexo-account summary::-webkit-details-marker{display:none}
+    .nexo-account-menu{position:absolute;z-index:20;right:0;top:calc(100% + 6px);display:grid;min-width:180px;gap:6px;padding:8px;border:1px solid currentColor;border-radius:10px;background:#171728;box-shadow:0 10px 24px #0008}
+    .nexo-account-menu a,.nexo-account-menu button{width:100%;justify-content:flex-start}
     .nexo-account button,.nexo-consent-settings{cursor:pointer}
-    .nexo-account a:focus-visible,.nexo-account button:focus-visible,.nexo-consent-settings:focus-visible,.nexo-consent-banner button:focus-visible,.nexo-consent-banner input:focus-visible{outline:3px solid #e5c4ff;outline-offset:3px}
+    .nexo-account a:focus-visible,.nexo-account button:focus-visible,.nexo-account summary:focus-visible,.nexo-consent-settings:focus-visible,.nexo-consent-banner button:focus-visible,.nexo-consent-banner input:focus-visible{outline:3px solid #e5c4ff;outline-offset:3px}
     .nexo-account-status{font-size:.8rem;color:inherit}
     .nexo-consent-banner{width:min(920px,calc(100% - 24px));margin:12px auto;padding:16px;border:1px solid #75658e;border-radius:14px;background:#1d1b30;color:#f8f6ff;box-shadow:0 12px 36px #08071540}
     .nexo-consent-banner h2{margin:0 0 6px;font-size:1.2rem}
@@ -33,35 +36,28 @@
     .nexo-consent-option label{display:flex;align-items:center;gap:8px;font-weight:700}
     .nexo-consent-option small{color:#ded9eb}
     .nexo-consent-settings{padding:8px 10px;border:0;border-radius:8px;background:transparent}
-    @media(max-width:560px){.nexo-account{gap:4px}.nexo-account a,.nexo-account button{min-height:36px;padding:6px 8px;font-size:.88rem}.nexo-consent-banner{padding:12px}.nexo-consent-actions button{flex:1 1 145px}}
+    @media(max-width:560px){.nexo-account{gap:4px}.nexo-account a,.nexo-account button,.nexo-account summary{min-height:36px;padding:6px 8px;font-size:.88rem}.nexo-consent-banner{padding:12px}.nexo-consent-actions button{flex:1 1 145px}}
   `;
   document.head.append(style);
 
   function accountMount() {
     if (location.pathname.startsWith('/cuenta/')) return null;
-    const header = document.querySelector('header');
+    const existing = document.querySelector('[data-nexo-account]');
+    if (existing) return existing;
+    const header = [...document.querySelectorAll('header')]
+      .find(candidate => !candidate.classList.contains('partner-toolbar'));
     if (!header) return null;
-    if (header.querySelector('a.profile-link[href="/cuenta/"]')) return null;
-    let mount = header.querySelector('[data-nexo-account]');
-    if (!mount) {
-      const oldLink = header.querySelector('a.profile-link[href="/cuenta/"]');
-      mount = document.createElement('nav');
-      mount.setAttribute('aria-label','Cuenta');
-      mount.className = 'nexo-account';
-      mount.dataset.nexoAccount = '';
-      if (oldLink) {
-        oldLink.before(mount);
-        mount.append(oldLink);
-      } else {
-        header.append(mount);
-      }
-    }
+    const mount = document.createElement('nav');
+    mount.setAttribute('aria-label','Cuenta');
+    mount.className = 'nexo-account';
+    mount.dataset.nexoAccount = '';
+    header.append(mount);
     return mount;
   }
 
   let mount = accountMount();
   let currentUser = null;
-  let sessionError = null;
+  let sessionState = 'checking';
   let checkingSession = false;
 
   function returnTarget() {
@@ -78,34 +74,32 @@
   function renderAccount() {
     if (!mount) return;
     mount.replaceChildren();
-    const account = document.createElement('a');
-    const label = currentUser ? 'Mi cuenta' : 'Iniciar sesión';
-    account.className = 'profile-link';
-    account.setAttribute('aria-label',label);
-    account.href = currentUser ? new URL('/cuenta/',gamesOrigin).href : loginUrl();
-    const icon = document.createElement('span');
-    icon.className = 'profile-icon';
-    icon.setAttribute('aria-hidden','true');
-    icon.textContent = '◈';
-    const text = document.createElement('span');
-    text.className = 'profile-label';
-    text.textContent = label;
-    account.append(icon,text);
-    mount.append(account);
-    if (sessionError) {
+    mount.setAttribute('aria-busy',String(sessionState === 'checking'));
+    if (sessionState === 'checking') {
       const status = document.createElement('span');
       status.className = 'nexo-account-status';
       status.setAttribute('role','status');
-      status.textContent = 'No se pudo verificar la sesión.';
+      status.textContent = 'Comprobando sesión…';
       mount.append(status);
+      return;
     }
+
     if (currentUser) {
+      const details = document.createElement('details');
+      details.className = 'nexo-account-details';
+      const summary = document.createElement('summary');
+      summary.textContent = 'Mi cuenta';
+      summary.setAttribute('aria-label','Mi cuenta, abrir menú de cuenta');
+      const menu = document.createElement('div');
+      menu.className = 'nexo-account-menu';
+      const accountLink = document.createElement('a');
+      accountLink.href = new URL('/cuenta/',gamesOrigin).href;
+      accountLink.textContent = 'Abrir mi cuenta';
       const signOut = document.createElement('button');
       signOut.type = 'button';
       signOut.textContent = 'Cerrar sesión';
       signOut.addEventListener('click',async()=>{
         signOut.disabled = true;
-        sessionError = null;
         try {
           const response = await fetch('/identity/sign-out',{
             method:'POST',
@@ -116,20 +110,51 @@
           });
           if (!response.ok) throw new Error('No se pudo cerrar la sesión.');
           currentUser = null;
-          renderAccount();
+          sessionState = 'guest';
         } catch (error) {
-          sessionError = error;
-          renderAccount();
           console.error('NexoDistrito: no se pudo cerrar la sesión.',error);
+          sessionState = 'error';
+        } finally {
+          renderAccount();
         }
       });
-      mount.append(signOut);
+      menu.append(accountLink,signOut);
+      details.append(summary,menu);
+      mount.append(details);
+    } else {
+      const account = document.createElement('a');
+      account.className = 'profile-link';
+      account.setAttribute('aria-label','Iniciar sesión');
+      account.href = loginUrl();
+      const icon = document.createElement('span');
+      icon.className = 'profile-icon';
+      icon.setAttribute('aria-hidden','true');
+      icon.textContent = '◈';
+      const text = document.createElement('span');
+      text.className = 'profile-label';
+      text.textContent = 'Iniciar sesión';
+      account.append(icon,text);
+      mount.append(account);
+    }
+
+    if (sessionState === 'error') {
+      const status = document.createElement('span');
+      status.className = 'nexo-account-status';
+      status.setAttribute('role','status');
+      status.textContent = 'No se pudo verificar la sesión.';
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = 'Reintentar';
+      retry.addEventListener('click',()=>void refreshSession());
+      mount.append(status,retry);
     }
   }
 
   async function refreshSession() {
     if (!mount || checkingSession) return;
     checkingSession = true;
+    sessionState = 'checking';
+    renderAccount();
     try {
       const response = await fetch('/identity/get-session',{
         credentials:'same-origin',
@@ -138,18 +163,25 @@
       });
       if (response.status === 401) {
         currentUser = null;
+        sessionState = 'guest';
       } else {
         if (!response.ok) throw new Error(`Consulta de sesión fallida (${response.status}).`);
         const body = await response.text();
         const session = body ? JSON.parse(body) : null;
-        if (session === null) currentUser = null;
-        else if (Object.hasOwn(session,'user')) currentUser = session.user;
-        else if (session.data && Object.hasOwn(session.data,'user')) currentUser = session.data.user;
+        if (session === null) {
+          currentUser = null;
+          sessionState = 'guest';
+        } else if (Object.hasOwn(session,'user')) {
+          currentUser = session.user;
+          sessionState = currentUser ? 'signed-in' : 'guest';
+        } else if (session.data && Object.hasOwn(session.data,'user')) {
+          currentUser = session.data.user;
+          sessionState = currentUser ? 'signed-in' : 'guest';
+        }
         else throw new Error('Respuesta de sesión inesperada.');
       }
-      sessionError = null;
     } catch (error) {
-      sessionError = error;
+      sessionState = 'error';
       console.error('NexoDistrito: no se pudo consultar la sesión.',error);
     } finally {
       checkingSession = false;
@@ -160,7 +192,21 @@
   function readConsent() {
     const raw = document.cookie.split(';').map(value=>value.trim())
       .find(value=>value.startsWith(consentCookie+'='));
-    if (!raw) return null;
+    if (!raw) {
+      if (location.hostname !== new URL(gamesOrigin).hostname) return null;
+      try {
+        const analytics = localStorage.getItem('nexus-analytics-consent');
+        const adsterra = localStorage.getItem('nexus-adsterra-consent');
+        const advertising = ['yes','no'].includes(adsterra)
+          ? adsterra
+          : localStorage.getItem('nexus-display-consent');
+        if (!['yes','no'].includes(analytics) && !['yes','no'].includes(advertising)) return null;
+        return {analytics:analytics === 'yes',advertising:advertising === 'yes'};
+      } catch (error) {
+        console.warn('NexoDistrito: no se pudo migrar la preferencia anterior.',error);
+        return null;
+      }
+    }
     try {
       const value = JSON.parse(decodeURIComponent(raw.slice(consentCookie.length+1)));
       if (value.version !== 1 || typeof value.analytics !== 'boolean' || typeof value.advertising !== 'boolean')
@@ -183,6 +229,16 @@
     document.cookie = `${consentCookie}=${cookieValue}; Path=/; Max-Age=31536000; SameSite=Lax${secure}${domain}`;
   }
 
+  function clearLegacyConsent() {
+    if (location.hostname !== new URL(gamesOrigin).hostname) return;
+    try {
+      for (const key of ['nexus-analytics-consent','nexus-adsterra-consent','nexus-display-consent'])
+        localStorage.removeItem(key);
+    } catch (error) {
+      console.warn('NexoDistrito: no se pudieron retirar las preferencias anteriores.',error);
+    }
+  }
+
   window.dataLayer = window.dataLayer || [];
   window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};
   const denied = {
@@ -192,7 +248,7 @@
     ad_personalization:'denied',
   };
   window.gtag('consent','default',denied);
-  let gtmLoaded = false;
+  let gtmLoaded = Boolean(document.querySelector('script[data-nexo-gtm]'));
 
   function clearCookies(prefixes) {
     const names = document.cookie.split(';').map(value=>value.trim().split('=')[0])
@@ -206,6 +262,7 @@
 
   function applyConsent(value) {
     writeConsent(value);
+    clearLegacyConsent();
     window.nexoConsent.currentValue = value;
     window.gtag('consent','update',{
       analytics_storage:value.analytics?'granted':'denied',
@@ -213,7 +270,7 @@
       ad_user_data:'denied',
       ad_personalization:'denied',
     });
-    if (value.analytics && !gtmLoaded && sharedConsentEnabled && productionOrigins.has(location.origin)) {
+    if (value.analytics && !gtmLoaded && productionOrigins.has(location.origin)) {
       const script = document.createElement('script');
       script.async = true;
       script.dataset.nexoGtm = '';
@@ -265,13 +322,15 @@
       </div>
       <div data-consent-settings hidden>
         <div class="nexo-consent-options">
-          <div class="nexo-consent-option"><label><input type="checkbox" data-consent-analytics> Analítica</label><small>GA4: medición de uso del sitio.</small></div>
+          <div class="nexo-consent-option"><label><input type="checkbox" data-consent-analytics> Analítica</label><small>Medición opcional del uso del sitio.</small></div>
           <div class="nexo-consent-option"><label><input type="checkbox" data-consent-advertising> Publicidad</label><small>Se guarda tu elección; no hay etiquetas publicitarias activas.</small></div>
         </div>
         <div class="nexo-consent-actions"><button type="button" data-consent-save>Guardar preferencias</button><button type="button" data-consent-cancel>Volver</button></div>
       </div>`;
+    const consentHost = document.querySelector('[data-nexo-consent-host]');
     const firstFocusable = document.querySelector('a.skip');
-    if (firstFocusable?.nextSibling) firstFocusable.after(banner);
+    if (consentHost) consentHost.append(banner);
+    else if (firstFocusable?.nextSibling) firstFocusable.after(banner);
     else document.body.prepend(banner);
     banner.querySelector('[data-consent-necessary]').addEventListener('click',()=>save({analytics:false,advertising:false}));
     banner.querySelector('[data-consent-accept]').addEventListener('click',()=>save({analytics:true,advertising:true}));
@@ -288,7 +347,6 @@
 
   let banner;
   function showSettings(configure) {
-    if (!sharedConsentEnabled) return;
     if (!banner?.isConnected) banner = createBanner();
     const settings = banner.querySelector('[data-consent-settings]');
     const actions = banner.querySelector('[data-consent-actions]');
@@ -314,12 +372,12 @@
   };
   let settingsButton = null;
   function installSettings() {
-    if (!sharedConsentEnabled) return;
     if (!settingsButton?.isConnected) {
       settingsButton = document.querySelector('[data-nexo-cookie-settings]');
     }
     if (!settingsButton) {
-      const location = document.querySelector('footer') || document.querySelector('header');
+      const location = document.querySelector('footer') ||
+        [...document.querySelectorAll('header')].find(candidate => !candidate.classList.contains('partner-toolbar'));
       if (!location) return;
       settingsButton = document.createElement('button');
       settingsButton.type = 'button';
@@ -335,7 +393,10 @@
   }
 
   installSettings();
-  if (mount) void refreshSession();
+  if (mount) {
+    renderAccount();
+    void refreshSession();
+  }
   window.addEventListener('pageshow',()=>void refreshSession());
   document.addEventListener('visibilitychange',()=>{
     if (document.visibilityState === 'visible') void refreshSession();
@@ -354,9 +415,9 @@
   observer.observe(document.body,{childList:true,subtree:true});
 
   const savedConsent = window.nexoConsent.current();
-  if (savedConsent && sharedConsentEnabled) {
+  if (savedConsent) {
     applyConsent(savedConsent);
-  } else if (sharedConsentEnabled) {
+  } else {
     window.gtag('consent','update',denied);
     showSettings(false);
   }

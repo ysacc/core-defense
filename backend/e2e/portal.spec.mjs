@@ -48,7 +48,7 @@ test('catalog search, local favorite, recent history, keyboard and theme',async(
 });
 
 test('shared account script mounts login on a static page without a header',async({page,request})=>{
-  const asset=await request.get('/nexo-common.js?v=3');
+  const asset=await request.get('/nexo-common.js?v=4');
   expect(asset.ok()).toBe(true);
   expect(asset.headers()['content-type']).toContain('javascript');
   await page.goto('/acerca/');
@@ -146,19 +146,23 @@ test('catalog counts a load only after first-party analytics consent',async({pag
   await page.goto('/');
   await expect(page.locator('#games .tile')).toHaveCount(fixtures.length);
   expect(measured).toHaveLength(0);
-  await page.goto('/privacidad/');
-  await page.locator('#analytics-consent').check();
+  await page.getByRole('button',{name:'Configurar'}).click();
+  await page.getByLabel('Analítica').check();
+  await page.getByRole('button',{name:'Guardar preferencias'}).click();
   await expect.poll(()=>page.evaluate(()=>localStorage.getItem('nexus-visitor'))).toBeTruthy();
-  await page.goto('/');
   await expect.poll(()=>measured.length).toBe(1);
-  await page.reload();
+  await page.goto('/');
   await expect.poll(()=>measured.length).toBe(2);
-  expect(measured[0]).not.toBe(measured[1]);
+  await page.reload();
+  await expect.poll(()=>measured.length).toBe(3);
+  expect(new Set(measured).size).toBe(3);
   await page.goto('/privacidad/');
-  await page.locator('#analytics-consent').uncheck();
+  await page.getByRole('button',{name:'Configurar preferencias'}).click();
+  await page.getByLabel('Analítica').uncheck();
+  await page.getByRole('button',{name:'Guardar preferencias'}).click();
   await page.goto('/');
   await expect(page.locator('#games .tile')).toHaveCount(fixtures.length);
-  expect(measured).toHaveLength(2);
+  expect(measured).toHaveLength(3);
 });
 
 test('display consent rejection prevents provider requests and is observable',async({page})=>{
@@ -172,11 +176,14 @@ test('display consent rejection prevents provider requests and is observable',as
     return route.abort();
   });
   await page.goto('http://games.nexodistrito.lat:3175/');
-  await expect(page.locator('.cookie-dialog')).toBeVisible();
+  await expect(page.locator('#nexo-consent-banner')).toBeVisible();
   await page.getByRole('button',{name:'Solo necesarias'}).click();
   await expect(page.locator('[data-ad-slot="home-feed"]')).toHaveAttribute('data-ad-state','consent-denied');
   expect(providerRequests).toBe(0);
-  expect(await page.evaluate(()=>localStorage.getItem('nexus-adsterra-consent'))).toBe('no');
+  expect(await page.evaluate(()=>{
+    const cookie=document.cookie.split('; ').find(value=>value.startsWith('nexo_consent_v1='));
+    return cookie?JSON.parse(decodeURIComponent(cookie.split('=').slice(1).join('='))).advertising:null;
+  })).toBe(false);
 });
 
 test('display acceptance exposes provider errors and revocation stops rendering',async({page})=>{
@@ -190,13 +197,16 @@ test('display acceptance exposes provider errors and revocation stops rendering'
   }));
   await page.route('https://bauval.org/**',route=>route.abort());
   await page.goto('http://games.nexodistrito.lat:3175/');
-  await page.getByRole('button',{name:'Aceptar publicidad'}).click();
+  await page.getByRole('button',{name:'Configurar'}).click();
+  await page.getByLabel('Publicidad').check();
+  await page.getByRole('button',{name:'Guardar preferencias'}).click();
   const slot=page.locator('[data-ad-slot="home-feed"]');
   await expect(slot).toHaveAttribute('data-ad-state','provider-script-error');
   await page.goto('http://games.nexodistrito.lat:3175/privacidad/');
-  await expect(page.locator('#display-consent')).toBeChecked();
-  await page.locator('#display-consent').uncheck();
-  expect(await page.evaluate(()=>localStorage.getItem('nexus-adsterra-consent'))).toBe('no');
+  await page.getByRole('button',{name:'Configurar preferencias'}).click();
+  await expect(page.getByLabel('Publicidad')).toBeChecked();
+  await page.getByLabel('Publicidad').uncheck();
+  await page.getByRole('button',{name:'Guardar preferencias'}).click();
   await page.goto('http://games.nexodistrito.lat:3175/');
   await expect(slot).toHaveAttribute('data-ad-state','consent-denied');
   await expect(slot).toBeHidden();
@@ -221,7 +231,9 @@ test('AdSense unfilled response is recorded without treating the slot as an impr
     body:"document.querySelector('.adsbygoogle')?.setAttribute('data-ad-status','unfilled');"
   }));
   await page.goto('http://games.nexodistrito.lat:3175/');
-  await page.getByRole('button',{name:'Aceptar publicidad'}).click();
+  await page.getByRole('button',{name:'Configurar'}).click();
+  await page.getByLabel('Publicidad').check();
+  await page.getByRole('button',{name:'Guardar preferencias'}).click();
   const slot=page.locator('[data-ad-slot="home-feed"]');
   await expect(slot).toHaveAttribute('data-ad-state','provider-unfilled');
   await expect(slot).toBeHidden();
@@ -242,7 +254,9 @@ test('accounts with the ad-free benefit never load an ad provider',async({page})
     return route.abort();
   });
   await page.goto('http://games.nexodistrito.lat:3175/');
-  await page.getByRole('button',{name:'Aceptar publicidad'}).click();
+  await page.getByRole('button',{name:'Configurar'}).click();
+  await page.getByLabel('Publicidad').check();
+  await page.getByRole('button',{name:'Guardar preferencias'}).click();
   const slot=page.locator('[data-ad-slot="home-feed"]');
   await expect(slot).toHaveAttribute('data-ad-state','adfree-excluded');
   await expect(slot).toBeHidden();
@@ -426,8 +440,12 @@ test('the account dashboard uses desktop width and fits on mobile',async({page})
   await expect(page.locator('#mission')).toHaveText('Recompensa diaria acreditada.');
   await expect(page.locator('#mission-reward')).toBeHidden();
   await page.goto('/');
-  await expect(page.getByRole('link',{name:'Mi cuenta',exact:true}).first().locator('img'))
-    .toHaveAttribute('src','/art/avatars/orbit.webp');
+  const accountMenu=page.locator('[data-nexo-account]');
+  await expect(accountMenu.locator('summary')).toHaveText('Mi cuenta');
+  await accountMenu.locator('summary').click();
+  await expect(accountMenu.getByRole('link',{name:'Abrir mi cuenta'}))
+    .toHaveAttribute('href','https://games.nexodistrito.lat/cuenta/');
+  await expect(accountMenu.getByRole('button',{name:'Cerrar sesión'})).toBeVisible();
 });
 
 test('discovery shows cover links and measured popularity without crowding mobile',async({page})=>{

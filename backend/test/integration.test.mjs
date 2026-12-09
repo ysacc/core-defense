@@ -200,7 +200,7 @@ test('tracks only owned sessions, serializes the daily mission and audits admin 
   assert.ok(audit.some(entry=>entry.action==='category.update' && entry.target==='nuevo'));
 });
 
-test('keeps ads disabled and rejects affiliate URLs with credentials or unsafe schemes',async()=>{
+test('keeps ads disabled, preserves an admin during role races and rejects unsafe affiliate URLs',async()=>{
   assert.equal((await request('PUT','/api/admin/ads/home-top',admin,{enabled:true})).status,409);
   const updated=await request('PUT','/api/admin/ads/home-top',admin,{provider:'prepared'});
   assert.equal(updated.status,200);
@@ -218,6 +218,19 @@ test('keeps ads disabled and rejects affiliate URLs with credentials or unsafe s
   assert.equal((await request('GET','/api/admin/audit',player)).status,200);
   assert.equal((await request('PUT','/api/admin/players/'+actor+'/role',admin,{admin:false})).status,200);
   assert.equal((await request('GET','/api/admin/audit',player)).status,403);
+  assert.equal((await request('PUT','/api/admin/players/'+actor+'/role',admin,{admin:true})).status,200);
+  const [removePlayer,removeOperator]=await Promise.all([
+    request('PUT','/api/admin/players/'+actor+'/role',admin,{admin:false}),
+    request('PUT','/api/admin/players/'+operator+'/role',player,{admin:false}),
+  ]);
+  assert.equal([removePlayer,removeOperator].filter(result=>result.status===200).length,1);
+  assert.equal([removePlayer,removeOperator].find(result=>result.status!==200).status,403);
+  const remainingAdmins=await db.query('SELECT count(*)::int AS count FROM admin_users');
+  assert.equal(remainingAdmins.rows[0].count,1);
+  await db.query(`INSERT INTO admin_users(profile_id)
+    SELECT id FROM profiles WHERE auth_subject=$1 ON CONFLICT DO NOTHING`,[admin]);
+  await db.query(`DELETE FROM admin_users
+    WHERE profile_id=(SELECT id FROM profiles WHERE auth_subject=$1)`,[player]);
 });
 
 test('matches only consented new visitors to newly initialized profiles',async()=>{
