@@ -44,3 +44,39 @@ Los anuncios requieren una decisión explícita del usuario, que se persiste en 
 - La integración Anime1V no está activada: no se verificó una instancia operativa, su payload ni los derechos sobre datos extraídos. La API permanece editorial y no hace solicitudes externas.
 - Los casos Playwright usan respuestas simuladas; la prueba del iframe Playgama requiere `NEXUS_PARTNER_FIXTURE=1` y fue omitida para no contactar al proveedor.
 - No se hizo un escaneo histórico de secretos ni se probó configuración, CSP, cookies o entrega real en producción. La instalación de dependencias reportó cero vulnerabilidades; no sustituye un escaneo de secretos o una auditoría de producción.
+
+## Addendum — identidad compartida, consentimiento y medición (2026-12-09)
+
+### Alcance y evidencia
+
+Revisión local de `backend/identity-proxy.mjs`, `backend/server.mjs`, `backend/auth.mjs`, `backend/portal/account.mjs`, `nexo-common.js`, los rewrites de Home/News/Wiki/WikiGames, el aislamiento de hosts y API Anime, y la medición de visitas. No se usaron credenciales, no se consultó Neon ni se contactó a producción.
+
+Controles confirmados:
+
+- El proxy acepta solo rutas y métodos de identidad explícitos; limita los cookies reenviados al prefijo Neon, usa `redirect: manual`, tiempo máximo de espera y `private, no-store`.
+- Los cookies de sesión conservan `Secure` y `HttpOnly`, quedan bajo `/identity` y usan `SameSite=Lax`. Solo los seis orígenes canónicos reciben `Domain=.nexodistrito.lat`; las dos previews permitidas reciben cookies host-only.
+- La validación JWT exige firma EdDSA, issuer/audience, vencimiento y sujeto no anónimo. No encontré tokens de sesión en `localStorage`; el cliente consulta la sesión mediante `/identity`.
+- Los errores upstream del proxy ahora registran únicamente acción y tipo de error; una prueba confirma que el detalle potencialmente sensible no se escribe en logs.
+- `returnTo` permite solo los seis orígenes HTTPS registrados y destinos localhost en desarrollo; el E2E con Auth/API simulados confirma que un destino externo no redirige.
+- Anime y sus API rechazan hosts no permitidos y la edición Manga; la API limita parámetros y pagina datos editoriales sin solicitudes a proveedores externos.
+- La recompensa diaria se valida en servidor y las pruebas existentes verifican acreditación única. La medición de Home no participa en el Wallet.
+
+### Hallazgos y riesgos residuales
+
+| Nivel | Hallazgo | Evidencia e impacto | Acción recomendada |
+| --- | --- | --- | --- |
+| Medio, condicionado | Sin límite local para solicitudes de autenticación | `/identity` permite inicio/registro, OTP y recuperación, pero no tiene limitador local. Si Neon Auth no impone límites suficientes, puede facilitar abuso de OTP, fuerza bruta o consumo del servicio. No se verificaron los límites del proveedor. | Confirmar límites y controles anti-abuso de Neon Auth; aplicar límites en el borde o un limitador compartido. No confiar en `X-Forwarded-For` sin verificar el proxy que lo establece. |
+| Medio, condicionado | Cookie de sesión compartida entre subdominios | `Domain=.nexodistrito.lat` es necesario para compartir la sesión, pero el navegador enviará el cookie a cualquier subdominio de ese dominio bajo `/identity`. Un subdominio abandonado, tomado o no confiable podría exponer la sesión a su servidor. No hay evidencia de un subdominio comprometido. | Mantener inventario de DNS, retirar subdominios obsoletos y limitar la publicación a equipos confiables. Evaluar autenticación centralizada si se incorporan subdominios no confiables. |
+| Medio, condicionado | Las previews permitidas usan el proveedor de identidad compartido | `core-defense-pied.vercel.app` y `core-defense-ysaccs-projects-8e767a4b.vercel.app` están en la lista de orígenes aceptados. Sus cookies son host-only, pero el proxy sigue permitiendo usar las rutas Neon. No se verificó si ambas previews están protegidas por Vercel. | Confirmar protección de acceso y uso previsto; eliminar del allowlist las previews que no requieran autenticación o que no estén protegidas. |
+| Bajo | El contador de visitas es falsificable | `/api/activity/district-view` comprueba `Origin` y `Sec-Fetch-Site`, controles útiles contra solicitudes desde navegadores de terceros, pero un cliente HTTP puede falsificar ambas cabeceras y repetir el POST. Puede inflar el contador administrativo; no acredita visitantes únicos, impresiones ni ingresos. | Mantenerlo etiquetado como cargas declaradas, no usarlo como dato financiero y añadir deduplicación/límites server-side si guía decisiones comerciales. |
+
+La cookie compartida y la lista cerrada de aplicaciones reflejan la arquitectura elegida; los riesgos de subdominios y previews dependen del control operativo de DNS y despliegues. El script común de Home es además un punto central de confianza, cargado por los otros sitios sin SRI; no encontré interpolación de datos del usuario en su HTML, pero su integridad debe protegerse mediante control de cambios y despliegues. Sigue sin haber una CSP global, tal como se indicó en la revisión anterior.
+
+### Validación y conclusión
+
+- `npm test` del backend: 53/53 aprobadas.
+- Playwright completo: 71 aprobadas, 1 omitida por requerir el fixture opcional de Playgama.
+- Build local de portal/Next aprobado; las pruebas cubrieron retorno externo, cookies sintéticas, consentimiento y aislamiento de host.
+- No se repitió `npm audit` ni se ejecutó un escaneo de secretos en esta etapa. El resultado previo de dependencias no sustituye una auditoría nueva. No se enviaron manifests, código o datos a servicios externos.
+
+No encontré hallazgos críticos o altos en el alcance revisado. La autenticación real entre los seis dominios, límites de Neon Auth, protección de previews y estado actual de DNS permanecen pendientes de verificación antes de considerar completa la preparación para producción.
