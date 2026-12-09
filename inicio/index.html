@@ -1,10 +1,9 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NexoDistrito | Juegos, Anime, Manga y Noticias</title>
 <meta name="description" content="Juega en Arcade Nexus, descubre anime, explora mangas y manhwas, o lee las guías de Noticias.">
-<link rel="stylesheet" href="/inicio/inicio.css"><script type="module" src="/inicio/gtm.mjs?v=2"></script>
-<script type="module" src="/inicio/views.mjs"></script></head>
+<link rel="stylesheet" href="/inicio/inicio.css"><script defer src="https://nexodistrito.lat/nexo-common.js?v=2"></script></head>
 <body>
-<header class="district-header"><a class="district-brand" href="/inicio/"><span aria-hidden="true">N</span>NexoDistrito</a></header>
+<header class="district-header"><a class="district-brand" href="/inicio/"><span aria-hidden="true">N</span>NexoDistrito</a><nav class="nexo-account" data-nexo-account aria-label="Cuenta"></nav></header>
 <main>
   <section class="district-intro">
     <h1>NexoDistrito</h1>
@@ -36,7 +35,7 @@
 <footer>
   <span>NexoDistrito</span>
   <a href="/apoya/">Apoyar a Shami Gameplays</a>
-  <label hidden><input id="district-analytics" type="checkbox"> Permitir medición de visitas con Google</label>
+  <button type="button" id="district-cookie-settings" data-nexo-cookie-settings hidden>Preferencias de cookies</button>
   <a href="https://games.nexodistrito.lat/privacidad/">Privacidad</a>
 </footer>
 

@@ -365,6 +365,11 @@ test('the daily challenge validates the date and answers and credits the wallet 
   assert.equal(results[0].data.transaction_id,results[1].data.transaction_id);
   assert.equal(Number(results[0].data.balance),balance+10);
   assert.equal(Number((await request('GET','/api/me/wallet',player)).data.balance),balance+10);
+  const history=(await request('GET','/api/me/wallet/transactions',player)).data;
+  const rewards=history.filter(entry=>entry.id===results[0].data.transaction_id);
+  assert.equal(rewards.length,1);
+  assert.equal(rewards[0].amount,'10');
+  assert.equal(rewards[0].reason,'mission:daily-challenge');
   assert.equal((await request('POST','/api/me/daily/claim',player)).data.transaction_id,results[0].data.transaction_id);
 });
 

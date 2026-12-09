@@ -22,6 +22,10 @@ const nextConfig = {
     ];
     if (process.env.NODE_ENV === 'development') {
       beforeFiles.push({
+        source: '/identity/:path*',
+        destination: 'http://localhost:3000/identity/:path*',
+      });
+      beforeFiles.push({
         source: '/api/:path*',
         destination: 'http://localhost:3000/api/:path*',
       });

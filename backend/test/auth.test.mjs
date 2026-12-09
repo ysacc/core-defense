@@ -53,8 +53,37 @@ test('forwards only Neon cookies to the configured provider and keeps them first
   const response=await proxy(req(site));
   assert.equal(response.headers.get('cache-control'),'private, no-store');
   assert.deepEqual(response.headers.getSetCookie(),[
-    '__Secure-neon-auth.session_token=sample; Secure; HttpOnly; Path=/identity; SameSite=Lax',
+    '__Secure-neon-auth.session_token=sample; Secure; HttpOnly; Path=/identity; SameSite=Lax; Domain=.nexodistrito.lat',
   ]);
   assert.equal((await proxy(req('https://outside.example'))).status,403);
   assert.equal((await proxy(req(site,'/identity/admin/create-user'))).status,404);
+});
+
+test('shares auth cookies only on canonical sites and keeps previews host-only',async()=>{
+  const {identityProxy}=await import('../identity-proxy.mjs');
+  const site='https://games.nexodistrito.lat';
+  const proxy=identityProxy(origin+'/neondb/auth',site,async(_url,{headers})=>{
+    const responseHeaders=new Headers();
+    responseHeaders.append('set-cookie','__Secure-neon-auth.session_token=sample; Secure; HttpOnly; SameSite=None; Domain=sample.neon.tech; Path=/');
+    return new Response('{}',{headers:responseHeaders});
+  });
+  const request=originValue=>new Request(site+'/identity/sign-in/email',{
+    method:'POST',headers:{origin:originValue},
+  });
+  for (const siteOrigin of [
+    'https://nexodistrito.lat',
+    'https://games.nexodistrito.lat',
+    'https://anime.nexodistrito.lat',
+    'https://manga.nexodistrito.lat',
+    'https://news.nexodistrito.lat',
+    'https://wikigames.nexodistrito.lat',
+  ]) {
+    const response=await proxy(request(siteOrigin));
+    assert.equal(response.status,200,siteOrigin);
+    assert.equal(response.headers.getSetCookie()[0].endsWith('Domain=.nexodistrito.lat'),true,siteOrigin);
+  }
+  const preview=await proxy(request('https://core-defense-pied.vercel.app'));
+  assert.equal(preview.headers.getSetCookie()[0].includes('Domain='),false);
+  const localProxy=identityProxy(origin+'/neondb/auth','http://localhost:3000',async()=>new Response('{}'));
+  assert.equal((await localProxy(request('http://localhost:3180'))).status,200);
 });

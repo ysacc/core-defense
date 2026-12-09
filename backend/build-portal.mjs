@@ -373,6 +373,28 @@ for (const path of gamingPages) {
     .replace('<!-- initial-catalog -->',initialTiles.join('')).replace('</main>',creatorLinks+'</main>')
     .replace('</head>',`<link rel="stylesheet" href="${creatorStyle}"></head>`));
 }
+async function installSharedUi(directory) {
+  for (const entry of await readdir(directory,{withFileTypes:true})) {
+    const target = new URL(entry.name+(entry.isDirectory()?'/':''),directory);
+    if (entry.isDirectory()) {
+      await installSharedUi(target);
+      continue;
+    }
+    if (!entry.isFile() || !entry.name.endsWith('.html')) continue;
+    let html = await readFile(target,'utf8');
+    let changed = false;
+    if (!html.includes('nexo-common.js')) {
+      html = html.replace('</head>','<script defer src="https://nexodistrito.lat/nexo-common.js?v=2"></script></head>');
+      changed = true;
+    }
+    if (!html.includes('data-nexo-account') && /<header\b/i.test(html)) {
+      html = html.replace(/<\/header>/i,'<nav class="nexo-account" data-nexo-account aria-label="Cuenta"></nav></header>');
+      changed = true;
+    }
+    if (changed) await writeFile(target,html);
+  }
+}
+await installSharedUi(destination);
 const urls = ['/',...(externalGames.length?['/colaboradores/',...externalGames.map(x=>'/colaboradores/'+x.slug+'/')]:[]),...categories.map(categoryPath),...games.map(game=>game.url),'/acerca/','/desafio/','/rankings/','/tienda/','/multiplayer/','/chat/','/privacidad/','/terminos/'];
 await writeFile(new URL('sitemap.xml',destination),
   '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+

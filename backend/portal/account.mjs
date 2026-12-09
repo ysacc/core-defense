@@ -5,6 +5,28 @@ import games from '../../catalog-data.mjs';
 const $ = id => document.getElementById(id);
 const accountUrl = new URL(location.href);
 const afterLogin = accountUrl.searchParams.get('chess');
+const returnOrigins = new Set([
+  'https://nexodistrito.lat',
+  'https://games.nexodistrito.lat',
+  'https://anime.nexodistrito.lat',
+  'https://manga.nexodistrito.lat',
+  'https://news.nexodistrito.lat',
+  'https://wikigames.nexodistrito.lat',
+]);
+function safeReturnUrl(value) {
+  if (!value) return null;
+  try {
+    const target = new URL(value,location.origin);
+    const localDevelopment = ['localhost','127.0.0.1'].includes(location.hostname) &&
+      target.protocol === 'http:' && ['localhost','127.0.0.1'].includes(target.hostname);
+    if (target.username || target.password ||
+        (!returnOrigins.has(target.origin) && !localDevelopment) ||
+        (target.protocol !== 'https:' && !localDevelopment)) return null;
+    return target.href;
+  } catch {
+    return null;
+  }
+}
 const targetGames = new Map([
   ['ajedrez-clasico','/juegos/ajedrez-clasico/'],
   ['tres-en-raya','/juegos/tres-en-raya/'],
@@ -15,8 +37,10 @@ const targetGames = new Map([
 const chessUrl = new URL(targetGames.get(accountUrl.searchParams.get('game')) ?? '/chess-pro/', location.origin);
 chessUrl.searchParams.set('mode', 'online');
 if (/^(?:[a-fA-F0-9-]{36}|[A-Za-z0-9_-]{12})$/.test(afterLogin ?? '')) chessUrl.searchParams.set('room', afterLogin);
-const returnUrl=accountUrl.searchParams.get('daily')==='1'?new URL('/desafio/',location.origin):
+const localReturnUrl=accountUrl.searchParams.get('daily')==='1'?new URL('/desafio/',location.origin):
   accountUrl.searchParams.get('store')==='1'?new URL('/tienda/',location.origin):afterLogin!==null?chessUrl:null;
+const returnUrl=accountUrl.searchParams.has('returnTo')
+  ? safeReturnUrl(accountUrl.searchParams.get('returnTo')) : localReturnUrl;
 const gameTitles = new Map(games.map(game => {
   const slug = game.url.split('/').filter(segment => segment && segment !== '.').at(-1);
   return [slug.replace(/\.html$/, ''), game.title];
