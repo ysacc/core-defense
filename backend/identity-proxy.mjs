@@ -60,7 +60,10 @@ export function identityProxy(authUrl, appOrigin, requestUpstream=fetch) {
         result.append('set-cookie',local+'; Path=/identity; SameSite=Lax'+domain);
       }
       return new Response(response.body,{status:response.status,headers:result});
-    }catch{
+    }catch(error){
+      console.error('Neon Auth proxy upstream failure',{
+        action,errorType:error instanceof Error?error.name:'unknown',
+      });
       return fail(502,'identity_provider_unavailable');
     }
   };

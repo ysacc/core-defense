@@ -87,3 +87,21 @@ test('shares auth cookies only on canonical sites and keeps previews host-only',
   const localProxy=identityProxy(origin+'/neondb/auth','http://localhost:3000',async()=>new Response('{}'));
   assert.equal((await localProxy(request('http://localhost:3180'))).status,200);
 });
+
+test('logs upstream failures without exposing provider error details',async t=>{
+  const {identityProxy}=await import('../identity-proxy.mjs');
+  const logs=[];
+  t.mock.method(console,'error',(...values)=>logs.push(values));
+  const site='https://games.nexodistrito.lat';
+  const proxy=identityProxy(origin+'/neondb/auth',site,async()=>{
+    throw new Error('secret provider response');
+  });
+  const response=await proxy(new Request(site+'/identity/get-session',{
+    headers:{origin:site},
+  }));
+  assert.equal(response.status,502);
+  assert.deepEqual(logs,[['Neon Auth proxy upstream failure',{
+    action:'get-session',errorType:'Error',
+  }]]);
+  assert.equal(JSON.stringify(logs).includes('secret'),false);
+});
