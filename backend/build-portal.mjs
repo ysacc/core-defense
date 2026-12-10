@@ -77,6 +77,7 @@ async function versionedAsset(path, dependencies = {}){
   await writeFile(new URL(versioned.slice(1),destination),source);
   return versioned;
 }
+const commonPortalScript = await versionedAsset('/nexo-common.js');
 const roomClient = await versionedAsset('/chess-pro/online.mjs');
 const roomDependencies = {'/chess-pro/online.mjs':roomClient};
 const siegeArt = await versionedAsset('/zombie-siege/arena-art.mjs');
@@ -413,6 +414,10 @@ async function installSharedUi(directory) {
       }
       changed = true;
     }
+    if (html.includes('/nexo-common.js?v=5')) {
+      html = html.replaceAll('/nexo-common.js?v=5', commonPortalScript);
+      changed = true;
+    }
     if (changed) await writeFile(target,html);
   }
 }
@@ -433,7 +438,7 @@ if(pilotNoIndex){
   }
 }
 
-const offline = ['/',...(partnerStyle?[partnerStyle,...externalGames.map(partnerCover).filter(Boolean)]:[]),...categories.map(categoryPath), '/offline.html','/rankings/',rankingPage,'/desafio/','/desafio/play.mjs','/desafio/questions.mjs','/controls.css','/overdrive.html','/chess-pro/','/zombie-siege/','/nexo-common.js',
+const offline = ['/',...(partnerStyle?[partnerStyle,...externalGames.map(partnerCover).filter(Boolean)]:[]),...categories.map(categoryPath), '/offline.html','/rankings/',rankingPage,'/desafio/','/desafio/play.mjs','/desafio/questions.mjs','/controls.css','/overdrive.html','/chess-pro/','/zombie-siege/',commonPortalScript,
   '/chess-classic.mjs',roomClient,...Object.values(lobbyAssets),'/multiplayer/grid.css','/multiplayer/grid-rules.mjs','/chess-pro/rules.mjs',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),
   siegeArt,'/arena3d.js','/vendor/three.module.js',
   catalog,catalogData,'/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',
