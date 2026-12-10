@@ -1,12 +1,19 @@
 import { partnerProviders } from '../partner-providers.mjs';
 
-export function partnerCatalog(env) {
+const playgamaExportOrigins = {
+  'snake-2048-64be-1': 'snake-2048.com',
+  'deadly-descent': 'deadlydescent.net',
+  'mr-racer-car-racing': 'mrracer.online',
+};
+
+export function partnerCatalog(env, imported = []) {
   if (env.PUBLIC_PARTNER_PILOT !== '1') return [];
   const input = JSON.parse(env.PUBLIC_PARTNER_GAMES || '[]');
   if (!Array.isArray(input) || input.length > 64) throw new Error('Se permiten hasta 64 juegos asociados.');
   const slugs = new Set();
-  return input.map(record => {
-    const {provider, slug, title, description, mode, url, sponsored=false} = record;
+  const records = [...input, ...imported.filter(game => !input.some(current => current?.slug === game.slug))];
+  return records.map(record => {
+    const {provider, slug, title, description, mode, url, sponsored=false, cover} = record;
     if (!Object.hasOwn(partnerProviders,provider) || !/^[a-z0-9-]{1,45}$/.test(slug) ||
         slugs.has(slug) || typeof title!=='string' || !title.trim() || title.length>80 ||
         typeof description!=='string' || !description.trim() || description.length>230 ||
@@ -15,9 +22,9 @@ export function partnerCatalog(env) {
     }
     const vendor = partnerProviders[provider];
     const target = new URL(url);
-    const snakeExport = provider==='playgama' && slug==='snake-2048-64be-1' && mode==='embed' &&
-      target.hostname==='snake-2048.com' && /^\/export\/?$/.test(target.pathname);
-    const allowed = mode==='embed' ? snakeExport || (target.hostname===vendor.frame && vendor.path.test(target.pathname))
+    const brandedExport = provider==='playgama' && Object.hasOwn(playgamaExportOrigins, slug) &&
+      target.hostname===playgamaExportOrigins[slug] && /^\/export\/?$/.test(target.pathname);
+    const allowed = mode==='embed' ? brandedExport || (target.hostname===vendor.frame && vendor.path.test(target.pathname))
       : vendor.hosts.includes(target.hostname);
     if (target.protocol!=='https:' || target.username || target.password || target.port || !allowed) {
       throw new Error('Usa la URL oficial del proveedor.');
@@ -26,6 +33,9 @@ export function partnerCatalog(env) {
       throw new Error('El iframe de Playgama debe incluir el clid de tu cuenta.');
     }
     slugs.add(slug);
-    return {provider,slug,title:title.trim(),description:description.trim(),mode,sponsored,url:target.href,name:vendor.name};
+    const image = typeof cover==='string' ? new URL(cover) : null;
+    if (image && (image.origin!=='https://static.playgama.com' || image.username || image.password ||
+      !image.pathname.startsWith('/p-img/pg/'))) throw new Error('Usa una portada oficial de Playgama.');
+    return {provider,slug,title:title.trim(),description:description.trim(),mode,sponsored,url:target.href,name:vendor.name,...(image ? {cover:image.href} : {})};
   });
 }

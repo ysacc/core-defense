@@ -22,3 +22,17 @@ test('only Snake 2048 may use the exact external Playgama export path',()=>{
   assert.throws(()=>partnerCatalog(config('',[{...snake,slug:'other-game'}])),/oficial/);
   assert.throws(()=>partnerCatalog(config('',[{...snake,url:'https://snake-2048.com/elsewhere?clid=fixture'}])),/oficial/);
 });
+
+test('an imported catalog can exceed the manual limit and preserves configured entries', () => {
+  const imports = Array.from({length: 76}, (_, index) => ({
+    ...item,
+    slug: `imported-${index}`,
+    url: `https://playgama.com/export/game/imported-${index}?clid=fixture`,
+  }));
+  const configured = {...imports[0], title: 'Título editorial'};
+  assert.deepEqual(partnerCatalog({}, imports), []);
+  const result = partnerCatalog(config('', [configured]), imports);
+  assert.equal(result.length, 76);
+  assert.equal(result[0].title, configured.title);
+  assert.equal(result[75].url, imports[75].url);
+});

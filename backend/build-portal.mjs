@@ -16,7 +16,8 @@ if (url.protocol !== 'https:' || url.username || url.password) throw new Error('
 const origin = url.origin;
 const ecosystem = ecosystemNavigation(process.env, origin);
 const adVerification = adsenseVerification(process.env, origin);
-const externalGames = partnerCatalog(process.env);
+const importedPlaygamaGames = JSON.parse(await readFile(new URL('./playgama-catalog.json', import.meta.url), 'utf8'));
+const externalGames = partnerCatalog(process.env, importedPlaygamaGames);
 await rm(destination,{recursive:true,force:true});
 await mkdir(destination,{recursive:true});
 const assets = [
@@ -113,7 +114,7 @@ const rankingScript = await versionedAsset('/ranking.mjs');
 const partnerCoverFiles = new Set(externalGames.length ? await readdir(new URL('art/playgama/',destination)) : []);
 const partnerPath = item => '/colaboradores/'+item.slug+'/';
 const partnerCover = item => item.provider==='playgama' && partnerCoverFiles.has(item.slug+'.webp')
-  ? '/art/playgama/'+item.slug+'.webp' : null;
+  ? '/art/playgama/'+item.slug+'.webp' : item.cover ?? null;
 const playgamaGenres = {
   'plants-vs-zombies-fusion-edition':'Estrategia', 'age-of-heroes':'Estrategia',
   'rivals-fps-online-shooter':'Acción', 'hazmob-fps-online-shooter':'Acción',
@@ -438,7 +439,7 @@ if(pilotNoIndex){
   }
 }
 
-const offline = ['/',...(partnerStyle?[partnerStyle,...externalGames.map(partnerCover).filter(Boolean)]:[]),...categories.map(categoryPath), '/offline.html','/rankings/',rankingPage,'/desafio/','/desafio/missions.mjs','/controls.css','/overdrive.html','/chess-pro/','/zombie-siege/',commonPortalScript,
+const offline = ['/',...(partnerStyle?[partnerStyle,...externalGames.map(partnerCover).filter(cover => cover?.startsWith('/'))]:[]),...categories.map(categoryPath), '/offline.html','/rankings/',rankingPage,'/desafio/','/desafio/missions.mjs','/controls.css','/overdrive.html','/chess-pro/','/zombie-siege/',commonPortalScript,
   '/chess-classic.mjs',roomClient,...Object.values(lobbyAssets),'/multiplayer/grid.css','/multiplayer/grid-rules.mjs','/chess-pro/rules.mjs',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),
   siegeArt,'/arena3d.js','/vendor/three.module.js',
   catalog,catalogData,'/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',

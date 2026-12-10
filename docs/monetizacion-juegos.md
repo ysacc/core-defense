@@ -31,3 +31,17 @@ Estado actual del portal. No se han incorporado anuncios de terceros ni atribuci
 5. Descarga las partidas e ingresos atribuidos por proveedor y juego del panel de socios. Para el mismo período y moneda calcula **RPM neto = 1.000 × ingresos netos de editor / partidas atribuidas**. La telemetría de Arcade Nexus sirve para identificar fricción antes del reproductor; los datos de ingresos y partidas atribuidas vienen del proveedor.
 
 Fuentes de integración: [catálogo Playgama](https://wiki.playgama.com/playgama/for-partners/import-the-game-catalog), [estadísticas y clid](https://wiki.playgama.com/playgama/for-partners/getting-started), [GamePix](https://partners.gamepix.com/publishers), [GameDistribution](https://gamedistribution.com/publishers/partnership/), [GameMonetize](https://gamemonetize.com/publishers), [LifeSim](https://lifesim.com/es/embed-games) y [Y8](https://es.y8.com/games_for_your_website).
+
+## Integración de Playgama
+
+| Función | Ruta de integración |
+| --- | --- |
+| Catálogo y juegos alojados | Descarga el JSON desde Widgets con la sesión de socio iniciada. Usa `gameURL` con el `clid` original al preparar `PUBLIC_PARTNER_GAMES`. Playgama aloja y ejecuta el juego en el iframe. |
+| Enlaces y widgets | Copia el enlace de afiliado o el código de widget desde la misma cuenta. El catálogo principal puede conservar sus fichas y usar el widget en una sección de descubrimiento independiente. |
+| Anuncios en juegos alojados | Playgama informa partidas, ingresos publicitarios e ingresos por compras en Statistics. Comprueba la atribución por juego antes de presentar ingresos como verificados en el panel de Arcade Nexus. |
+| Anuncios en juegos alojados por Arcade Nexus | Para un juego autorizado e integrado con Bridge, usa `platform_id=standalone`, carga `common.v0.2.js` antes de `wrap-host.v1.js` e inicializa `PlaygamaWrapHost.init` con el iframe, `clid`, `gameId` y el origen exacto del juego. Aplica consentimiento y el beneficio sin anuncios. |
+| API y misiones | Bridge expone métodos dentro del juego. La tabla de compatibilidad de Platform indica qué plataformas reciben cada evento. La guía de iframes para socios no documenta eventos de progreso para el sitio que inserta el juego. Para una misión de completar nivel se necesita una señal de progreso por sesión del título elegido. Sin esa señal, el tiempo con el reproductor visible solo mide exposición al reproductor. |
+
+Las guías de socios describen una exportación JSON para el catálogo y el panel Statistics para consultar resultados. Una sincronización automática de catálogo o ingresos requiere que Playgama confirme y documente una API de socios accesible a la cuenta. Para las misiones, pide también el contrato de eventos que el iframe entrega al sitio anfitrión y los títulos compatibles.
+
+[Catálogo](https://wiki.playgama.com/playgama/for-partners/import-the-game-catalog) · [Widgets](https://wiki.playgama.com/playgama/for-partners/embed-the-widget) · [Estadísticas](https://wiki.playgama.com/playgama/for-partners/getting-started) · [Alojamiento propio y anuncios](https://wiki.playgama.com/playgama/guides/deploy-a-game-on-your-own-domain/deploy-by-yourself) · [Eventos por plataforma](https://wiki.playgama.com/playgama/bridge-sdk/api/platform)
