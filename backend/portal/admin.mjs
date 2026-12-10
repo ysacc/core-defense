@@ -106,6 +106,54 @@ const labels={
   launch_requests:'Aperturas solicitadas', frames_loaded:'Marcos cargados', exits_before_load:'Cierres antes de cargar',day:'Fecha',revenue_cents:'Ingresos reportados (USD)',cost_cents:'Costos (USD)',
   ad_impressions:'Impresiones reportadas',title:'Juego',starts:'Partidas iniciadas',closes:'Cierres válidos',
   average_seconds:'Duración media (s)',external_id:'ID del bloque',enabled:'Activa'};
+const chartSections = {
+  '/admin/district-traffic': ['Cargas por día', 'district_views', 'day'],
+  '/admin/catalog-traffic': ['Vistas por día', 'catalog_views', 'day'],
+  '/admin/partner-traffic': ['Marcos cargados por juego', 'frames_loaded', 'game_slug'],
+  '/admin/monetization-reports': ['Ingresos por día con reporte', 'revenue_cents', 'day', value=>usd.format(value/100)],
+};
+
+function barChart(title, rows, field, category, format = new Intl.NumberFormat('es').format) {
+  const figure = element('figure');
+  figure.className = 'admin-chart';
+  const caption = element('figcaption',title);
+  figure.append(caption);
+  if (!rows.length) {
+    figure.append(element('p','Todavía no hay datos para este gráfico.'));
+    return figure;
+  }
+  const list = element('ol');
+  const maximum = Math.max(1,...rows.map(row=>Number(row[field])));
+  for (const row of rows) {
+    const item = element('li');
+    const value = Number(row[field]);
+    const track = element('span');
+    const fill = element('span');
+    track.className = 'chart-track';
+    track.setAttribute('aria-hidden','true');
+    fill.style.width = (100 * value / maximum) + '%';
+    track.append(fill);
+    item.append(element('span',row[category]),track,element('strong',format(value)));
+    list.append(item);
+  }
+  figure.append(list);
+  return figure;
+}
+
+function renderSection(section,data) {
+  if (section.summary) return renderSummary(data);
+  const chart = chartSections[section.path];
+  if (!chart) return renderRecords(section,data);
+  const [title,field,category,format] = chart;
+  const recent = data.slice(0,10);
+  const view = element('div');
+  const entries = category==='day' ? recent.reverse() : [...data].sort((a,b)=>b[field]-a[field]).slice(0,10);
+  const details = element('details');
+  details.append(element('summary','Consultar registros'),renderRecords(section,data));
+  view.append(barChart(title,entries,field,category,format),details);
+  return view;
+}
+
 function renderSummary({totals,games,display_ready:displayReady}){
   const view=element('div'),cards=element('dl');
   cards.className='metric-cards';
@@ -137,9 +185,13 @@ function renderSummary({totals,games,display_ready:displayReady}){
     const candidate=games.find(game=>game.starts>=20 && game.closes/game.starts<0.5);
     if(candidate)tips.append(element('li','Revisa el tutorial y la estabilidad de '+candidate.title+'. Menos de la mitad de sus inicios tienen un cierre válido registrado.'));
   }else tips.append(element('li','Aún no hay partidas registradas para comparar juegos.'));
-  view.append(tips,element('h3','Juegos por partidas iniciadas'),
+  view.append(tips,barChart('Juegos propios · partidas iniciadas',games.slice(0,8),'starts','title'),
     element('p','Incluye partidas de usuarios con cuenta. Los ingresos reportados corresponden al sitio completo. Las aperturas de juegos asociados se consultan en su propia sección.'),
-    renderRows({},games.map(({title,starts,closes,average_seconds})=>({title,starts,closes,average_seconds}))));
+  );
+  const details=element('details');
+  details.append(element('summary','Ver sesiones y duración por juego'),
+    renderRecords({},games.map(({title,starts,closes,average_seconds})=>({title,starts,closes,average_seconds}))));
+  view.append(details);
   return view;
 }
 function renderRows(section,data){
@@ -210,7 +262,7 @@ async function load(index,message){
   try{
     const data=await api(section.path);
     if(id!==loadGeneration)return;
-    updateForm(section);$('records').replaceChildren(section.summary?renderSummary(data):renderRecords(section,data));
+    updateForm(section);$('records').replaceChildren(renderSection(section,data));
     $('admin-status').textContent=message||'';
   }catch(error){
     if(id!==loadGeneration)return;

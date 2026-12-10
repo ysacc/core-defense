@@ -42,7 +42,9 @@ test('a partner card opens on the first tap and preserves attribution and fullsc
     const titleBox=await page.locator('.partner-toolbar h1').boundingBox();
     const stageBox=await page.locator('.partner-stage').boundingBox();
     expect(titleBox.width).toBeGreaterThan(300);
-    expect(stageBox.width).toBeGreaterThan(viewport.width*.9);
+    expect(stageBox.width).toBeGreaterThan(viewport.width*.65);
+    await expect(page.locator('.partner-game-description')).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Juegos relacionados'})).toBeVisible();
     expect(await page.locator('.partner-toolbar').locator('[data-nexo-account],[data-nexo-cookie-settings]').count()).toBe(0);
   }
 });

@@ -165,26 +165,28 @@ test('catalog counts a load only after first-party analytics consent',async({pag
   expect(measured).toHaveLength(3);
 });
 
-test('display consent rejection prevents provider requests and is observable',async({page})=>{
-  let providerRequests=0;
-  await routeApprovedHost(page);
-  await page.route('**/api/ads/display',route=>route.fulfill({json:{
-    placement:{name:'home-feed',provider:'adsterra',units:{compact:'a'.repeat(32),wide:null}}
-  }}));
-  await page.route('https://bauval.org/**',route=>{
-    providerRequests++;
-    return route.abort();
+for (const [path,slotName] of [['/','home-feed'],['/juegos/2048/','module-display']]) {
+  test('display consent rejection prevents provider requests on '+path,async({page})=>{
+    let providerRequests=0;
+    await routeApprovedHost(page);
+    await page.route('**/api/ads/display',route=>route.fulfill({json:{
+      placement:{name:'home-feed',provider:'adsterra',units:{compact:'a'.repeat(32),wide:null}}
+    }}));
+    await page.route('https://bauval.org/**',route=>{
+      providerRequests++;
+      return route.abort();
+    });
+    await page.goto('http://games.nexodistrito.lat:3175'+path);
+    await expect(page.locator('#nexo-consent-banner')).toBeVisible();
+    await page.getByRole('button',{name:'Solo necesarias'}).click();
+    await expect(page.locator('[data-ad-slot="'+slotName+'"]')).toHaveAttribute('data-ad-state','consent-denied');
+    expect(providerRequests).toBe(0);
+    expect(await page.evaluate(()=>{
+      const cookie=document.cookie.split('; ').find(value=>value.startsWith('nexo_consent_v1='));
+      return cookie?JSON.parse(decodeURIComponent(cookie.split('=').slice(1).join('='))).advertising:null;
+    })).toBe(false);
   });
-  await page.goto('http://games.nexodistrito.lat:3175/');
-  await expect(page.locator('#nexo-consent-banner')).toBeVisible();
-  await page.getByRole('button',{name:'Solo necesarias'}).click();
-  await expect(page.locator('[data-ad-slot="home-feed"]')).toHaveAttribute('data-ad-state','consent-denied');
-  expect(providerRequests).toBe(0);
-  expect(await page.evaluate(()=>{
-    const cookie=document.cookie.split('; ').find(value=>value.startsWith('nexo_consent_v1='));
-    return cookie?JSON.parse(decodeURIComponent(cookie.split('=').slice(1).join('='))).advertising:null;
-  })).toBe(false);
-});
+}
 
 test('display acceptance exposes provider errors and revocation stops rendering',async({page})=>{
   await routeApprovedHost(page);
@@ -583,4 +585,30 @@ test('the community chat embeds the Discord server and fits on mobile',async({pa
   await page.setViewportSize({width:320,height:780});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
   expect((await frame.boundingBox()).width).toBeGreaterThan(270);
+});
+
+test('admin charts distinguish provider reports from game activity',async({page})=>{
+  await page.route('**/identity/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path==='/identity/get-session')return route.fulfill({json:{user:{id:'fixture-admin'},session:{id:'admin-session'}}});
+    if(path==='/identity/token')return route.fulfill({json:{token:'fixture.admin.token'}});
+    return route.fulfill({status:404,json:{}});
+  });
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path==='/api/me')return route.fulfill({json:{role:'admin'}});
+    if(path==='/api/admin/monetization')return route.fulfill({json:{
+      display_ready:true,totals:{reported_days:0,catalog_views:18},games:[{title:'Click Sprint',starts:9,closes:6}],
+    }});
+    if(path==='/api/admin/monetization-reports')return route.fulfill({json:[]});
+    return route.fulfill({status:404,json:{}});
+  });
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/admin/');
+  await expect(page.locator('.admin-chart')).toContainText('Click Sprint');
+  await expect(page.locator('.admin-chart')).toContainText('9');
+  await expect(page.getByText('Sin reportes',{exact:true}).first()).toBeVisible();
+  await page.getByRole('button',{name:'Ingresos y costos',exact:true}).click();
+  await expect(page.locator('.admin-chart')).toContainText('Todavía no hay datos');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
 });

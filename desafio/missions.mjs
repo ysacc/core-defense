@@ -14,6 +14,7 @@ async function update() {
     const signedIn = Boolean(await session());
     const {day, missions} = await api(signedIn ? '/me/daily/missions' : '/daily/missions',{authenticated:signedIn});
     const cards = missions.map(mission=>{
+      const target = mission.objective?.target ?? mission.score;
       const card = document.createElement('article');
       card.className = 'hub-panel mission-card';
       const image = document.createElement('img');
@@ -24,15 +25,23 @@ async function update() {
       const name = document.createElement('h2');
       name.textContent = mission.title;
       const objective = document.createElement('p');
-      objective.textContent = 'Supera tu récord personal y consigue una marca verificada de ' + mission.score + ' o más.';
+      objective.textContent = 'Consigue una marca verificada de ' + target + ' puntos o más.';
       const progress = document.createElement('p');
       progress.textContent = mission.credited ? 'Recompensa acreditada · +' + mission.credits + ' NC'
-        : (signedIn ? (mission.progress ?? 0) + ' / ' + mission.score + ' · ' : '') + mission.credits + ' NC';
+        : (signedIn ? (mission.progress ?? 0) + ' / ' + target + ' · ' : '') + mission.credits + ' NC';
       const play = document.createElement('a');
       play.className = 'hub-link';
-      play.href = '/juegos/' + mission.game + '/';
+      play.href = mission.playPath ?? '/juegos/' + mission.game + '/';
       play.textContent = 'Jugar';
-      card.append(image,name,objective,progress,play);
+      card.append(image,name,objective,progress);
+      if (signedIn) {
+        const meter = document.createElement('progress');
+        meter.max = target;
+        meter.value = mission.credited ? target : Math.min(mission.progress ?? 0, target);
+        meter.setAttribute('aria-label','Progreso de ' + mission.title);
+        card.append(meter);
+      }
+      card.append(play);
       return card;
     });
     board.replaceChildren(...cards);

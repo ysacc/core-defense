@@ -20,7 +20,7 @@ El [portal de desarrolladores de Y8](https://developer.y8.com/) ofrece monetizac
 
 En un piloto, prueba dos o tres juegos externos autorizados y compara partidas iniciadas, tiempo de juego y retorno de jugadores. Mide el ingreso efectivo por mil partidas a partir del ingreso atribuido informado por el proveedor y las partidas registradas por Arcade Nexus. Si el proveedor muestra eCPM, comprueba si corresponde al ingreso bruto o al ingreso neto del editor antes de aplicar un reparto. Una inserción gratuita por sí sola no determina ingresos.
 
-Estado actual del portal. No se han incorporado anuncios de terceros ni atribución comercial de estas redes.
+El portal conserva el CLID de los juegos asociados de Playgama y admite los bloques de publicidad configurados en el administrador. La entrega y los ingresos se confirman en los informes del proveedor.
 
 ## Piloto integrado
 
@@ -45,3 +45,7 @@ Fuentes de integración: [catálogo Playgama](https://wiki.playgama.com/playgama
 Las guías de socios describen una exportación JSON para el catálogo y el panel Statistics para consultar resultados. Una sincronización automática de catálogo o ingresos requiere que Playgama confirme y documente una API de socios accesible a la cuenta. Para las misiones, pide también el contrato de eventos que el iframe entrega al sitio anfitrión y los títulos compatibles.
 
 [Catálogo](https://wiki.playgama.com/playgama/for-partners/import-the-game-catalog) · [Widgets](https://wiki.playgama.com/playgama/for-partners/embed-the-widget) · [Estadísticas](https://wiki.playgama.com/playgama/for-partners/getting-started) · [Alojamiento propio y anuncios](https://wiki.playgama.com/playgama/guides/deploy-a-game-on-your-own-domain/deploy-by-yourself) · [Eventos por plataforma](https://wiki.playgama.com/playgama/bridge-sdk/api/platform)
+
+En las fichas de juegos propios, el bloque de publicidad reutiliza el banner de Adsterra configurado en `home-feed`. Aparece debajo del contenido y queda sujeto al consentimiento y al beneficio sin anuncios. El estado de carga del script no confirma una impresión.
+
+La API Tasks de Bridge define misiones dentro de un juego que integra el SDK. El juego declara los objetivos en su configuración, reporta cambios con `bridge.tasks.addProgress` y consulta o reclama recompensas mediante Bridge. Para acreditar Nexus Credits por una misión en un juego alojado por Playgama, se requiere un mecanismo de validación de progreso por sesión que el servidor de Arcade Nexus pueda comprobar. El tablero actual usa las puntuaciones verificadas del portal y conserva la acreditación transaccional. [API Tasks](https://wiki.playgama.com/playgama/bridge-sdk/api/tasks)

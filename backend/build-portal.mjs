@@ -208,7 +208,7 @@ for (const game of games) {
     `<link rel="stylesheet" href="${gameStyle}"><link rel="stylesheet" href="${controlsStyle}"><link rel="stylesheet" href="${rankingStyle}"><meta name="theme-color" content="#11111b">`);
   const location = new URL('juegos/'+game.id+'/index.html',destination);
   const source = await readFile(location,'utf8');
-  await writeFile(location,source.replace('</body>',`<script type="module" src="${gameShell}"></script></body>`));
+  await writeFile(location,source.replace('</body>',`<section class="game-display-ad" data-ad-slot="module-display" aria-label="Publicidad" hidden></section><script type="module" src="${gameShell}"></script><script type="module" src="${displayScript}"></script></body>`));
 }
 const categoryFor = game => categories.find(category => category.name === game.category);
 const gameList = entries => '<ul>' + entries.map(game =>
@@ -277,8 +277,8 @@ if (externalGames.length) {
   const layout = (title,description,contents,frameOrigin='',showKofi=false) => `<!doctype html><html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${escape(title)} | Arcade Nexus</title>
 <meta name="description" content="${escape(description)}"><link rel="stylesheet" href="/portal.css">
-<link rel="stylesheet" href="${partnerStyle}"><link rel="stylesheet" href="${controlsStyle}">
-${frameOrigin?`<meta http-equiv="Content-Security-Policy" content="frame-src ${frameOrigin}; object-src 'none'; base-uri 'none'">`:''}</head><body${frameOrigin?' class="partner-play"':''}><main class="${frameOrigin?'partner-workspace':'page partner-page'}">
+${frameOrigin?`<link rel="stylesheet" href="${gameStyle}">`:''}<link rel="stylesheet" href="${partnerStyle}"><link rel="stylesheet" href="${controlsStyle}">
+${frameOrigin?`<meta http-equiv="Content-Security-Policy" content="frame-src ${frameOrigin}; object-src 'none'; base-uri 'none'">`:''}</head><body${frameOrigin?' class="partner-play"':''}><main class="${frameOrigin?'page nexus-play-page partner-workspace':'page partner-page'}">
 ${contents}</main>${showKofi?'<script defer src="/kofi-widget.js"></script>':''}</body></html>`;
   const title = 'Juegos asociados';
   const description = 'Descubre juegos de editores asociados en Arcade Nexus.';
@@ -291,6 +291,9 @@ ${contents}</main>${showKofi?'<script defer src="/kofi-widget.js"></script>':''}
     const embedded = item.mode==='embed';
     const title = escape(item.title);
     const description = escape(item.description);
+    const related = externalGames.filter(game=>game!==item && game.provider===item.provider && game.mode==='embed')
+      .sort((a,b)=>Number(playgamaGenres[b.slug]===playgamaGenres[item.slug])-Number(playgamaGenres[a.slug]===playgamaGenres[item.slug]))
+      .slice(0,3);
     const contents = embedded ? `<header class="partner-site-header">
   <a class="partner-site-brand" href="/" aria-label="Arcade Nexus">✦ <span>Arcade Nexus</span></a>
   <nav class="nexo-account" data-nexo-account aria-label="Cuenta"></nav>
@@ -299,11 +302,12 @@ ${contents}</main>${showKofi?'<script defer src="/kofi-widget.js"></script>':''}
 <div class="partner-consent-host" data-nexo-consent-host></div>
 <section class="partner-player">
   <header class="partner-toolbar">
-    <a class="partner-back" href="/#games" aria-label="Volver al catálogo"><span aria-hidden="true">←</span> <span>Catálogo</span></a>
-    <h1 title="${title}">${title}</h1>
-    <details class="partner-game-details"><summary>Detalles</summary><p class="partner-game-description">${description}</p></details>
-    <button id="partner-fullscreen" type="button" hidden aria-pressed="false">Pantalla completa</button>
-    <p class="partner-attribution">Juego integrado y atribuido a ${escape(item.name)}.</p>
+    <a class="partner-back" href="/#games">← Todos los juegos</a>
+    <h1>${title}</h1>
+    <p class="partner-game-description">${description}</p>
+    <div class="nexus-game-tools"><div class="nexus-game-actions">
+      <button id="partner-fullscreen" type="button" hidden aria-pressed="false">Pantalla completa</button>
+    </div></div>
   </header>
   <section class="partner-stage" aria-label="Reproductor de ${title}" data-provider="${item.provider}"
     data-game="${item.slug}" data-title="${title}" data-url="${escape(item.url)}">
@@ -312,6 +316,10 @@ ${contents}</main>${showKofi?'<script defer src="/kofi-widget.js"></script>':''}
     <div id="partner-frame"></div>
     <noscript><p>El reproductor requiere JavaScript.</p></noscript>
   </section>
+</section>
+<section class="game-tips partner-info" aria-label="Información del juego">
+  <h2>Sobre el juego</h2><p class="partner-attribution">Juego integrado y atribuido a ${escape(item.name)}.</p>
+  ${related.length?`<h2>Juegos relacionados</h2><ul>${related.map(game=>`<li><a href="${partnerPath(game)}">${escape(game.title)}</a></li>`).join('')}</ul>`:''}
 </section>
 <script type="module" src="${partnerPlayer}"></script>`
     : `<a href="/#games">← Catálogo de juegos</a><h1>${title}</h1><p>${description}</p>

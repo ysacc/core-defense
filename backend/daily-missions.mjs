@@ -17,7 +17,11 @@ function rotation(day) {
 
 export async function dailyBoard(db, profile = null) {
   const {day} = await one(db, 'SELECT ' + utcDay + ' AS day');
-  const missions = rotation(day);
+  const missions = rotation(day).map(mission=>({
+    ...mission,
+    objective:{type:'verified_score',target:mission.score},
+    playPath:'/juegos/'+mission.game+'/',
+  }));
   if (!profile) return { day, missions };
   const results = await rows(db, `SELECT game_slug, max(score)::text AS score FROM leaderboards
     WHERE profile_id=$1 AND verified AND game_slug=ANY($2::text[])
