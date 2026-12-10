@@ -38,6 +38,12 @@ const sections = [
   { title:'Errores', path:'/admin/errors' },
   { title:'Auditoría', path:'/admin/audit' },
 ];
+const navigation = [
+  {label:'Resumen', sections:[0,2,4,5,6]},
+  {label:'Catálogo y comunidad', sections:[7,8,9,10,11,12]},
+  {label:'Publicidad e integraciones', sections:[15,3,13,14,1]},
+  {label:'Operación', sections:[16,17,18,19]},
+];
 const metrics = {
   active_7d:'Jugadores activos en 7 días',new_profiles_30d:'Perfiles inicializados en 30 días',
   starts_30d:'Sesiones iniciadas en 30 días',finishes_30d:'Sesiones finalizadas en 30 días',
@@ -72,7 +78,7 @@ function updateForm(section, row = {}) {
   const submit=element('button',row[section.key]?'Guardar cambios':'Crear');
   submit.type='submit';form.append(submit);
   form.onsubmit=async event=>{
-    event.preventDefault();submit.disabled=true;
+    event.preventDefault();
     const payload={};
     for(const name of Object.keys(section.fields)){
       if(name===section.key)continue;
@@ -83,6 +89,11 @@ function updateForm(section, row = {}) {
       else if(input.value.trim() || !['provider','externalId'].includes(name))payload[name]=input.value.trim();
     }
     const key=section.create?row[section.key]:form.elements[section.key].value.trim();
+    const changesVisibility = row[section.key] && (payload.published !== undefined && payload.published !== row.published ||
+      payload.enabled !== undefined && payload.enabled !== row.enabled);
+    const changesRole = payload.admin !== undefined && payload.admin !== row.admin;
+    if ((changesVisibility || changesRole) && !window.confirm('¿Guardar el cambio de ' + (row.title || key) + '?')) return;
+    submit.disabled=true;
     try {
       await api(section.url(key),{method:section.create&&!key?'POST':'PUT',body:payload});
       await load(current,'Cambios guardados.');
@@ -159,19 +170,56 @@ function renderRows(section,data){
   table.append(head,body);
   return table;
 }
+function renderRecords(section,data) {
+  if(!Array.isArray(data) || data.length===0)return renderRows(section,data);
+  const result=element('div'), tools=element('div'), label=element('label','Buscar registros ');
+  const search=element('input'), count=element('output'), table=element('div');
+  const previous=element('button','Anterior'), next=element('button','Siguiente');
+  const pageSize=20;
+  let offset=0;
+  search.type='search';
+  previous.type=next.type='button';
+  tools.className='record-tools';
+  table.className='record-table';
+  label.append(search);
+  tools.append(label,count,previous,next);
+  result.append(tools,table);
+  function update() {
+    const query=search.value.trim().toLocaleLowerCase('es');
+    const matches=data.filter(row=>Object.values(row).some(value=>String(value??'').toLocaleLowerCase('es').includes(query)));
+    const end=Math.min(offset+pageSize,matches.length);
+    count.textContent=matches.length ? (offset+1)+'–'+end+' de '+matches.length : '0 registros';
+    previous.disabled=offset===0;
+    next.disabled=end===matches.length;
+    table.replaceChildren(renderRows(section,matches.slice(offset,end)));
+  }
+  search.oninput=()=>{offset=0;update();};
+  previous.onclick=()=>{offset-=pageSize;update();};
+  next.onclick=()=>{offset+=pageSize;update();};
+  update();
+  return result;
+}
+
 async function load(index,message){
   const id=++loadGeneration;
   current=index;
   const section=sections[index];
   $('heading').textContent=section.title;$('admin-status').textContent='Cargando…';
   $('records').replaceChildren();$('editor').hidden=true;
-  for(const [i,node] of [...$('tabs').children].entries())node.setAttribute('aria-current',String(i===index));
+  for(const node of $('tabs').querySelectorAll('[data-section]'))node.setAttribute('aria-current',String(Number(node.dataset.section)===index));
   try{
     const data=await api(section.path);
     if(id!==loadGeneration)return;
-    updateForm(section);$('records').replaceChildren(section.summary?renderSummary(data):renderRows(section,data));
+    updateForm(section);$('records').replaceChildren(section.summary?renderSummary(data):renderRecords(section,data));
     $('admin-status').textContent=message||'';
-  }catch(error){if(id===loadGeneration)$('admin-status').textContent=error.message;}
+  }catch(error){
+    if(id!==loadGeneration)return;
+    $('admin-status').textContent=error.message;
+    const retry=element('button','Reintentar');
+    retry.type='button';
+    retry.onclick=()=>load(index);
+    $('records').replaceChildren(retry);
+  }
 }
 async function init(){
   if(!await session()){
@@ -179,9 +227,18 @@ async function init(){
   }
   const profile=await api('/me');
   if(profile.role!=='admin'){$('admin-status').textContent='Tu cuenta no tiene acceso administrativo.';return;}
-  for(const [index,section] of sections.entries()){
-    const button=element('button',section.title);
-    button.type='button';button.onclick=()=>load(index);$('tabs').append(button);
+  for(const group of navigation){
+    const container=element('div');
+    container.className='admin-nav-group';
+    container.append(element('h3',group.label));
+    for(const index of group.sections){
+      const button=element('button',sections[index].title);
+      button.type='button';
+      button.dataset.section=index;
+      button.onclick=()=>load(index);
+      container.append(button);
+    }
+    $('tabs').append(container);
   }
   $('dashboard').hidden=false;await load(0);
 }

@@ -7,7 +7,14 @@
 #records{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px;text-align:left;border-bottom:1px solid #47516a;overflow-wrap:anywhere}
 #editor{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end}#editor[hidden]{display:none}#editor label{display:grid;gap:4px}
 #editor input{color:inherit;background:#20263a;border:1px solid #69748d;padding:8px;border-radius:6px;width:100%}#editor input[type=checkbox]{width:auto;justify-self:start}
+.admin-page{width:min(1440px,100%);max-width:none}
+.dashboard .admin-nav-group{display:grid;gap:6px}.admin-nav-group h3{font-size:.8rem;margin:8px 0;color:#c0b5dc}
+.dashboard .admin-nav-group button{text-align:left}.dashboard-content{min-width:0}
+.record-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-block:12px}
+.record-tools input{color:inherit;background:#20263a;border:1px solid #69748d;border-radius:8px;padding:8px;max-width:100%}
+.record-table{overflow:auto}.record-tools output{color:#bdc7e2}
+@media(min-width:940px){.dashboard{grid-template-columns:220px minmax(0,1fr);align-items:start}.dashboard nav{display:grid;gap:12px}.dashboard-content{padding:16px 20px;border:1px solid #394058;border-radius:14px;background:#141928}}
 </style></head>
-<body><main class="page"><a href="/">← Portal</a><h1>Administración</h1><p id="admin-status" role="status">Comprobando acceso…</p><a id="login" href="/cuenta/" hidden>Ir a mi cuenta</a>
-<section id="dashboard" class="dashboard" hidden><nav id="tabs" aria-label="Secciones de administración"></nav><h2 id="heading"></h2><form id="editor" method="post" hidden></form><div id="records"></div></section>
+<body><main class="page admin-page"><a href="/">← Portal</a><h1>Administración</h1><p id="admin-status" role="status">Comprobando acceso…</p><a id="login" href="/cuenta/" hidden>Ir a mi cuenta</a>
+<section id="dashboard" class="dashboard" hidden><nav id="tabs" aria-label="Secciones de administración"></nav><div class="dashboard-content"><h2 id="heading"></h2><form id="editor" method="post" hidden></form><div id="records"></div></div></section>
 </main><script type="module" src="/nexus-admin.mjs"></script></body></html>
