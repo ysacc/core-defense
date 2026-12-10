@@ -212,6 +212,30 @@ test('display acceptance exposes provider errors and revocation stops rendering'
   await expect(slot).toBeHidden();
 });
 
+test('Adsterra empty loader leaves no blank banner and reports missing creative',async({page,baseURL})=>{
+  await routeApprovedHost(page);
+  await page.route('**/api/ads/display',route=>route.fulfill({json:{
+    placement:{name:'home-feed',provider:'adsterra',units:{compact:'a'.repeat(32),wide:null}}
+  }}));
+  await page.route('**/nexus-auth.mjs',route=>route.fulfill({
+    contentType:'text/javascript',
+    body:'export const session=async()=>null; export const api=async()=>({ad_free:false});',
+  }));
+  await page.route('**/adsterra-*.mjs',async route=>{
+    const path=new URL(route.request().url()).pathname;
+    const response=await route.fetch({url:new URL(path,baseURL).href});
+    const body=(await response.text()).replace('https://bauval.org/22/${key}','data:text/javascript,void%200');
+    await route.fulfill({response,body});
+  });
+  await page.goto('http://games.nexodistrito.lat:3175/');
+  await page.getByRole('button',{name:'Configurar'}).click();
+  await page.getByLabel('Publicidad y contenido de terceros').check();
+  await page.getByRole('button',{name:'Guardar preferencias'}).click();
+  const slot=page.locator('[data-ad-slot="home-feed"]');
+  await expect(slot).toHaveAttribute('data-ad-state','provider-banner-missing',{timeout:10000});
+  await expect(slot).toBeHidden();
+});
+
 test('AdSense unfilled response is recorded without treating the slot as an impression',async({page})=>{
   await routeApprovedHost(page);
   await page.addInitScript(()=>{

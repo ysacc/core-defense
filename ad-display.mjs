@@ -69,8 +69,14 @@ function renderAdsterra(units) {
       frame.remove();
       report('provider-script-error','adsterra-loader');
     }else if(event.data==='nexus-adsterra-loader-loaded'){
-      cleanup();
+      clearTimeout(responseTimer);
+      responseTimer=setTimeout(cleanup,6500);
       report('provider-script-loaded','fill-not-confirmed');
+    }else if(event.data==='nexus-adsterra-no-banner-frame'){
+      cleanup();
+      container.hidden=true;
+      frame.remove();
+      report('provider-banner-missing','adsterra-no-frame');
     }
   };
   window.addEventListener('message',message);
