@@ -39,3 +39,8 @@
   border: 2px solid #b29ad8;
   box-shadow: 0 10px 25px #08071480;
 }
+
+.store-chess-preview { display:grid; grid-template-columns:repeat(2,44px); overflow:hidden; border:1px solid #a4775e; border-radius:9px; }
+.store-chess-preview span { display:grid; place-items:center; height:44px; background:#e0b590; }
+.store-chess-preview span:nth-child(2),.store-chess-preview span:nth-child(3) { background:#89543f; }
+.store-chess-preview img { width:36px; height:36px; object-fit:contain; }

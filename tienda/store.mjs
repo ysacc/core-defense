@@ -54,6 +54,19 @@ function card(item){
     showAvatar(portrait, item.slug.slice('avatar-'.length), 128);
     preview.replaceChildren(portrait);
   }
+  if (item.slug==='skin-chess-ember') {
+    const board=node('div',null,'store-chess-preview');
+    for(const piece of ['wn','wq','bk','br']){
+      const square=node('span');
+      const image=document.createElement('img');
+      image.src='/chess-pro/art/'+piece+'.png';
+      image.alt='';
+      image.width=image.height=48;
+      square.append(image);
+      board.append(square);
+    }
+    preview.replaceChildren(board);
+  }
   preview.dataset.item=item.slug;
   preview.setAttribute('aria-hidden','true');
   const copy=node('div',null,'store-copy');
@@ -95,6 +108,11 @@ function card(item){
       });
     };
     actions.append(button);
+    if(Number(balance)<item.price){
+      const missions=node('a','Te faltan '+(item.price-Number(balance))+' NC · Ver misiones');
+      missions.href='/desafio/';
+      actions.append(missions);
+    }
   }
   copy.append(price,title,description,actions);
   card.append(preview,copy);

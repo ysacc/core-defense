@@ -199,7 +199,7 @@ async function refresh() {
   $('mission-reward').textContent = formatNumber.format(mission.credits) + ' NC';
   $('mission-reward').hidden = mission.claimed;
   $('mission').textContent = mission.claimed ? 'Recompensa diaria acreditada.' :
-    'Completa el desafío de cálculo mental o finaliza una partida de al menos 10 segundos.';
+    'Finaliza una partida de al menos 10 segundos para reclamar este bono.';
   $('mission-actions').replaceChildren();
   if(mission.eligible && !mission.claimed)$('mission-actions').append(action('Reclamar recompensa diaria',async()=>{
     await api('/me/daily/claim',{method:'POST'});await refresh();$('status').textContent='Recompensa diaria registrada.';
