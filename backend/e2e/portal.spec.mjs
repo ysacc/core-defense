@@ -385,29 +385,27 @@ test('the ranking module filters by game and link back to the same ranking from 
   await expect(page.getByRole('link',{name:'Ver ranking completo'})).toHaveAttribute('href','/rankings/?juego=click-sprint');
 });
 
-test('a perfect daily challenge automatically shows the credited NC and wallet balance',async({page})=>{
+test('daily missions show the recorded reward and link to the game and wallet',async({page})=>{
   await page.route('**/nexus-auth.mjs',route=>route.fulfill({
     contentType:'text/javascript',
     body:`
-      import {dailyQuestions} from '/desafio/questions.mjs';
-      export async function api(path,{method,body}){
-        if(path!=='/me/daily/challenge' || method!=='POST' ||
-          dailyQuestions(body.day).some(({answer},index)=>answer!==body.answers[index]))throw new Error('Invalid challenge');
-        return {credited:10,balance:'30'};
+      export async function session(){ return {id:'fixture'}; }
+      export async function api(path){
+        if(path!=='/me/daily/missions')throw new Error('Unexpected request');
+        return {day:'2026-12-06',missions:[
+          {game:'click-sprint',title:'Click Sprint',score:20,credits:5,progress:21,credited:true},
+          {game:'snake',title:'Snake',score:3,credits:5,progress:0,credited:false},
+          {game:'2048',title:'2048 Evolution',score:128,credits:6,progress:16,credited:false},
+        ]};
       }
     `,
   }));
-  const {dailyQuestions}=await import('../../desafio/questions.mjs');
-  const day='2026-12-06';
-  await page.clock.install({time:new Date(day+'T12:00:00.000Z')});
   await page.goto('/desafio/');
-  for(const {answer} of dailyQuestions(day)){
-    await page.getByRole('spinbutton',{name:'Respuesta'}).fill(String(answer));
-    await page.getByRole('button',{name:'Responder'}).click();
-  }
-  await expect(page.getByRole('heading',{name:'Resultado: 10/10'})).toBeVisible();
-  await expect(page.getByRole('status')).toHaveText('+10 NC acreditados. Saldo: 30 NC.');
-  await expect(page.getByRole('link',{name:'Ver Nexus Wallet'})).toBeVisible();
+  const board = page.getByRole('region',{name:'Misiones de hoy'});
+  await expect(board.getByRole('article')).toHaveCount(3);
+  await expect(board.getByText('Recompensa acreditada · +5 NC')).toBeVisible();
+  await expect(board.getByRole('link',{name:'Jugar'}).first()).toHaveAttribute('href','/juegos/click-sprint/');
+  await expect(page.getByRole('link',{name:'Nexus Wallet',exact:true})).toBeVisible();
 });
 
 test('NexoDistrito home offers five destinations without mobile overflow',async({page})=>{
@@ -525,9 +523,11 @@ test('multiplayer, rankings and daily challenge use the desktop width and fit na
     await page.goto(path);
     await expect(page.locator('.hub-hero h1')).toBeVisible();
     expect((await page.locator('.hub-main').boundingBox()).width).toBe(1440);
-    const sidebar=await page.locator('.hub-side').boundingBox();
-    const primary=await page.locator('.hub-layout > :first-child').boundingBox();
-    expect(sidebar.x).toBeGreaterThan(primary.x+primary.width);
+    if(path!=='/desafio/'){
+      const sidebar=await page.locator('.hub-side').boundingBox();
+      const primary=await page.locator('.hub-layout > :first-child').boundingBox();
+      expect(sidebar.x).toBeGreaterThan(primary.x+primary.width);
+    }else await expect(page.locator('.mission-board')).toBeAttached();
     await expect(page.locator('[data-ad-slot="module-display"]')).toBeHidden();
     for(const width of [768,390,320]){
       await page.setViewportSize({width,height:850});
