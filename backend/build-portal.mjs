@@ -173,7 +173,7 @@ for (const page of ['multiplayer', 'rankings', 'desafio']) {
 }
 for(const [path,title,description,image] of [
   ['multiplayer','Multijugador','Entra a una sala pública o invita a un amigo a jugar en Arcade Nexus.','/art/zombie-siege.webp'],
-  ['desafio','Desafío diario de cálculo mental','Resuelve diez operaciones de cálculo mental en el desafío diario de Arcade Nexus.','/art/2048.webp'],
+  ['desafio','Misiones diarias','Supera marcas verificadas de Arcade Nexus y gana Nexus Credits.','/art/2048.webp'],
 ]){
   const route='/'+path+'/';
   await metadata(path+'/index.html',route,title+' | Arcade Nexus',description,image,
@@ -438,7 +438,7 @@ if(pilotNoIndex){
   }
 }
 
-const offline = ['/',...(partnerStyle?[partnerStyle,...externalGames.map(partnerCover).filter(Boolean)]:[]),...categories.map(categoryPath), '/offline.html','/rankings/',rankingPage,'/desafio/','/desafio/play.mjs','/desafio/questions.mjs','/controls.css','/overdrive.html','/chess-pro/','/zombie-siege/',commonPortalScript,
+const offline = ['/',...(partnerStyle?[partnerStyle,...externalGames.map(partnerCover).filter(Boolean)]:[]),...categories.map(categoryPath), '/offline.html','/rankings/',rankingPage,'/desafio/','/desafio/missions.mjs','/controls.css','/overdrive.html','/chess-pro/','/zombie-siege/',commonPortalScript,
   '/chess-classic.mjs',roomClient,...Object.values(lobbyAssets),'/multiplayer/grid.css','/multiplayer/grid-rules.mjs','/chess-pro/rules.mjs',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),
   siegeArt,'/arena3d.js','/vendor/three.module.js',
   catalog,catalogData,'/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',

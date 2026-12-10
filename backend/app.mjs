@@ -1,3 +1,4 @@
+import { dailyBoard, awardDailyScore } from './daily-missions.mjs';
 import Fastify from 'fastify';
 import { validDisplayPlacement } from './monetization.mjs';
 import { installChessRooms } from './chess-rooms.mjs';
@@ -89,10 +90,14 @@ export function createApp(pool, verify, { origin, adsensePublisher = null, adste
     }
   }
 
+  async function lockWallet(db, profile) {
+    await db.query('INSERT INTO wallets(profile_id) VALUES ($1) ON CONFLICT DO NOTHING', [profile]);
+    await db.query('SELECT 1 FROM wallets WHERE profile_id=$1 FOR UPDATE', [profile]);
+  }
+
   async function walletOperation(profile, operation) {
     return transaction(pool, async db => {
-      await db.query('INSERT INTO wallets(profile_id) VALUES ($1) ON CONFLICT DO NOTHING', [profile]);
-      await db.query('SELECT 1 FROM wallets WHERE profile_id=$1 FOR UPDATE', [profile]);
+      await lockWallet(db, profile);
       return operation(db);
     });
   }
@@ -282,10 +287,18 @@ export function createApp(pool, verify, { origin, adsensePublisher = null, adste
   route('GET', '/api/admin/scores/pending', admin, null, null, () =>
     rows(pool, `SELECT id::text,game_slug,profile_id,score::text,created_at FROM leaderboards
       WHERE NOT verified ORDER BY id DESC LIMIT 100`));
+  route('GET','/api/daily/missions',null,null,null,()=>dailyBoard(pool));
+  route('GET','/api/me/daily/missions',authenticate,null,null,req=>dailyBoard(pool,req.profile));
   audited('PUT','/api/admin/scores/:score',score,object({verified:boolean}),'score.moderate',async(req,db)=>{
+    const scoreOwner = await one(db,'SELECT profile_id FROM leaderboards WHERE id=$1',[req.params.score]);
+    if(!scoreOwner)return fail(404,'score_not_found');
+    if(req.body.verified && scoreOwner.profile_id)await lockWallet(db,scoreOwner.profile_id);
     const entry = await one(db, `UPDATE leaderboards SET verified=$2 WHERE id=$1
-      RETURNING id::text,verified`, [req.params.score, req.body.verified]);
-    return entry ?? fail(404, 'score_not_found');
+      RETURNING id::text,verified,profile_id,game_slug,score,
+        (created_at AT TIME ZONE 'UTC')::date::text AS day`, [req.params.score, req.body.verified]);
+    if(!entry)return fail(404,'score_not_found');
+    if(entry.verified && entry.profile_id)await awardDailyScore(db,entry,moveCredits);
+    return {id:entry.id,verified:entry.verified};
   });
   route('GET','/api/admin/shop',admin,null,null,()=>rows(pool,'SELECT slug,title,price,published,kind,description FROM shop_items ORDER BY slug'));
   audited('PUT', '/api/admin/shop/:item', item,

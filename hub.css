@@ -110,3 +110,9 @@
   .hub .online-card-copy strong { font-size: .95rem; }
   .challenge-stage { min-height: 0; }
 }
+
+.mission-board { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr)); gap:16px; }
+.mission-card { display:grid; align-content:start; gap:9px; }
+.mission-card img { width:100%; height:auto; aspect-ratio:16/9; object-fit:cover; border-radius:12px; }
+.mission-card h2, .mission-card p { margin:0; }
+.mission-card .hub-link { justify-self:start; margin-top:5px; }

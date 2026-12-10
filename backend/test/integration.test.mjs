@@ -68,7 +68,7 @@ before(async () => {
   await db.query(`WITH admin AS (INSERT INTO profiles(auth_subject) VALUES ($1) RETURNING id)
     INSERT INTO admin_users(profile_id) SELECT id FROM admin`, [admin]);
   app = createApp(pool, async token => {
-    if (![player, other, admin, 'gomoku-host', 'gomoku-guest', 'siege-host', 'siege-guest'].includes(token)) throw new Error('Invalid test token');
+    if (![player, other, admin, 'gomoku-host', 'gomoku-guest', 'siege-host', 'siege-guest', 'daily-mission-player'].includes(token)) throw new Error('Invalid test token');
     return token;
   });
   if (process.env.TEST_HTTP) await app.listen({ port: 0, host: '127.0.0.1' });
@@ -137,10 +137,11 @@ test('moderates scores, validates reward ownership and applies the UTC daily cap
   assert.equal((await request('PUT','/api/admin/scores/' + scoreId,player,{ verified: true })).status, 403);
   assert.equal((await request('PUT','/api/admin/scores/' + scoreId,admin,{ verified: true })).status, 200);
   assert.equal((await request('POST',claim,other,{ scoreId })).status, 404);
+  const beforeClaim=Number((await request('GET','/api/me/wallet',player)).data.balance);
   const claims = await Promise.all([request('POST',claim,player,{ scoreId }),request('POST',claim,player,{ scoreId })]);
   assert.equal(claims[0].status, 200);
   assert.deepEqual(claims[0], claims[1]);
-  assert.equal((await request('GET','/api/me/wallet',player)).data.balance, '25');
+  assert.equal((await request('GET','/api/me/wallet',player)).data.balance, String(beforeClaim+25));
   for (const [value, expected] of [[80,200],[1000,200],[200,409]]) {
     const { data } = await request('POST',path,player,{ score: value });
     await request('PUT','/api/admin/scores/' + data.id,admin,{ verified: true });
@@ -159,13 +160,14 @@ test('charges once per virtual item and rolls back purchases with insufficient b
   assert.equal(rejected.status, 409);
   assert.deepEqual((await request('GET','/api/me/wallet/transactions',other)).data, []);
   assert.deepEqual((await request('GET','/api/me/purchases',other)).data, []);
+  const beforePurchase=Number((await request('GET','/api/me/wallet',player)).data.balance);
   const [first, retry] = await Promise.all([request('POST',purchase,player),request('POST',purchase,player)]);
   assert.equal(first.status, 200);
   assert.deepEqual(retry, first);
   const ledger = (await request('GET','/api/me/wallet/transactions',player)).data;
   assert.equal(ledger.filter(entry => entry.amount === '-25').length, 1);
   const { balance } = (await request('GET','/api/me/wallet',player)).data;
-  assert.equal(balance, '50');
+  assert.equal(balance, String(beforePurchase-25));
   assert.equal(ledger.reduce((sum, entry) => sum + BigInt(entry.amount), 0n), BigInt(balance));
 });
 
@@ -497,4 +499,28 @@ test('counts aggregate NexoDistrito loads and restricts the daily report', async
   assert.equal(status,200);
   assert.equal(data[0].district_views,'2');
   assert.deepEqual(Object.keys(data[0]).sort(),['day','district_views']);
+});
+
+test('the daily board credits a newly verified mission once under repeated moderation',async()=>{
+  const visitor = await request('GET','/api/daily/missions');
+  assert.equal(visitor.status,200);
+  assert.equal(visitor.data.missions.length,3);
+  const profile = (await request('GET','/api/me','daily-mission-player')).data.id;
+  const mission = visitor.data.missions[0];
+  const {rows:[score]} = await db.query(
+    'INSERT INTO leaderboards(game_slug,profile_id,score) VALUES($1,$2,$3) RETURNING id::text',
+    [mission.game,profile,mission.score]);
+  const before = await request('GET','/api/me/daily/missions','daily-mission-player');
+  assert.equal(before.data.missions[0].credited,false);
+  const endpoint = '/api/admin/scores/' + score.id;
+  const results = await Promise.all([
+    request('PUT',endpoint,admin,{verified:true}),
+    request('PUT',endpoint,admin,{verified:true}),
+  ]);
+  assert.deepEqual(results.map(result=>result.status),[200,200]);
+  const after = await request('GET','/api/me/daily/missions','daily-mission-player');
+  assert.equal(after.data.missions[0].credited,true);
+  const history = await request('GET','/api/me/wallet/transactions','daily-mission-player');
+  assert.equal(history.data.length,1);
+  assert.equal(Number(history.data[0].amount),mission.credits);
 });
