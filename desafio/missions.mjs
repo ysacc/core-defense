@@ -2,6 +2,7 @@ import { api, session } from '/nexus-auth.mjs';
 
 const board = document.querySelector('#missions');
 const status = document.querySelector('#mission-status');
+const bonusStatus = document.querySelector('#mission-bonus');
 const login = document.querySelector('#mission-login');
 const refresh = document.querySelector('#mission-refresh');
 let loading = false;
@@ -12,7 +13,7 @@ async function update() {
   refresh.hidden = true;
   try {
     const signedIn = Boolean(await session());
-    const {day, missions} = await api(signedIn ? '/me/daily/missions' : '/daily/missions',{authenticated:signedIn});
+    const {day, missions, bonus} = await api(signedIn ? '/me/daily/missions' : '/daily/missions',{authenticated:signedIn});
     const cards = missions.map(mission=>{
       const target = mission.objective?.target ?? mission.score;
       const card = document.createElement('article');
@@ -46,6 +47,13 @@ async function update() {
     });
     board.replaceChildren(...cards);
     login.hidden = signedIn;
+    bonusStatus.hidden = !bonus;
+    if (bonus) {
+      bonusStatus.textContent = bonus.credited
+        ? 'Premio del tablero acreditado · +' + bonus.credits + ' NC'
+        : 'Completa las ' + bonus.total + ' misiones para ganar +' + bonus.credits + ' NC extra'
+          + (signedIn ? ' · ' + bonus.completed + '/' + bonus.total : '');
+    }
     status.textContent = 'Misiones del ' + day + ' · Se renuevan a las 00:00 UTC.';
   } catch {
     status.textContent = 'No se pudo cargar el tablero de misiones.';

@@ -33,6 +33,9 @@ before(async () => {
   await db.exec(await readFile(new URL('../../db/015-gomoku.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/018-partner-pilot.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/019-district-page-views.sql',import.meta.url),'utf8'));
+  const avatars = await readFile(new URL('../../db/020-avatar-collection.sql',import.meta.url),'utf8');
+  await db.exec(avatars);
+  await db.exec(avatars);
   // PGlite has one underlying connection. Hold its transaction lock until release.
   const pool = {
     query: (...args) => db.query(...args),
@@ -404,6 +407,10 @@ test('the store protects paid cosmetics and leaves the ad-free pass unavailable 
   assert.equal((await request('PUT','/api/me/appearance',admin,{chessSkin:'ember'})).data.chess_skin,'ember');
   assert.equal((await request('GET','/api/me',admin)).data.chess_skin,'ember');
   assert.equal((await request('GET','/api/me',admin)).data.ad_free,false);
+  assert.equal(store.filter(item=>item.kind==='avatar').length,22);
+  assert.equal((await request('PUT','/api/me/avatar',admin,{avatar:'pulse'})).status,403);
+  assert.equal((await request('POST','/api/shop/avatar-pulse/purchase',admin)).status,200);
+  assert.equal((await request('PUT','/api/me/avatar',admin,{avatar:'pulse'})).data.avatar,'pulse');
 });
 
 test('automatic record submissions keep a single score and expose it only after verification',async()=>{
@@ -505,6 +512,10 @@ test('the daily board credits a newly verified mission once under repeated moder
   const visitor = await request('GET','/api/daily/missions');
   assert.equal(visitor.status,200);
   assert.equal(visitor.data.missions.length,3);
+  for (const mission of visitor.data.missions) {
+    await db.query(`INSERT INTO games(slug,title,description,category,url,published)
+      VALUES($1,$2,$2,'arcade',$3,true) ON CONFLICT(slug) DO NOTHING`,[mission.game,mission.title,mission.playPath]);
+  }
   const profile = (await request('GET','/api/me','daily-mission-player')).data.id;
   const mission = visitor.data.missions[0];
   const {rows:[score]} = await db.query(
@@ -523,4 +534,18 @@ test('the daily board credits a newly verified mission once under repeated moder
   const history = await request('GET','/api/me/wallet/transactions','daily-mission-player');
   assert.equal(history.data.length,1);
   assert.equal(Number(history.data[0].amount),mission.credits);
+  const rest = [];
+  for (const next of visitor.data.missions.slice(1)) {
+    const {rows:[item]} = await db.query(
+      'INSERT INTO leaderboards(game_slug,profile_id,score) VALUES($1,$2,$3) RETURNING id::text',
+      [next.game,profile,next.score]);
+    rest.push('/api/admin/scores/' + item.id);
+  }
+  const awarded = await Promise.all([...rest,rest[1]].map(url=>request('PUT',url,admin,{verified:true})));
+  assert.deepEqual(awarded.map(item=>item.status),[200,200,200]);
+  const complete = await request('GET','/api/me/daily/missions','daily-mission-player');
+  assert.deepEqual(complete.data.bonus,{credits:12,total:3,completed:3,credited:true});
+  const ledger = (await request('GET','/api/me/wallet/transactions','daily-mission-player')).data;
+  assert.equal(ledger.length,4);
+  assert.equal(ledger.filter(row=>row.reason.startsWith('mission:daily-board:')).length,1);
 });

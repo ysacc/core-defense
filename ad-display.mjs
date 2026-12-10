@@ -57,31 +57,38 @@ function renderAdsterra(units) {
   const label = document.createElement('p');
   label.textContent = 'Publicidad';
   let responseTimer;
+  let cleanupFallback = ()=>{};
   const cleanup = ()=>{
     clearTimeout(responseTimer);
     window.removeEventListener('message',message);
   };
+  const fail = (state,reason)=>{
+    cleanup();
+    container.hidden=true;
+    frame.remove();
+    report(state,reason);
+    if(Number(frame.width)===468)cleanupFallback=renderAdsterra({...units,wide:null});
+  };
   const message = event => {
     if(event.source!==frame.contentWindow)return;
     if(event.data==='nexus-adsterra-loader-error'){
-      cleanup();
-      container.hidden=true;
-      frame.remove();
-      report('provider-script-error','adsterra-loader');
+      fail('provider-script-error','adsterra-loader');
     }else if(event.data==='nexus-adsterra-loader-loaded'){
-      cleanup();
+      clearTimeout(responseTimer);
+      responseTimer=setTimeout(cleanup,6500);
       report('provider-script-loaded','fill-not-confirmed');
+    }else if(event.data==='nexus-adsterra-no-banner-frame'){
+      fail('provider-banner-missing','adsterra-no-frame');
     }
   };
   window.addEventListener('message',message);
   responseTimer=setTimeout(()=>{
-    cleanup();
-    report('provider-response-unconfirmed','adsterra-no-response');
+    fail('provider-response-unconfirmed','adsterra-no-response');
   },10000);
   container.replaceChildren(label, frame);
   container.hidden = false;
   report('provider-loading','adsterra');
-  return cleanup;
+  return ()=>{cleanup();cleanupFallback();};
 }
 
 function render({publisher,slot}) {

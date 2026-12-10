@@ -1,0 +1,22 @@
+INSERT INTO shop_items (slug,title,price,published,kind,description) VALUES
+  ('avatar-pulse','Avatar Pulso',20,true,'avatar','Equipa el emblema Pulso en tu perfil.'),
+  ('avatar-aura','Avatar Aura',20,true,'avatar','Equipa el emblema Aura en tu perfil.'),
+  ('avatar-zenith','Avatar Cenit',20,true,'avatar','Equipa el emblema Cenit en tu perfil.'),
+  ('avatar-eclipse','Avatar Eclipse',20,true,'avatar','Equipa el emblema Eclipse en tu perfil.'),
+  ('avatar-quasar','Avatar Cuásar',20,true,'avatar','Equipa el emblema Cuásar en tu perfil.'),
+  ('avatar-prism','Avatar Prisma',30,true,'avatar','Equipa el emblema Prisma en tu perfil.'),
+  ('avatar-ember','Avatar Ascua',30,true,'avatar','Equipa el emblema Ascua en tu perfil.'),
+  ('avatar-glacier','Avatar Glaciar',30,true,'avatar','Equipa el emblema Glaciar en tu perfil.'),
+  ('avatar-storm','Avatar Tormenta',30,true,'avatar','Equipa el emblema Tormenta en tu perfil.'),
+  ('avatar-solstice','Avatar Solsticio',30,true,'avatar','Equipa el emblema Solsticio en tu perfil.'),
+  ('avatar-onyx','Avatar Ónix',40,true,'avatar','Equipa el emblema Ónix en tu perfil.'),
+  ('avatar-coral','Avatar Coral',40,true,'avatar','Equipa el emblema Coral en tu perfil.'),
+  ('avatar-jade','Avatar Jade',40,true,'avatar','Equipa el emblema Jade en tu perfil.'),
+  ('avatar-cobalt','Avatar Cobalto',40,true,'avatar','Equipa el emblema Cobalto en tu perfil.'),
+  ('avatar-lumen','Avatar Lumen',40,true,'avatar','Equipa el emblema Lumen en tu perfil.'),
+  ('avatar-rune','Avatar Runa',50,true,'avatar','Equipa el emblema Runa en tu perfil.'),
+  ('avatar-signal','Avatar Señal',50,true,'avatar','Equipa el emblema Señal en tu perfil.'),
+  ('avatar-vector','Avatar Vector',50,true,'avatar','Equipa el emblema Vector en tu perfil.'),
+  ('avatar-glyph','Avatar Glifo',50,true,'avatar','Equipa el emblema Glifo en tu perfil.'),
+  ('avatar-halo','Avatar Halo',50,true,'avatar','Equipa el emblema Halo en tu perfil.')
+ON CONFLICT (slug) DO NOTHING;

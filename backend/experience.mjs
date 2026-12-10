@@ -1,3 +1,4 @@
+import { avatarNames } from '../avatars.mjs';
 import { partnerProviders } from '../partner-providers.mjs';
 import { one, rows, transaction } from './db.mjs';
 import { dailyQuestions } from '../desafio/questions.mjs';
@@ -5,6 +6,7 @@ import {installMonetization,validDisplayPlacement} from './monetization.mjs';
 
 export function installExperience({ pool, route, authenticate, admin, walletOperation, moveCredits,
   activeGame, fail, slug, object, text, boolean, adsensePublisher, adsterra }) {
+  const avatarChoice = {enum:Object.keys(avatarNames)};
   const uuid = { type: 'string', pattern: '^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$' };
   const id = { type: 'string', pattern: '^[1-9][0-9]{0,18}$' };
   const https = { type: 'string', minLength: 9, maxLength: 300 };
@@ -103,13 +105,13 @@ export function installExperience({ pool, route, authenticate, admin, walletOper
     if(!await one(pool,'SELECT 1 FROM shop_purchases WHERE profile_id=$1 AND item_slug=$2',[profile,item]))
       fail(403,'item_required');
   }
-  route('PUT','/api/me/avatar',authenticate,null,object({avatar:{enum:['nova','orbit','comet']}}),async req=>{
+  route('PUT','/api/me/avatar',authenticate,null,object({avatar:avatarChoice}),async req=>{
     const {avatar}=req.body;
     if(avatar!=='nova')await requireItem(req.profile,'avatar-'+avatar);
     return one(pool,'UPDATE profiles SET avatar=$2 WHERE id=$1 RETURNING avatar',[req.profile,avatar]);
   });
   route('PUT','/api/me/appearance',authenticate,null,object({
-    theme:{enum:['dark','light','violet','aurora']},chessSkin:{enum:['classic','ember']},avatar:{enum:['nova','orbit','comet']},
+    theme:{enum:['dark','light','violet','aurora']},chessSkin:{enum:['classic','ember']},avatar:avatarChoice,
   },[]),async req=>{
     const {theme,chessSkin,avatar}=req.body;
     if(!theme&&!chessSkin&&!avatar)fail(400,'invalid_input');

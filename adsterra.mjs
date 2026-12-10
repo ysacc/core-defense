@@ -12,14 +12,22 @@ export function adsterraFrame(units, availableWidth) {
   frame.title = 'Publicidad de Adsterra';
   frame.width = width;
   frame.height = height;
-  frame.loading = 'lazy';
   frame.setAttribute('sandbox', 'allow-scripts');
   frame.referrerPolicy = 'strict-origin-when-cross-origin';
   frame.style.cssText = 'display:block;border:0;max-width:100%;margin-inline:auto';
   const options = JSON.stringify({ key, format: 'iframe', height, width, params: {} });
   frame.srcdoc = `<!doctype html><html lang="es"><meta charset="utf-8">
-    <style>body{margin:0;overflow:hidden}</style>
-    <script>window.atOptions=${options};</script>
-    <script data-cfasync="false" src="https://bauval.org/22/${key}" onload="parent.postMessage('nexus-adsterra-loader-loaded','*')" onerror="parent.postMessage('nexus-adsterra-loader-error','*')"></script></html>`;
+    <style>html,body{margin:0;overflow:hidden;background:transparent}</style>
+    <script>
+      window.atOptions=${options};
+      function checkBanner(){
+        parent.postMessage('nexus-adsterra-loader-loaded','*');
+        setTimeout(()=>{
+          if(!document.querySelector('iframe'))
+            parent.postMessage('nexus-adsterra-no-banner-frame','*');
+        },5000);
+      }
+    </script>
+    <script data-cfasync="false" src="https://bauval.org/22/${key}" onload="checkBanner()" onerror="parent.postMessage('nexus-adsterra-loader-error','*')"></script></html>`;
   return frame;
 }
