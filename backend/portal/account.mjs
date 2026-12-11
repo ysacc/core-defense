@@ -41,6 +41,19 @@ const localReturnUrl=accountUrl.searchParams.get('daily')==='1'?new URL('/desafi
   accountUrl.searchParams.get('store')==='1'?new URL('/tienda/',location.origin):afterLogin!==null?chessUrl:null;
 const returnUrl=accountUrl.searchParams.has('returnTo')
   ? safeReturnUrl(accountUrl.searchParams.get('returnTo')) : localReturnUrl;
+async function returnToSite() {
+  if (!returnUrl) return false;
+  if (new URL(returnUrl).origin !== location.origin && ['nexodistrito.lat','games.nexodistrito.lat'].includes(location.hostname)) {
+    const response = await fetch('/identity/get-session?shareSession=1',{
+      cache:'no-store', credentials:'same-origin', headers:{accept:'application/json'},
+    });
+    if (!response.ok) throw new Error('No se pudo compartir la sesión. Inténtalo de nuevo.');
+    const body = await response.json();
+    if (!(body?.data ?? body)?.user) return false;
+  }
+  location.assign(returnUrl);
+  return true;
+}
 const gameTitles = new Map(games.map(game => {
   const slug = game.url.split('/').filter(segment => segment && segment !== '.').at(-1);
   return [slug.replace(/\.html$/, ''), game.title];
@@ -245,7 +258,7 @@ $('session-form').onsubmit = event => {
     const user = await session();
     if (user) {
       $('session-form').reset();
-      if (returnUrl) { location.assign(returnUrl); return; }
+      if (await returnToSite()) return;
       await refresh();
     } else if (submitter.value === 'register' || result.error?.code === 'EMAIL_NOT_VERIFIED') {
       $('verification-form').elements.email.value = email;
@@ -264,7 +277,7 @@ $('verification-form').onsubmit = event => {
     if (result.error) throw new Error('El código no es válido o ha caducado.');
     $('verification-form').reset();
     $('verification-form').hidden = true;
-    if (returnUrl && await session()) { location.assign(returnUrl); return; }
+    if (returnUrl && await session() && await returnToSite()) return;
     await refresh();
     if (!$('session-form').hidden) $('status').textContent = 'Correo confirmado. Ya puedes iniciar sesión.';
   });
@@ -314,7 +327,7 @@ $('sign-out').onclick = () => run($('sign-out'), async () => {
   await refresh();
 });
 async function initialize() {
-  if(returnUrl && await session()){location.assign(returnUrl);return;}
+  if(returnUrl && await session() && await returnToSite())return;
   await refresh();
 }
 initialize().catch(error => { $('status').textContent = error.message || 'No se pudo cargar tu cuenta.'; })

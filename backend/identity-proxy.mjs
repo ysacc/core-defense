@@ -30,13 +30,16 @@ export function identityProxy(authUrl, appOrigin, requestUpstream=fetch) {
   const provider = new URL(authUrl);
   const localDevelopment = isLocalOrigin(appOrigin);
   return async (request, payload) => {
-    const action = new URL(request.url).pathname.slice('/identity/'.length);
+    const url = new URL(request.url);
+    const action = url.pathname.slice('/identity/'.length);
     if(actions.get(action)!==request.method)return fail(404,'identity_route_not_found');
     const origin=request.headers.get('origin') ?? (request.method==='GET' ? appOrigin : null);
     if(!origin||(!origins.has(origin)&&origin!==appOrigin&&!(localDevelopment&&isLocalOrigin(origin))))
       return fail(403,'identity_origin_denied');
     const target=new URL(provider.href.replace(/\/$/,'')+'/'+action);
-    const headers=new Headers({origin,'x-neon-auth-middleware':'true'});
+    const canonical = productionOrigins.has(origin);
+    const upstreamOrigin = canonical && productionOrigins.has(appOrigin) ? appOrigin : origin;
+    const headers=new Headers({origin:upstreamOrigin,'x-neon-auth-middleware':'true'});
     for(const name of ['content-type','user-agent','x-neon-client-info']){
       const value=request.headers.get(name);
       if(value)headers.set(name,value);
@@ -53,11 +56,23 @@ export function identityProxy(authUrl, appOrigin, requestUpstream=fetch) {
         const value=response.headers.get(name);
         if(value)result.set(name,value);
       }
-      for(const cookie of response.headers.getSetCookie()){
+      const setCookies = response.headers.getSetCookie();
+      const hasNewSessionCookie = setCookies.some(cookie=>cookie.startsWith('__Secure-neon-auth.session_token='));
+      for(const cookie of setCookies){
         if(!cookie.startsWith('__Secure-neon-auth.'))continue;
         const local=cookie.replace(/;\s*(?:domain=[^;]*|path=[^;]*|samesite=[^;]*|partitioned)(?=;|$)/gi,'');
-        const domain=productionOrigins.has(origin)?'; Domain=.nexodistrito.lat':'';
+        const domain=canonical?'; Domain=.nexodistrito.lat':'';
         result.append('set-cookie',local+'; Path=/identity; SameSite=Lax'+domain);
+      }
+      if(canonical && action==='get-session' && url.searchParams.get('shareSession')==='1' && response.ok && !hasNewSessionCookie){
+        const tokens = new Set(cookies.filter(cookie=>/^__Secure-neon-auth\.session_token=[^;\s]+$/.test(cookie)));
+        if(tokens.size===1){
+          const body = await response.clone().json().catch(()=>null);
+          const session = body?.data ?? body;
+          if(session?.user?.id && session?.session?.id){
+            result.append('set-cookie',[...tokens][0]+'; Secure; HttpOnly; Path=/identity; SameSite=Lax; Domain=.nexodistrito.lat');
+          }
+        }
       }
       return new Response(response.body,{status:response.status,headers:result});
     }catch(error){

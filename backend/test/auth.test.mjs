@@ -105,3 +105,26 @@ test('logs upstream failures without exposing provider error details',async t=>{
   }]]);
   assert.equal(JSON.stringify(logs).includes('secret'),false);
 });
+
+test('republishes a verified legacy session for the shared domain and uses the canonical upstream origin',async()=>{
+  const {identityProxy}=await import('../identity-proxy.mjs');
+  const app='https://games.nexodistrito.lat';
+  const anime='https://anime.nexodistrito.lat';
+  const legacy='__Secure-neon-auth.session_token=test';
+  const proxy=identityProxy(origin+'/neondb/auth',app,async(_url,{headers})=>{
+    assert.equal(headers.get('origin'),app);
+    return Response.json({user:{id:'player'},session:{id:'verified'}});
+  });
+  const request=(cookie,site=anime)=>new Request(site+'/identity/get-session?shareSession=1',{headers:{cookie,origin:site}});
+  const response=await proxy(request(legacy));
+  assert.deepEqual(response.headers.getSetCookie(),[
+    legacy+'; Secure; HttpOnly; Path=/identity; SameSite=Lax; Domain=.nexodistrito.lat',
+  ]);
+  assert.equal((await response.json()).user.id,'player');
+  assert.deepEqual((await proxy(request(legacy+'; __Secure-neon-auth.session_token=other'))).headers.getSetCookie(),[]);
+  const guest=identityProxy(origin+'/neondb/auth',app,async()=>Response.json(null));
+  assert.deepEqual((await guest(request(legacy))).headers.getSetCookie(),[]);
+  const preview='https://core-defense-pied.vercel.app';
+  const previewProxy=identityProxy(origin+'/neondb/auth',app,async()=>Response.json({user:{id:'p'},session:{id:'s'}}));
+  assert.deepEqual((await previewProxy(request(legacy,preview))).headers.getSetCookie(),[]);
+});
