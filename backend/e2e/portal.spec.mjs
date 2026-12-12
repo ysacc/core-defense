@@ -632,7 +632,47 @@ test('admin charts distinguish provider reports from game activity',async({page}
   await expect(page.locator('.admin-chart')).toContainText('Click Sprint');
   await expect(page.locator('.admin-chart')).toContainText('9');
   await expect(page.getByText('Sin reportes',{exact:true}).first()).toBeVisible();
-  await page.getByRole('button',{name:'Ingresos y costos',exact:true}).click();
+  await page.getByLabel('Sección de administración').selectOption({label:'Ingresos y costos'});
   await expect(page.locator('.admin-chart')).toContainText('Todavía no hay datos');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
+});
+
+test('ShrinkMe mobile menu filters resources by edition and preserves the selection after generation',async({page})=>{
+  await page.route('**/identity/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path==='/identity/get-session')return route.fulfill({json:{user:{id:'fixture-admin'},session:{id:'admin-session'}}});
+    if(path==='/identity/token')return route.fulfill({json:{token:'fixture.admin.token'}});
+    return route.fulfill({status:404,json:{}});
+  });
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path==='/api/me')return route.fulfill({json:{role:'admin'}});
+    if(path==='/api/admin/monetization')return route.fulfill({json:{display_ready:false,totals:{reported_days:0,catalog_views:0},games:[]}});
+    if(path==='/api/admin/shrinkme')return route.fulfill({json:{configured:true,resources:[
+      {slug:'anime-original',title:'Corto original',destination:'https://anime.nexodistrito.lat/ficha/frecuencia-cero',shortUrl:'https://shrinki.cc/old'},
+      {slug:'manga-original',title:'Manga original',destination:'https://manga.nexodistrito.lat/ficha/frecuencia-cero',shortUrl:null},
+    ]}});
+    if(path==='/api/admin/shrinkme/manga-original' && route.request().method()==='POST')
+      return route.fulfill({json:{shortUrl:'https://shrinki.cc/generated'}});
+    return route.fulfill({status:404,json:{}});
+  });
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/admin/');
+  const nav=page.getByLabel('Sección de administración');
+  await nav.selectOption({label:'ShrinkMe'});
+  await expect(page.locator('#tabs')).toBeHidden();
+  const edition=page.getByLabel('1. Edición');
+  const resource=page.getByLabel('2. Recurso');
+  await expect(resource).toBeDisabled();
+  await edition.selectOption('anime');
+  await expect(resource.locator('option')).toHaveCount(2);
+  await resource.selectOption('anime-original');
+  await expect(page.getByLabel('Enlace corto')).toHaveValue('https://shrinki.cc/old');
+  await edition.selectOption('manga');
+  await expect(resource.locator('option')).toHaveText(['Elige un recurso','Manga original']);
+  await resource.selectOption('manga-original');
+  await page.getByRole('button',{name:'Generar enlace'}).click();
+  await expect(page.getByLabel('Enlace corto')).toHaveValue('https://shrinki.cc/generated');
+  await expect(resource).toHaveValue('manga-original');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
 });

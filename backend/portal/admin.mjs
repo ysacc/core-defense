@@ -141,44 +141,99 @@ function barChart(title, rows, field, category, format = new Intl.NumberFormat('
   return figure;
 }
 
-function renderShortener({configured,resources},index) {
-  const list=element('div');
-  list.append(element('p',configured
-    ? 'Genera enlaces de publicidad para recursos originales de NexoDistrito.'
-    : 'Configura SHRINKME_API_TOKEN en el backend para generar enlaces. Los enlaces guardados siguen disponibles.'));
-  for(const resource of resources){
-    const item=element('section');
-    item.className='shrinkme-resource';
+function renderShortener({configured,resources}) {
+  const view=element('div');
+  const fields=element('div');
+  fields.className='shrinkme-fields';
+  const edition=element('select');
+  const resourceSelect=element('select');
+  const detail=element('section');
+  detail.className='shrinkme-resource';
+  const addOption=(select,value,label)=>{
+    const option=element('option',label);
+    option.value=value;
+    select.append(option);
+  };
+  const addField=(label,select)=>{
+    const field=element('label',label);
+    field.append(select);
+    fields.append(field);
+  };
+  addOption(edition,'','Elige una edición');
+  addOption(edition,'anime','Anime');
+  addOption(edition,'manga','Manga');
+  addField('1. Edición',edition);
+  addField('2. Recurso',resourceSelect);
+
+  function showLink(resource) {
+    const label=element('label','Enlace corto');
+    const input=element('input');
+    input.type='url';
+    input.value=resource.shortUrl;
+    input.readOnly=true;
+    input.onclick=()=>input.select();
+    label.append(input);
+    const copy=element('button','Copiar enlace');
+    copy.type='button';
+    copy.onclick=async()=>{
+      try {
+        await navigator.clipboard.writeText(resource.shortUrl);
+        $('admin-status').textContent='Enlace copiado.';
+      } catch {
+        input.focus();
+        input.select();
+        $('admin-status').textContent='Enlace seleccionado para copiar.';
+      }
+    };
+    detail.append(label,copy);
+  }
+
+  function showResource() {
+    const resource=resources.find(item=>item.slug===resourceSelect.value);
+    detail.replaceChildren();
+    detail.hidden=!resource;
+    if(!resource)return;
     const destination=element('a',resource.title);
     destination.href=resource.destination;
-    item.append(destination);
-    if(resource.shortUrl){
-      const label=element('label','Enlace corto');
-      const input=element('input');
-      input.type='url';
-      input.value=resource.shortUrl;
-      input.readOnly=true;
-      input.onclick=()=>input.select();
-      label.append(input);
-      item.append(label);
-    }else{
-      const button=element('button','Generar enlace');
-      button.disabled=!configured;
-      button.onclick=async()=>{
-        button.disabled=true;
-        try{
-          await api('/admin/shrinkme/'+resource.slug,{method:'POST'});
-          if(current===index)await load(index,'Enlace guardado.');
-        }catch(error){
-          if(current===index)$('admin-status').textContent=error.message;
-          button.disabled=false;
+    detail.append(destination);
+    if(resource.shortUrl){showLink(resource);return;}
+    const button=element('button','Generar enlace');
+    button.type='button';
+    button.disabled=!configured;
+    button.onclick=async()=>{
+      button.disabled=true;
+      $('admin-status').textContent='Generando enlace…';
+      try {
+        const {shortUrl}=await api('/admin/shrinkme/'+resource.slug,{method:'POST'});
+        resource.shortUrl=shortUrl;
+        if(view.isConnected && resourceSelect.value===resource.slug){
+          showResource();
+          $('admin-status').textContent='Enlace guardado.';
         }
-      };
-      item.append(button);
-    }
-    list.append(item);
+      } catch(error) {
+        if(view.isConnected && resourceSelect.value===resource.slug)$('admin-status').textContent=error.message;
+        button.disabled=false;
+      }
+    };
+    detail.append(button);
   }
-  return list;
+
+  function updateResources() {
+    resourceSelect.replaceChildren();
+    resourceSelect.disabled=!edition.value;
+    addOption(resourceSelect,'',edition.value?'Elige un recurso':'Elige primero Anime o Manga');
+    const host=edition.value+'.nexodistrito.lat';
+    for(const resource of resources){
+      if(new URL(resource.destination).hostname===host)addOption(resourceSelect,resource.slug,resource.title);
+    }
+    showResource();
+  }
+  edition.onchange=updateResources;
+  resourceSelect.onchange=showResource;
+  view.append(element('p',configured ? 'Escoge un recurso para generar o copiar su enlace de ShrinkMe.'
+    : 'La generación requiere configurar el token de ShrinkMe. Puedes copiar los enlaces guardados.'),fields,detail);
+  updateResources();
+  return view;
 }
 
 function renderSection(section,data) {
@@ -296,6 +351,7 @@ function renderRecords(section,data) {
 async function load(index,message){
   const id=++loadGeneration;
   current=index;
+  $('admin-section-select').value=String(index);
   const section=sections[index];
   $('heading').textContent=section.title;$('admin-status').textContent='Cargando…';
   $('records').replaceChildren();$('editor').hidden=true;
@@ -303,7 +359,7 @@ async function load(index,message){
   try{
     const data=await api(section.path);
     if(id!==loadGeneration)return;
-    updateForm(section);$('records').replaceChildren(section.shortener?renderShortener(data,index):renderSection(section,data));
+    updateForm(section);$('records').replaceChildren(section.shortener?renderShortener(data):renderSection(section,data));
     $('admin-status').textContent=message||'';
   }catch(error){
     if(id!==loadGeneration)return;
@@ -320,11 +376,19 @@ async function init(){
   }
   const profile=await api('/me');
   if(profile.role!=='admin'){$('admin-status').textContent='Tu cuenta no tiene acceso administrativo.';return;}
+  const mobileNav=$('admin-section-select');
+  mobileNav.onchange=()=>load(Number(mobileNav.value));
   for(const group of navigation){
+    const options=element('optgroup');
+    options.label=group.label;
+    mobileNav.append(options);
     const container=element('div');
     container.className='admin-nav-group';
     container.append(element('h3',group.label));
     for(const index of group.sections){
+      const option=element('option',sections[index].title);
+      option.value=String(index);
+      options.append(option);
       const button=element('button',sections[index].title);
       button.type='button';
       button.dataset.section=index;
