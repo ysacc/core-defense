@@ -6,6 +6,7 @@ import { createApp } from '../app.mjs';
 
 const db = new PGlite();
 let app;
+let shrinkMeRequests=0;
 const player = 'player';
 const other = 'other';
 const admin = 'moderator';
@@ -36,6 +37,7 @@ before(async () => {
   const avatars = await readFile(new URL('../../db/020-avatar-collection.sql',import.meta.url),'utf8');
   await db.exec(avatars);
   await db.exec(avatars);
+  await db.exec(await readFile(new URL('../../db/021-shrinkme-links.sql',import.meta.url),'utf8'));
   // PGlite has one underlying connection. Hold its transaction lock until release.
   const pool = {
     query: (...args) => db.query(...args),
@@ -73,6 +75,17 @@ before(async () => {
   app = createApp(pool, async token => {
     if (![player, other, admin, 'gomoku-host', 'gomoku-guest', 'siege-host', 'siege-guest', 'daily-mission-player'].includes(token)) throw new Error('Invalid test token');
     return token;
+  }, {
+    shrinkMeToken:'test-token',
+    shrinkMeFetch:async(url,options)=>{
+      assert.equal(url.origin,'https://shrinkme.io');
+      assert.equal(url.pathname,'/api');
+      assert.equal(url.searchParams.get('api'),'test-token');
+      assert.equal(url.searchParams.get('url'),'https://manga.nexodistrito.lat/ficha/frecuencia-cero#capitulo');
+      assert.equal(options.redirect,'error');
+      shrinkMeRequests++;
+      return Response.json({status:'success',shortenedUrl:'https://shrinki.cc/fixture'});
+    },
   });
   if (process.env.TEST_HTTP) await app.listen({ port: 0, host: '127.0.0.1' });
   else await app.ready();
@@ -548,4 +561,17 @@ test('the daily board credits a newly verified mission once under repeated moder
   const ledger = (await request('GET','/api/me/wallet/transactions','daily-mission-player')).data;
   assert.equal(ledger.length,4);
   assert.equal(ledger.filter(row=>row.reason.startsWith('mission:daily-board:')).length,1);
+});
+
+test('only admins can shorten listed originals and concurrent requests reuse the stored link',async()=>{
+  assert.equal((await request('GET','/api/admin/shrinkme',player)).status,403);
+  assert.equal((await request('POST','/api/admin/shrinkme/frecuencia-cero-manga',player)).status,403);
+  assert.equal((await request('POST','/api/admin/shrinkme/not-listed',admin)).status,404);
+  const list = await request('GET','/api/admin/shrinkme',admin);
+  assert.equal(list.status,200);
+  assert.equal(list.data.resources.find(item=>item.slug==='frecuencia-cero-mp4').shortUrl,'https://shrinki.cc/GnDXIma');
+  const path = '/api/admin/shrinkme/frecuencia-cero-manga';
+  const results = await Promise.all([request('POST',path,admin),request('POST',path,admin)]);
+  assert.ok(results.every(result=>result.status===200 && result.data.shortUrl==='https://shrinki.cc/fixture'));
+  assert.equal(shrinkMeRequests,1);
 });

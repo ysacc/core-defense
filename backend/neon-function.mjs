@@ -14,7 +14,7 @@ pool.on('error', () => console.error('Database pool connection lost'));
 
 const authUrl = process.env.NEON_AUTH_BASE_URL;
 if (!authUrl || !pool.options.connectionString) throw new Error('Neon Auth and Postgres are required');
-const app = createApp(pool, neonVerifier(authUrl), { origin: process.env.APP_ORIGIN, adsensePublisher:displayConfig(process.env), adsterra:adsterraConfig(process.env) });
+const app = createApp(pool, neonVerifier(authUrl), { origin: process.env.APP_ORIGIN, adsensePublisher:displayConfig(process.env), adsterra:adsterraConfig(process.env), shrinkMeToken:process.env.SHRINKME_API_TOKEN?.trim() });
 
 const forwardIdentity=identityProxy(authUrl,process.env.APP_ORIGIN || 'https://games.nexodistrito.lat');
 

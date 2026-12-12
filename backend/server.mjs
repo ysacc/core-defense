@@ -11,7 +11,7 @@ if (!DATABASE_URL || !NEON_AUTH_URL) {
 const pool = new pg.Pool({ connectionString: DATABASE_URL, connectionTimeoutMillis: 5000 });
 pool.on('error', () => console.error('Database pool connection lost'));
 const appOrigin = APP_ORIGIN ?? 'http://localhost:3175';
-const app = createApp(pool, neonVerifier(NEON_AUTH_URL), { origin: appOrigin, adsensePublisher:displayConfig(process.env), adsterra:adsterraConfig(process.env) });
+const app = createApp(pool, neonVerifier(NEON_AUTH_URL), { origin: appOrigin, adsensePublisher:displayConfig(process.env), adsterra:adsterraConfig(process.env), shrinkMeToken:process.env.SHRINKME_API_TOKEN?.trim() });
 const forwardIdentity = identityProxy(NEON_AUTH_URL, appOrigin);
 app.route({
   method: ['GET','POST'],

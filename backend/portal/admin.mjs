@@ -37,11 +37,12 @@ const sections = [
   { title:'Señales de fraude', path:'/admin/fraud' },
   { title:'Errores', path:'/admin/errors' },
   { title:'Auditoría', path:'/admin/audit' },
+  { title:'ShrinkMe', path:'/admin/shrinkme', shortener:true },
 ];
 const navigation = [
   {label:'Resumen', sections:[0,2,4,5,6]},
   {label:'Catálogo y comunidad', sections:[7,8,9,10,11,12]},
-  {label:'Publicidad e integraciones', sections:[15,3,13,14,1]},
+  {label:'Publicidad e integraciones', sections:[15,3,13,14,1,20]},
   {label:'Operación', sections:[16,17,18,19]},
 ];
 const metrics = {
@@ -138,6 +139,46 @@ function barChart(title, rows, field, category, format = new Intl.NumberFormat('
   }
   figure.append(list);
   return figure;
+}
+
+function renderShortener({configured,resources},index) {
+  const list=element('div');
+  list.append(element('p',configured
+    ? 'Genera enlaces de publicidad para recursos originales de NexoDistrito.'
+    : 'Configura SHRINKME_API_TOKEN en el backend para generar enlaces. Los enlaces guardados siguen disponibles.'));
+  for(const resource of resources){
+    const item=element('section');
+    item.className='shrinkme-resource';
+    const destination=element('a',resource.title);
+    destination.href=resource.destination;
+    item.append(destination);
+    if(resource.shortUrl){
+      const label=element('label','Enlace corto');
+      const input=element('input');
+      input.type='url';
+      input.value=resource.shortUrl;
+      input.readOnly=true;
+      input.onclick=()=>input.select();
+      label.append(input);
+      item.append(label);
+    }else{
+      const button=element('button','Generar enlace');
+      button.disabled=!configured;
+      button.onclick=async()=>{
+        button.disabled=true;
+        try{
+          await api('/admin/shrinkme/'+resource.slug,{method:'POST'});
+          if(current===index)await load(index,'Enlace guardado.');
+        }catch(error){
+          if(current===index)$('admin-status').textContent=error.message;
+          button.disabled=false;
+        }
+      };
+      item.append(button);
+    }
+    list.append(item);
+  }
+  return list;
 }
 
 function renderSection(section,data) {
@@ -262,7 +303,7 @@ async function load(index,message){
   try{
     const data=await api(section.path);
     if(id!==loadGeneration)return;
-    updateForm(section);$('records').replaceChildren(renderSection(section,data));
+    updateForm(section);$('records').replaceChildren(section.shortener?renderShortener(data,index):renderSection(section,data));
     $('admin-status').textContent=message||'';
   }catch(error){
     if(id!==loadGeneration)return;

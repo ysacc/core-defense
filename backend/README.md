@@ -88,3 +88,9 @@ La portada raíz incrementa un contador diario en hora de Lima mediante `POST /a
 ### Aportes voluntarios
 
 `https://nexodistrito.lat/apoya/` enlaza al perfil público oficial de Ko-fi. Para habilitar la opción de Yape, agrega el QR oficial de cobro como `art/yape-cobro.png` y vuelve a compilar. Si falta ese archivo, la opción de Yape queda oculta. Los aportes se completan en cada plataforma y no se vinculan a una cuenta de Arcade Nexus.
+
+## Enlaces ShrinkMe
+
+La sección **Administración → Publicidad e integraciones → ShrinkMe** genera enlaces para los recursos originales enumerados en `backend/shrinkme.mjs`. Los enlaces se guardan por recurso y pueden copiarse desde el panel. La generación no modifica los enlaces públicos.
+
+Aplica `db/021-shrinkme-links.sql` antes de desplegar. Guarda `SHRINKME_API_TOKEN` como secreto de la función Neon `arcadenexus`. El token se obtiene en **Tools → Developer API** de ShrinkMe y se usa únicamente desde el backend. [Documentación de ShrinkMe](https://shrinkme.io/developers)
