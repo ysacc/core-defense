@@ -44,3 +44,9 @@ footer{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;pa
 .district-cookie-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .district-cookie-actions button { flex: 1 1 155px; min-height: 44px; padding: 8px; border: 1px solid #776596; border-radius: 9px; color: var(--text); background: #29243f; font: inherit; cursor: pointer; }
 .district-cookie-actions button:hover { background: #40365d; }
+
+.district-tools { margin-top: 1.5rem; }
+.district-tools h2 { margin: 0 0 .65rem; }
+.district-tools a { display: flex; justify-content: space-between; align-items: center; gap: 1rem; max-width: 30rem; padding: 1rem; border: 1px solid var(--line); border-radius: .85rem; background: #1d1b30; color: var(--text); text-decoration: none; }
+.district-tools a:hover, .district-tools a:focus-visible { border-color: #dfc6ff; }
+.district-tools small { display: block; margin-top: .2rem; color: var(--muted); }
