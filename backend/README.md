@@ -91,6 +91,6 @@ La portada raíz incrementa un contador diario en hora de Lima mediante `POST /a
 
 ## Enlaces ShrinkMe
 
-La sección **Administración → Publicidad e integraciones → ShrinkMe** genera enlaces para los recursos originales enumerados en `backend/shrinkme.mjs`. Los enlaces se guardan por recurso y pueden copiarse desde el panel. La generación no modifica los enlaces públicos.
+La sección **Administración → Publicidad e integraciones → ShrinkMe** permite escoger recursos originales o importar una URL HTTPS propia o de terceros. Para enlaces de terceros, confirma que tienes autorización para monetizarlos. Los enlaces se guardan por destino y pueden copiarse desde el panel. La generación no modifica los enlaces públicos.
 
-Aplica `db/021-shrinkme-links.sql` antes de desplegar. Guarda `SHRINKME_API_TOKEN` como secreto de la función Neon `arcadenexus`. El token se obtiene en **Tools → Developer API** de ShrinkMe y se usa únicamente desde el backend. [Documentación de ShrinkMe](https://shrinkme.io/developers)
+Aplica `db/021-shrinkme-links.sql` y `db/022-shrinkme-resources.sql` antes de desplegar. Guarda `SHRINKME_API_TOKEN` como secreto de la función Neon `arcadenexus`. El token se obtiene en **Tools → Developer API** de ShrinkMe y se usa únicamente desde el backend. [Documentación de ShrinkMe](https://shrinkme.io/developers)

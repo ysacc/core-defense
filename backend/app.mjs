@@ -322,7 +322,7 @@ export function createApp(pool, verify, { origin, adsensePublisher = null, adste
     return rule ?? fail(409, 'reserved_reward_rule');
   });
   installChessRooms({pool,route,authenticate,object,fail});
-  installShrinkMe({pool,route,admin,slug,fail,token:shrinkMeToken,fetcher:shrinkMeFetch});
+  installShrinkMe({pool,route,admin,slug,object,text,boolean,fail,token:shrinkMeToken,fetcher:shrinkMeFetch});
   installExperience({pool,route,authenticate,admin,walletOperation,moveCredits,activeGame,fail,
     slug,object,text,boolean,adsensePublisher,adsterra});
   return app;

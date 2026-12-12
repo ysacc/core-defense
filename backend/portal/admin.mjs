@@ -162,8 +162,72 @@ function renderShortener({configured,resources}) {
   addOption(edition,'','Elige una edición');
   addOption(edition,'anime','Anime');
   addOption(edition,'manga','Manga');
+  addOption(edition,'other','Otro recurso');
   addField('1. Edición',edition);
   addField('2. Recurso',resourceSelect);
+
+  const importer=element('details');
+  importer.className='shrinkme-import';
+  importer.append(element('summary','Importar un enlace'));
+  const form=element('form');
+  const importFields=element('div');
+  importFields.className='shrinkme-fields';
+  const title=element('input');
+  title.required=true;
+  title.maxLength=150;
+  const destination=element('input');
+  destination.type='url';
+  destination.required=true;
+  destination.maxLength=2000;
+  destination.placeholder='https://';
+  const ownership=element('select');
+  addOption(ownership,'own','Propio');
+  addOption(ownership,'third-party','De terceros');
+  for (const [caption,input] of [['Título del recurso',title],['URL de destino',destination],['Origen del recurso',ownership]]) {
+    const label=element('label',caption);
+    label.append(input);
+    importFields.append(label);
+  }
+  const permission=element('label');
+  const authorized=element('input');
+  authorized.type='checkbox';
+  permission.append(authorized,' Tengo autorización para monetizar este enlace.');
+  permission.hidden=true;
+  ownership.onchange=()=>{
+    permission.hidden=ownership.value!=='third-party';
+    authorized.required=!permission.hidden;
+    authorized.checked=false;
+  };
+  const submit=element('button','Importar enlace');
+  submit.type='submit';
+  form.append(importFields,permission,submit);
+  importer.append(form);
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if(!edition.value || submit.disabled)return;
+    submit.disabled=true;
+    try {
+      const resource=await api('/admin/shrinkme/resources',{method:'POST',body:{
+        title:title.value,destination:destination.value,edition:edition.value,
+        ownership:ownership.value,authorized:authorized.checked,
+      }});
+      const existing=resources.findIndex(item=>item.slug===resource.slug);
+      if(existing===-1)resources.push(resource);
+      else resources[existing]=resource;
+      edition.value=resource.edition;
+      updateResources();
+      resourceSelect.value=resource.slug;
+      showResource();
+      form.reset();
+      ownership.onchange();
+      importer.open=false;
+      if(view.isConnected)$('admin-status').textContent='Enlace importado. Ya puedes acortarlo o copiar el que estaba guardado.';
+    } catch(error) {
+      if(view.isConnected)$('admin-status').textContent=error.message;
+    } finally {
+      submit.disabled=false;
+    }
+  };
 
   function showLink(resource) {
     const label=element('label','Enlace corto');
@@ -222,16 +286,16 @@ function renderShortener({configured,resources}) {
     resourceSelect.replaceChildren();
     resourceSelect.disabled=!edition.value;
     addOption(resourceSelect,'',edition.value?'Elige un recurso':'Elige primero Anime o Manga');
-    const host=edition.value+'.nexodistrito.lat';
+    importer.hidden=!edition.value;
     for(const resource of resources){
-      if(new URL(resource.destination).hostname===host)addOption(resourceSelect,resource.slug,resource.title);
+      if(resource.edition===edition.value)addOption(resourceSelect,resource.slug,resource.title);
     }
     showResource();
   }
   edition.onchange=updateResources;
   resourceSelect.onchange=showResource;
   view.append(element('p',configured ? 'Escoge un recurso para generar o copiar su enlace de ShrinkMe.'
-    : 'La generación requiere configurar el token de ShrinkMe. Puedes copiar los enlaces guardados.'),fields,detail);
+    : 'La generación requiere configurar el token de ShrinkMe. Puedes copiar los enlaces guardados.'),fields,importer,detail);
   updateResources();
   return view;
 }

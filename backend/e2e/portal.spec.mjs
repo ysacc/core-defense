@@ -649,9 +649,13 @@ test('ShrinkMe mobile menu filters resources by edition and preserves the select
     if(path==='/api/me')return route.fulfill({json:{role:'admin'}});
     if(path==='/api/admin/monetization')return route.fulfill({json:{display_ready:false,totals:{reported_days:0,catalog_views:0},games:[]}});
     if(path==='/api/admin/shrinkme')return route.fulfill({json:{configured:true,resources:[
-      {slug:'anime-original',title:'Corto original',destination:'https://anime.nexodistrito.lat/ficha/frecuencia-cero',shortUrl:'https://shrinki.cc/old'},
-      {slug:'manga-original',title:'Manga original',destination:'https://manga.nexodistrito.lat/ficha/frecuencia-cero',shortUrl:null},
+      {slug:'anime-original',edition:'anime',ownership:'own',title:'Corto original',destination:'https://anime.nexodistrito.lat/ficha/frecuencia-cero',shortUrl:'https://shrinki.cc/old'},
+      {slug:'manga-original',edition:'manga',ownership:'own',title:'Manga original',destination:'https://manga.nexodistrito.lat/ficha/frecuencia-cero',shortUrl:null},
     ]}});
+    if(path==='/api/admin/shrinkme/resources' && route.request().method()==='POST'){
+      expect(route.request().postDataJSON()).toMatchObject({edition:'manga',ownership:'third-party',authorized:true});
+      return route.fulfill({json:{slug:'editor',edition:'manga',ownership:'third-party',title:'Edición externa',destination:'https://mangaplus.shueisha.co.jp/titles/100020',shortUrl:null}});
+    }
     if(path==='/api/admin/shrinkme/manga-original' && route.request().method()==='POST')
       return route.fulfill({json:{shortUrl:'https://shrinki.cc/generated'}});
     return route.fulfill({status:404,json:{}});
@@ -674,5 +678,13 @@ test('ShrinkMe mobile menu filters resources by edition and preserves the select
   await page.getByRole('button',{name:'Generar enlace'}).click();
   await expect(page.getByLabel('Enlace corto')).toHaveValue('https://shrinki.cc/generated');
   await expect(resource).toHaveValue('manga-original');
+  await page.getByText('Importar un enlace',{exact:true}).click();
+  await page.getByLabel('Título del recurso').fill('Edición externa');
+  await page.getByLabel('URL de destino').fill('https://mangaplus.shueisha.co.jp/titles/100020');
+  await page.getByLabel('Origen del recurso').selectOption('third-party');
+  await page.getByLabel('Tengo autorización para monetizar este enlace.').check();
+  await page.getByRole('button',{name:'Importar enlace'}).click();
+  await expect(resource).toHaveValue('editor');
+  await expect(page.getByRole('button',{name:'Generar enlace'})).toBeEnabled();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
 });

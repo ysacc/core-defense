@@ -38,6 +38,7 @@ before(async () => {
   await db.exec(avatars);
   await db.exec(avatars);
   await db.exec(await readFile(new URL('../../db/021-shrinkme-links.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../../db/022-shrinkme-resources.sql',import.meta.url),'utf8'));
   // PGlite has one underlying connection. Hold its transaction lock until release.
   const pool = {
     query: (...args) => db.query(...args),
@@ -574,4 +575,22 @@ test('only admins can shorten listed originals and concurrent requests reuse the
   const results = await Promise.all([request('POST',path,admin),request('POST',path,admin)]);
   assert.ok(results.every(result=>result.status===200 && result.data.shortUrl==='https://shrinki.cc/fixture'));
   assert.equal(shrinkMeRequests,1);
+});
+
+test('admin imports own and authorized third-party URLs without shortening or duplicating on import',async()=>{
+  const endpoint='/api/admin/shrinkme/resources';
+  const own={title:'Guía propia',destination:'https://nexodistrito.lat/acerca/',edition:'other',ownership:'own',authorized:false};
+  assert.equal((await request('POST',endpoint,player,own)).status,403);
+  assert.equal((await request('POST',endpoint,admin,{...own,destination:'https://127.0.0.1/'})).status,400);
+  const third={title:'Edición oficial',destination:'https://mangaplus.shueisha.co.jp/titles/100020',edition:'manga',ownership:'third-party',authorized:false};
+  assert.equal((await request('POST',endpoint,admin,third)).status,400);
+  const [a,b]=await Promise.all([request('POST',endpoint,admin,own),request('POST',endpoint,admin,own)]);
+  assert.equal(a.status,200);
+  assert.deepEqual(a.data,b.data);
+  assert.equal(a.data.shortUrl,null);
+  const authorized=await request('POST',endpoint,admin,{...third,authorized:true});
+  assert.equal(authorized.status,200);
+  assert.equal(authorized.data.ownership,'third-party');
+  const {data:{resources}}=await request('GET','/api/admin/shrinkme',admin);
+  assert.equal(resources.filter(item=>item.slug===a.data.slug).length,1);
 });

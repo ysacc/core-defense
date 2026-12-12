@@ -42,6 +42,8 @@ export async function api(path, { method = 'GET', body, authenticated = true, ke
       item_required:'Compra este artículo antes de usarlo.',
       ads_pass_unavailable:'El beneficio estará disponible cuando se activen los anuncios del portal.',
       invalid_token:'Tu sesión no se pudo validar. Vuelve a iniciar sesión.',
+      shrinkme_invalid_destination:'Ingresa una URL pública HTTPS de destino.',
+      shrinkme_permission_required:'Confirma que puedes monetizar el enlace de terceros.',
       shrinkme_not_configured:'Configura el token de ShrinkMe en el backend.',
       shrinkme_provider_error:'ShrinkMe no devolvió un enlace válido. Revisa el acceso al proveedor.',
       identity_provider_unavailable:'El servicio de inicio de sesión no está disponible. Inténtalo de nuevo.',
