@@ -173,7 +173,7 @@ const chatPage = new URL('chat/index.html',destination);
 await writeFile(chatPage,(await readFile(chatPage,'utf8')).replace('/hub.css',hubStyle).replace('/chat/chat.css',chatStyle)
   .replace('</head>',`<link rel="stylesheet" href="${controlsStyle}"></head>`));
 await metadata('chat/index.html','/chat/','Chat de Shami Gameplays | Arcade Nexus',
-  'Conversa con la comunidad de Shami Gameplays en Discord desde Arcade Nexus.', '/art/shami-gameplays.webp',
+  'Abre el servidor de Shami Gameplays en Discord desde Arcade Nexus.', '/art/shami-gameplays.webp',
   {'@context':'https://schema.org','@type':'WebPage',name:'Chat de Shami Gameplays',url:origin+'/chat/'});
 for (const page of ['multiplayer', 'rankings', 'desafio']) {
   const file=new URL(page+'/index.html',destination);

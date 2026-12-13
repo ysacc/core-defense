@@ -617,19 +617,16 @@ test('creator links appear in the discovery grid and the sidebar radio starts on
   await expect(card).toHaveCount(0);
 });
 
-test('the community chat embeds the Discord server and fits on mobile',async({page})=>{
-  const embed='https://e.widgetbot.io/channels/625524813972111361';
-  await page.route(embed,route=>route.fulfill({contentType:'text/html',body:'<h1>WidgetBot de prueba</h1>'}));
+test('the community chat links directly to the Discord server and fits on mobile',async({page})=>{
   await page.goto('/');
+  await page.locator('summary').filter({hasText:'Tu biblioteca'}).click();
   await page.getByRole('link',{name:'Chat de Discord'}).click();
   await expect(page.getByRole('heading',{name:'Chat de Shami Gameplays'})).toBeVisible();
-  const frame=page.locator('.community-chat');
-  await expect(frame).toHaveAttribute('src',embed);
-  await expect(frame.contentFrame().getByRole('heading',{name:'WidgetBot de prueba'})).toBeVisible();
+  await expect(page.locator('iframe[src*="widgetbot.io"]')).toHaveCount(0);
   await expect(page.getByRole('link',{name:'Abrir Discord'})).toHaveAttribute('href','https://discord.com/channels/625524813972111361');
   await page.setViewportSize({width:320,height:780});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
-  expect((await frame.boundingBox()).width).toBeGreaterThan(270);
+  await expect(page.getByRole('link',{name:'Abrir Discord'})).toBeVisible();
 });
 
 test('admin charts distinguish provider reports from game activity',async({page})=>{
