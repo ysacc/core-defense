@@ -343,3 +343,89 @@
 @media (max-width: 480px) {
   .install-promo-content > div { flex-basis: calc(100% - 60px); }
 }
+
+.nexus .rail .rail-install {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 54px;
+  margin-block: 5px;
+  gap: 9px;
+  border: 1px solid color-mix(in srgb, var(--accent), var(--accent-ink) 23%);
+  background: linear-gradient(115deg, var(--accent), color-mix(in srgb, var(--accent), white 27%));
+  color: var(--accent-ink);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 23%, transparent);
+}
+.nexus .rail .rail-install:hover,
+.nexus .rail .rail-install:focus-visible {
+  background: color-mix(in srgb, var(--accent), white 25%);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--accent) 42%, transparent);
+}
+.nexus .rail .rail-install-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border-radius: 9px;
+  background: var(--accent-ink);
+}
+.nexus .rail .rail-install .rail-icon { color: var(--accent); }
+.rail-install-copy { min-width: 0; }
+.rail-install-copy strong, .rail-install-copy small { display: block; }
+.rail-install-copy strong { font-size: .93rem; font-weight: 850; }
+.rail-install-copy small { font-size: .71rem; margin-top: 2px; }
+
+.nexus .spotlight-grid .feature {
+  box-shadow: 0 10px 30px #16072e45, 0 0 25px #ac6dff26;
+}
+.nexus .spotlight-grid .feature::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: -20%;
+  z-index: 0;
+  background: radial-gradient(ellipse at 75% 24%, #75f2ff36, transparent 39%),
+              radial-gradient(ellipse at 43% 78%, #bf86ff39, transparent 47%);
+}
+.nexus .feature-copy { position: relative; z-index: 1; }
+.nexus .spotlight-grid .discovery-cover:is(:hover, :focus-visible),
+.nexus .tile:focus-within {
+  border-color: #ad8dff;
+  box-shadow: inset 0 0 0 1px #ad8dff, 0 0 15px #9e6fff38;
+}
+.nexus .play-link:is(:hover, :focus-visible) {
+  box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nexus .rail .rail-install::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 25%, #fff8 50%, transparent 75%);
+    transform: translateX(-110%);
+    animation: rail-install-shine 2.3s ease-out .35s 2;
+  }
+  .nexus .spotlight-grid .feature::before {
+    animation: feature-light-drift 4.5s ease-in-out 2 alternate;
+  }
+  .nexus .spotlight-grid .discovery-cover,
+  .nexus .play-link { transition: box-shadow .2s ease, border-color .2s ease; }
+  .nexus .spotlight-grid .discovery-cover:focus-visible img { transform: scale(1.04); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nexus .discovery-cover:hover img, .nexus .tile:hover img { transform: none; }
+}
+@keyframes rail-install-shine {
+  0%, 12% { transform: translateX(-110%); }
+  66%, 100% { transform: translateX(110%); }
+}
+@keyframes feature-light-drift {
+  from { transform: translate(-5%, 0); opacity: .58; }
+  to { transform: translate(6%, -3%); opacity: 1; }
+}
