@@ -276,7 +276,64 @@
   font-weight: 750;
   cursor: pointer;
 }
-.nexus #install-native { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.nexus .install-callout {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 800;
+}
+.install-callout-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.install-callout-icon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent);
+  border-radius: inherit;
+  pointer-events: none;
+  animation: install-pulse 1.65s ease-out 3;
+}
+.install-callout-bubble {
+  position: relative;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+}
+.install-callout-bubble::before {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(50% - 4px);
+  inset-inline-start: -5px;
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  border-inline-start: 1px solid var(--border);
+  border-block-end: 1px solid var(--border);
+  background: inherit;
+}
+.install-callout:hover .install-callout-bubble { text-decoration: underline; }
+@keyframes install-pulse {
+  from { transform: scale(1); opacity: .85; }
+  to { transform: scale(1.28); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .install-callout-icon::after { animation: none; }
+}
 .install-action::-webkit-details-marker { display: none; }
 .install-guide[open] { flex-basis: 100%; }
 .install-guide dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 14px; margin: 14px 0 0; }

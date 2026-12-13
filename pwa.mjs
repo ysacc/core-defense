@@ -1,6 +1,6 @@
 const promo = document.querySelector('#install-app');
 const sidebarInstall = document.querySelector('#install');
-const nativeInstall = document.querySelector('#install-native');
+const installTrigger = document.querySelector('#install-trigger');
 const guide = document.querySelector('#install-guide');
 const summary = guide.querySelector('summary');
 const standalone = window.matchMedia('(display-mode: standalone)');
@@ -12,7 +12,7 @@ function update() {
   const active = installed || standalone.matches || navigator.standalone === true;
   promo.hidden = active;
   sidebarInstall.hidden = active;
-  nativeInstall.hidden = !offer || active;
+  installTrigger.hidden = active;
 }
 
 window.addEventListener('beforeinstallprompt', event => {
@@ -49,7 +49,6 @@ async function install() {
   } finally {
     prompting = false;
     update();
-    if (!promo.hidden && nativeInstall.hidden && document.activeElement === nativeInstall) summary.focus();
   }
 }
 
@@ -58,7 +57,7 @@ sidebarInstall.addEventListener('click', () => {
   if (menu.getAttribute('aria-expanded') === 'true') menu.click();
   install();
 });
-nativeInstall.addEventListener('click', install);
+installTrigger.addEventListener('click', install);
 update();
 
 if ('serviceWorker' in navigator) {
