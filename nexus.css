@@ -461,36 +461,18 @@ body.nexus::before {
 .nexus .topbar,
 .nexus .sidebar { background: color-mix(in srgb, var(--background) 88%, transparent); }
 
-.nexus #feature .feature-copy { padding-block-end: 68px; }
-.feature-controls {
+.feature-position {
   position: absolute;
-  inset: auto 14px 12px auto;
+  inset: 12px 14px auto auto;
   z-index: 2;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 3px;
+  padding: 4px 8px;
   border: 1px solid #d8bfff55;
-  border-radius: 13px;
+  border-radius: 9px;
   background: #151126eb;
   color: #fff;
   font-size: .8rem;
   font-variant-numeric: tabular-nums;
 }
-.nexus .feature-controls button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 9px;
-  background: #3c285d;
-  color: #fff;
-  font-size: 1.6rem;
-  line-height: 1;
-}
-.nexus .feature-controls button:is(:hover,:focus-visible) { background: #7051a0; }
 @media (prefers-reduced-motion: no-preference) {
   body.nexus::before { animation: catalog-lights-in 4.5s ease-out both; }
   @supports (animation-timeline: scroll()) {
@@ -506,19 +488,6 @@ body.nexus::before {
   to { transform: scale(1.14) translate(-3%, 4%); }
 }
 
-.popular-controls { display: flex; flex-wrap: wrap; justify-content: end; gap: 5px; }
-.nexus .popular-controls button {
-  min-height: 44px;
-  border-radius: 9px;
-  background: var(--raised);
-  color: var(--ink);
-}
-.nexus .popular-controls button[aria-controls] {
-  min-width: 44px;
-  padding: 0;
-  font-size: 1.5rem;
-}
-.nexus .popular-controls button:disabled { opacity: .45; cursor: default; }
 .nexus #popular-games {
   grid-auto-columns: max(135px, calc((100% - 24px) / 4));
   scroll-snap-type: x mandatory;

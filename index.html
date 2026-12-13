@@ -69,14 +69,10 @@
           <article class="feature" id="feature" aria-roledescription="carrusel" aria-label="Juegos destacados">
             <img src="/art/overdrive-hero.webp" srcset="/art/overdrive-hero-small.webp 750w, /art/overdrive-hero.webp 1421w" sizes="(max-width: 620px) calc(100vw - 24px), 50vw" alt="" fetchpriority="high" width="1421" height="800">
             <div class="feature-copy">
-              <h2 id="hero-title" aria-live="polite">Core Defense<span> Overdrive</span></h2>
+              <h2 id="hero-title">Core Defense<span> Overdrive</span></h2>
               <a href="/juegos/overdrive/" class="play-link"><span aria-hidden="true">▸</span> Jugar ahora</a>
             </div>
-            <div class="feature-controls" id="feature-controls" hidden>
-              <button type="button" id="feature-prev" aria-label="Juego destacado anterior">‹</button>
-              <span id="feature-position" aria-hidden="true"></span>
-              <button type="button" id="feature-next" aria-label="Juego destacado siguiente">›</button>
-            </div>
+            <span class="feature-position" id="feature-position" aria-hidden="true" hidden></span>
           </article>
           <div id="spotlight-games" class="spotlight-games"><!-- initial-spotlight --></div>
         </div>
@@ -107,11 +103,7 @@
       <section class="discovery-shelf discovery-popular" id="popular-shelf" aria-roledescription="carrusel" aria-labelledby="popular-title" hidden>
         <div class="discovery-heading">
           <h2 id="popular-title">Juegos populares</h2>
-          <div class="popular-controls">
-            <button id="popular-prev" type="button" aria-label="Juegos populares anteriores" aria-controls="popular-games" disabled>‹</button>
-            <button id="popular-next" type="button" aria-label="Más juegos populares" aria-controls="popular-games" disabled>›</button>
-            <button id="browse-popular" type="button">Ver todos →</button>
-          </div>
+          <button id="browse-popular" type="button">Ver todos →</button>
         </div>
         <div class="discovery-strip" id="popular-games"></div>
       </section>

@@ -165,11 +165,10 @@ function renderSpotlightCards(index) {
   spotlightCards.hidden = !cards.length;
 }
 
-function stepFeatured(direction, automatic = false) {
+function advanceFeatured() {
   if (featuredGames.length < 2) return;
   const current = featuredGames.findIndex(game => game.slug === featuredSlug);
-  const next = (current + direction + featuredGames.length) % featuredGames.length;
-  featureTitle.setAttribute('aria-live',automatic ? 'off' : 'polite');
+  const next = (current + 1) % featuredGames.length;
   showFeatured(next);
   renderSpotlightCards(next);
   if (!reducedMotion.matches) {
@@ -178,33 +177,18 @@ function stepFeatured(direction, automatic = false) {
   }
 }
 
-$('feature-prev').addEventListener('click', () => stepFeatured(-1));
-$('feature-next').addEventListener('click', () => stepFeatured(1));
-
 const popularStrip = $('popular-games');
-const popularPrev = $('popular-prev');
-const popularNext = $('popular-next');
 
-function updatePopularControls() {
-  popularPrev.disabled = popularStrip.scrollLeft <= 1;
-  popularNext.disabled = popularStrip.scrollLeft + popularStrip.clientWidth >= popularStrip.scrollWidth - 1;
-}
-
-function stepPopular(direction) {
+function advancePopular() {
   const card = popularStrip.firstElementChild;
-  if (!card) return;
+  const max = popularStrip.scrollWidth - popularStrip.clientWidth;
+  if (!card || max <= 1) return;
   const gap = Number.parseFloat(getComputedStyle(popularStrip).columnGap) || 0;
   const stride = card.offsetWidth + gap;
   const cardsPerStep = Math.max(1, Math.floor(popularStrip.clientWidth / stride));
-  const max = popularStrip.scrollWidth - popularStrip.clientWidth;
-  const left = Math.min(max, Math.max(0, popularStrip.scrollLeft + direction * cardsPerStep * stride));
-  popularStrip.scrollTo({left, behavior:reducedMotion.matches ? 'instant' : 'smooth'});
+  const left = popularStrip.scrollLeft >= max - 1 ? 0 : Math.min(max, popularStrip.scrollLeft + cardsPerStep * stride);
+  popularStrip.scrollTo({left, behavior:'smooth'});
 }
-
-popularPrev.addEventListener('click', () => stepPopular(-1));
-popularNext.addEventListener('click', () => stepPopular(1));
-popularStrip.addEventListener('scroll', updatePopularControls, {passive:true});
-new ResizeObserver(updatePopularControls).observe(popularStrip);
 
 function rotateWhileVisible(region, delay, advance) {
   let inView = false;
@@ -224,12 +208,9 @@ function rotateWhileVisible(region, delay, advance) {
   }, delay);
 }
 
-rotateWhileVisible(spotlightSection, 6500, () => stepFeatured(1, true));
+rotateWhileVisible(spotlightSection, 6500, advanceFeatured);
 const popularShelf = $('popular-shelf');
-rotateWhileVisible(popularShelf, 5500, () => {
-  if (!popularNext.disabled) stepPopular(1);
-  else if (!popularPrev.disabled) popularStrip.scrollTo({left:0,behavior:'smooth'});
-});
+rotateWhileVisible(popularShelf, 5500, advancePopular);
 
 function renderDiscovery(visible) {
   const spotlight = featuredSlugs.map(slug => games.find(game => game.slug === slug)).filter(Boolean);
@@ -244,7 +225,7 @@ function renderDiscovery(visible) {
     featureLink.href = featuredGames[current].url;
     $('feature-position').textContent = `${current + 1} / ${featuredGames.length}`;
   }
-  $('feature-controls').hidden = featuredGames.length < 2;
+  $('feature-position').hidden = featuredGames.length < 2;
   spotlightSection.hidden = !visible || !featuredGames.length;
   feature.hidden = !featuredGames.length;
   renderSpotlightCards(Math.max(0,current));
@@ -252,7 +233,6 @@ function renderDiscovery(visible) {
   $('continue-games').replaceChildren(...recent.map(discoveryCard));
   popularShelf.hidden = !visible || !popular.length;
   popularStrip.replaceChildren(...popular.map(discoveryCard));
-  updatePopularControls();
 }
 
 function render() {
