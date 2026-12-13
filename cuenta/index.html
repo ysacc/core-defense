@@ -80,14 +80,26 @@
             <div><dt>Experiencia</dt><dd id="activity-xp">—</dd></div>
             <div><dt>Partidas finalizadas</dt><dd id="activity-finished">—</dd></div>
           </dl>
-          <h3>Últimas sesiones</h3>
-          <ul id="sessions" class="account-list"></ul>
+          <details class="account-recent" id="sessions-panel">
+            <summary><span>Últimas sesiones<small>Últimos 3 días</small></span><span id="sessions-count" class="account-recent-count"></span></summary>
+            <div class="account-recent-controls">
+              <label>Juego<select id="sessions-game"><option value="">Todos los juegos</option></select></label>
+              <label>Estado<select id="sessions-state"><option value="">Todos los estados</option><option value="finished">Finalizadas</option><option value="open">Sin cierre</option></select></label>
+            </div>
+            <ul id="sessions" class="account-list"></ul>
+          </details>
           <h3>Logros</h3>
           <ul id="achievements" class="account-list"></ul>
         </section>
         <section class="account-panel account-scores">
-          <h2>Mis puntuaciones y recompensas</h2>
-          <ul id="scores" class="account-list"></ul>
+          <details class="account-recent" id="scores-panel">
+            <summary><span>Mis puntuaciones y recompensas<small>Últimos 3 días</small></span><span id="scores-count" class="account-recent-count"></span></summary>
+            <div class="account-recent-controls">
+              <label>Juego<select id="scores-game"><option value="">Todos los juegos</option></select></label>
+              <label>Estado<select id="scores-state"><option value="">Todos los estados</option><option value="verified">Verificadas</option><option value="pending">En revisión</option></select></label>
+            </div>
+            <ul id="scores" class="account-list"></ul>
+          </details>
         </section>
         <section class="account-panel account-store">
           <div class="account-panel-heading">

@@ -196,3 +196,16 @@
 #shop-avatars { color: #dfceff; text-decoration: underline; text-underline-offset: 3px; }
 #avatar-feedback { margin: 8px 0 0; }
 #avatar-feedback:empty { margin: 0; }
+
+.account-recent { margin-top: 16px; border: 1px solid #48405f; border-radius: 12px; background: #1b1c30; }
+.account-scores .account-recent { margin-top: 0; }
+.account-recent summary { display: flex; align-items: center; gap: 10px; padding: 12px; cursor: pointer; font-weight: 750; list-style: none; }
+.account-recent summary::-webkit-details-marker { display: none; }
+.account-recent summary::after { content: "⌄"; color: #d4bfff; font-size: 1.05rem; }
+.account-recent[open] summary::after { transform: rotate(180deg); }
+.account-recent summary small { display: block; color: #c7bed8; font-size: .78rem; font-weight: 500; }
+.account-recent-count { margin-left: auto; min-width: 1.65rem; padding: 2px 6px; border-radius: 9px; background: #34294f; color: #e3d1ff; text-align: center; font-size: .75rem; }
+.account-recent-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); gap: 10px; padding: 0 12px 10px; }
+.account-recent-controls label { display: grid; gap: 5px; min-width: 0; font-size: .82rem; }
+.account-recent-controls select { width: 100%; color: #f4edff; background: #141727; border: 1px solid #5e5377; border-radius: 8px; padding: 8px; font: inherit; }
+.account-recent .account-list { margin: 0 12px 8px; }

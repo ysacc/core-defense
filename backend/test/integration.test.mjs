@@ -74,7 +74,7 @@ before(async () => {
   await db.query(`WITH admin AS (INSERT INTO profiles(auth_subject) VALUES ($1) RETURNING id)
     INSERT INTO admin_users(profile_id) SELECT id FROM admin`, [admin]);
   app = createApp(pool, async token => {
-    if (![player, other, admin, 'gomoku-host', 'gomoku-guest', 'siege-host', 'siege-guest', 'daily-mission-player'].includes(token)) throw new Error('Invalid test token');
+    if (![player, other, admin, 'gomoku-host', 'gomoku-guest', 'siege-host', 'siege-guest', 'daily-mission-player', 'recent-history-fixture'].includes(token)) throw new Error('Invalid test token');
     return token;
   }, {
     shrinkMeToken:'test-token',
@@ -593,4 +593,23 @@ test('admin imports own and authorized third-party URLs without shortening or du
   assert.equal(authorized.data.ownership,'third-party');
   const {data:{resources}}=await request('GET','/api/admin/shrinkme',admin);
   assert.equal(resources.filter(item=>item.slug===a.data.slug).length,1);
+});
+
+test('recent account activity selects the last record per game before applying any display filters', async () => {
+  const subject='recent-history-fixture';
+  await request('GET','/api/me',subject);
+  const {rows:[profile]}=await db.query('SELECT id FROM profiles WHERE auth_subject=$1',[subject]);
+  for (const [game,hours,score,closed] of [['2048',1,15,false],['2048',2,300,true],['snake',73,42,true]]) {
+    await db.query(`INSERT INTO game_sessions(profile_id,game_slug,started_at,ended_at)
+      VALUES($1,$2,now()-($3::int*interval '1 hour'),
+      CASE WHEN $4::boolean THEN now()-($3::int*interval '1 hour')+interval '1 minute' END)`,[profile.id,game,hours,closed]);
+    await db.query(`INSERT INTO leaderboards(profile_id,game_slug,score,created_at,verified)
+      VALUES($1,$2,$3,now()-($4::int*interval '1 hour'),$5)`,[profile.id,game,score,hours,closed]);
+  }
+  const sessions=await request('GET','/api/me/sessions?view=recent-games',subject);
+  assert.deepEqual(sessions.data.map(row=>[row.game_slug,Boolean(row.ended_at)]),[['2048',false]]);
+  const scores=await request('GET','/api/me/scores?view=recent-games',subject);
+  assert.deepEqual(scores.data.map(row=>[row.game_slug,row.score,row.verified]),[['2048','15',false]]);
+  assert.equal((await request('GET','/api/me/scores',subject)).data.length,3);
+  assert.equal((await request('GET','/api/me/sessions?view=recent-games')).status,401);
 });

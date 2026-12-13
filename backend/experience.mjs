@@ -42,8 +42,12 @@ export function installExperience({ pool, route, authenticate, admin, walletOper
     return session ?? fail(404,'session_not_found');
   });
   route('GET','/api/me/sessions',authenticate,null,null,req => rows(pool,`
-    SELECT id,game_slug,started_at,ended_at FROM game_sessions WHERE profile_id=$1
-    ORDER BY started_at DESC,id LIMIT 50`,[req.profile]));
+    ${req.query.view === 'recent-games' ? `SELECT * FROM (
+      SELECT DISTINCT ON (game_slug) id,game_slug,started_at,ended_at FROM game_sessions
+      WHERE profile_id=$1 AND started_at BETWEEN now()-interval '72 hours' AND now()
+      ORDER BY game_slug,started_at DESC,id
+    ) AS recent ORDER BY started_at DESC,id` : `SELECT id,game_slug,started_at,ended_at FROM game_sessions WHERE profile_id=$1
+    ORDER BY started_at DESC,id LIMIT 50`}`,[req.profile]));
   route('GET','/api/activity/popular',null,null,null,() => rows(pool,`
     SELECT s.game_slug,count(*)::int AS plays FROM game_sessions s JOIN games g ON g.slug=s.game_slug
     WHERE g.published AND s.ended_at-s.started_at BETWEEN interval '10 seconds' AND interval '4 hours'

@@ -204,7 +204,11 @@ export function createApp(pool, verify, { origin, adsensePublisher = null, adste
       return reply.code(201).send(submitted);
     });
   route('GET', '/api/me/scores', authenticate, null, null, req =>
-    rows(pool, `SELECT id::text,game_slug,score::text,verified,created_at FROM leaderboards
+    rows(pool, req.query.view === 'recent-games' ? `SELECT id::text,game_slug,score::text,verified,created_at FROM (
+      SELECT DISTINCT ON (game_slug) id,game_slug,score,verified,created_at FROM leaderboards
+      WHERE profile_id=$1 AND created_at BETWEEN now()-interval '72 hours' AND now()
+      ORDER BY game_slug,created_at DESC,id DESC
+    ) AS recent ORDER BY created_at DESC,id DESC` : `SELECT id::text,game_slug,score::text,verified,created_at FROM leaderboards
       WHERE profile_id=$1 ORDER BY id DESC LIMIT 100`, [req.profile]));
 
   route('GET', '/api/me/wallet', authenticate, null, null, async req => {

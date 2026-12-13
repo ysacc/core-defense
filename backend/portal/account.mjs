@@ -65,7 +65,7 @@ const gameTitles = new Map(games.map(game => {
   return [slug.replace(/\.html$/, ''), game.title];
 }));
 const formatNumber = new Intl.NumberFormat('es');
-const formatDate = new Intl.DateTimeFormat('es', { dateStyle: 'medium' });
+const formatDate = new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeZone:'America/Lima' });
 const gameTitle = slug => gameTitles.get(slug) ?? slug.replaceAll('-', ' ');
 function row(li, label, detail, emphasis = false) {
   const title = document.createElement(emphasis ? 'strong' : 'span');
@@ -74,7 +74,7 @@ function row(li, label, detail, emphasis = false) {
   meta.textContent = detail;
   li.append(title, meta);
 }
-function list(id, values, render) {
+function list(id, values, render, emptyText) {
   const entries = values.map(value => {
     const li = document.createElement('li');
     render(li, value);
@@ -83,10 +83,34 @@ function list(id, values, render) {
   if (!entries.length) {
     const li = document.createElement('li');
     li.className = 'account-empty';
-    li.textContent = ({history:'Aún no tienes movimientos.',scores:'Aún no has enviado puntuaciones.',inventory:'Aún no tienes artículos.',achievements:'Todavía no has desbloqueado logros.',sessions:'Aún no tienes partidas registradas.'}[id] || 'Sin actividad.');
+    li.textContent = emptyText ?? ({history:'Aún no tienes movimientos.',scores:'Aún no has enviado puntuaciones.',inventory:'Aún no tienes artículos.',achievements:'Todavía no has desbloqueado logros.',sessions:'Aún no tienes partidas registradas.'}[id] || 'Sin actividad.');
     entries.push(li);
   }
   $(id).replaceChildren(...entries);
+}
+
+function recentActivity(id, values, dateKey, stateOf, render) {
+  const now = Date.now();
+  const cutoff = now - 72 * 60 * 60 * 1000;
+  const recent = values.map(entry => ({entry, time:Date.parse(entry[dateKey])}))
+    .filter(({time}) => time >= cutoff && time <= now)
+    .sort((a,b) => b.time - a.time);
+  const latest = new Map();
+  for (const {entry} of recent) if (!latest.has(entry.game_slug)) latest.set(entry.game_slug, entry);
+  const game = $(id+'-game'), state = $(id+'-state');
+  const selected = game.value;
+  game.replaceChildren(new Option('Todos los juegos',''), ...[...latest.keys()]
+    .sort((a,b) => gameTitle(a).localeCompare(gameTitle(b),'es'))
+    .map(slug => new Option(gameTitle(slug),slug)));
+  game.value = latest.has(selected) ? selected : '';
+  function update() {
+    const filtered = [...latest.values()].filter(entry =>
+      (!game.value || entry.game_slug === game.value) && (!state.value || stateOf(entry) === state.value));
+    $(id+'-count').textContent = String(filtered.length);
+    list(id, filtered, render, latest.size ? 'No hay resultados para estos filtros.' : 'Sin actividad en los últimos 3 días.');
+  }
+  game.onchange = state.onchange = update;
+  update();
 }
 
 function action(label, operation) {
@@ -197,13 +221,13 @@ async function refresh() {
   updateAvatar(profile.avatar);
   $('signed-in').hidden = false;
   const [wallet, history, scores, shop, purchases, rules, totals, activity, sessions, mission] = await Promise.all([
-    api('/me/wallet'), api('/me/wallet/transactions'), api('/me/scores'),
+    api('/me/wallet'), api('/me/wallet/transactions'), api('/me/scores?view=recent-games'),
     api('/shop', { authenticated: false }), api('/me/purchases').then(items => {
       ownedAvatars = new Set(items.map(item => item.item_slug));
       if (avatarDialog.open) previewAvatar(selectedAvatar);
       return items;
     }), api('/rewards', { authenticated: false }),
-    api('/me/wallet/totals'), api('/me/activity'), api('/me/sessions'), api('/me/daily'),
+    api('/me/wallet/totals'), api('/me/activity'), api('/me/sessions?view=recent-games'), api('/me/daily'),
   ]);
   $('balance').textContent = formatNumber.format(wallet.balance) + ' NC';
   $('credit-totals').textContent = formatNumber.format(totals.earned) + ' NC obtenidos · ' + formatNumber.format(totals.spent) + ' NC utilizados';
@@ -211,7 +235,7 @@ async function refresh() {
   $('activity-xp').textContent = formatNumber.format(activity.xp) + ' XP';
   $('activity-finished').textContent = formatNumber.format(activity.finished);
   list('achievements', activity.achievements, (li, achievement) => { li.textContent = achievement; });
-  list('sessions', sessions, (li, entry) => {
+  recentActivity('sessions', sessions, 'started_at', entry => entry.ended_at ? 'finished' : 'open', (li, entry) => {
     const state = entry.ended_at ? 'Finalizada' : 'Sin cierre';
     row(li, gameTitle(entry.game_slug), formatDate.format(new Date(entry.started_at)) + ' · ' + state, true);
   });
@@ -229,9 +253,9 @@ async function refresh() {
     row(li, (gain ? '+' : '') + amount + ' NC', formatDate.format(new Date(entry.created_at)), true);
     if (gain) li.firstElementChild.classList.add('account-gain');
   });
-  list('scores', scores, (li, score) => {
+  recentActivity('scores', scores, 'created_at', score => score.verified ? 'verified' : 'pending', (li, score) => {
     row(li, gameTitle(score.game_slug), formatNumber.format(score.score) + ' pts · ' +
-      (score.verified ? 'Verificada' : 'En revisión'), true);
+      (score.verified ? 'Verificada' : 'En revisión') + ' · ' + formatDate.format(new Date(score.created_at)), true);
     for (const rule of rules.filter(rule => score.verified && (!rule.game_slug || rule.game_slug === score.game_slug))) {
       li.append(' ', action('Reclamar ' + rule.credits + ' NC', async () => {
         await api('/rewards/' + rule.slug + '/claim', { method: 'POST', body: { scoreId: score.id } });

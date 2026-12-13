@@ -459,6 +459,7 @@ test('the account dashboard uses desktop width and fits on mobile',async({page})
     }});
     return route.fulfill({json:{token:'fixture.player.token'}});
   });
+  const hoursAgo=hours=>new Date(Date.now()-hours*3_600_000).toISOString();
   const payloads={
     '/api/me':{display_name:'Jugador Nexus',avatar:'nova',role:'player'},
     '/api/me/purchases':[{item_slug:'avatar-orbit'}],
@@ -466,8 +467,13 @@ test('the account dashboard uses desktop width and fits on mobile',async({page})
     '/api/me/wallet/transactions':[{amount:'10',created_at:'2026-12-07T12:00:00Z'}],
     '/api/me/wallet/totals':{earned:'10',spent:'0'},
     '/api/me/activity':{level:1,xp:60,finished:6,achievements:['Exploración']},
-    '/api/me/sessions':[{game_slug:'click-sprint',started_at:'2026-12-07T12:00:00Z',ended_at:'2026-12-07T12:01:00Z'}],
-    '/api/me/scores':[{game_slug:'click-sprint',score:'60',verified:false}],
+    '/api/me/sessions':[
+      {game_slug:'click-sprint',started_at:hoursAgo(3),ended_at:hoursAgo(2)},
+      {game_slug:'click-sprint',started_at:hoursAgo(1),ended_at:null},
+      {game_slug:'2048',started_at:hoursAgo(73),ended_at:hoursAgo(72)}],
+    '/api/me/scores':[
+      {game_slug:'click-sprint',score:'100',verified:true,created_at:hoursAgo(2)},
+      {game_slug:'click-sprint',score:'60',verified:false,created_at:hoursAgo(1)}],
     '/api/me/daily':{credits:10,eligible:true,claimed:false},
   };
   await page.route('**/api/**',route=>{
@@ -488,6 +494,16 @@ test('the account dashboard uses desktop width and fits on mobile',async({page})
   await expect(page.locator('#balance')).toHaveText('10 NC');
   await expect(page.locator('#sessions')).toContainText('Click Sprint');
   await expect(page.locator('#scores')).toContainText('60 pts');
+  await expect(page.locator('#sessions li')).toHaveCount(1);
+  await expect(page.locator('#scores li')).toHaveCount(1);
+  await expect(page.locator('#sessions')).toBeHidden();
+  await page.locator('#sessions-panel summary').click();
+  await page.locator('#sessions-state').selectOption('finished');
+  await expect(page.locator('#sessions')).toHaveText('No hay resultados para estos filtros.');
+  await page.locator('#sessions-state').selectOption('open');
+  await page.locator('#sessions-game').selectOption('click-sprint');
+  await expect(page.locator('#sessions')).toContainText('Sin cierre');
+  await page.locator('#sessions-panel summary').click();
   await expect(page.locator('#activity-xp')).toHaveText('60 XP');
   const heading=await page.getByRole('heading',{name:'Mi espacio Nexus'}).boundingBox();
   const header=await page.locator('header').boundingBox();
