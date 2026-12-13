@@ -6,13 +6,26 @@ const playgamaExportOrigins = {
   'mr-racer-car-racing': 'mrracer.online',
 };
 
+// Provider overrides can outlive a catalog import. Keep removed horror titles out of both sources.
+const removedHorrorGames = new Set([
+  '99-nights-in-the-forest-horror-multiplayer',
+  '99-nights-in-the-forest-with-noob-and-pro',
+  'animal-clinic-anomaly',
+  'backrooms-exit-protocol-0',
+  'dead-land-survival',
+  'imposter-3d-online-horror',
+  'night-shift-rules',
+  'plants-vs-zombies-fusion-nightmare',
+  'zombie-space-episode-ii',
+]);
+
 export function partnerCatalog(env, imported = []) {
   if (env.PUBLIC_PARTNER_PILOT !== '1') return [];
   const input = JSON.parse(env.PUBLIC_PARTNER_GAMES || '[]');
   if (!Array.isArray(input) || input.length > 64) throw new Error('Se permiten hasta 64 juegos asociados.');
   const slugs = new Set();
   const records = [...input, ...imported.filter(game => !input.some(current => current?.slug === game.slug))];
-  return records.map(record => {
+  return records.filter(record => !removedHorrorGames.has(record?.slug)).map(record => {
     const {provider, slug, title, description, mode, url, sponsored=false, cover} = record;
     if (!Object.hasOwn(partnerProviders,provider) || !/^[a-z0-9-]{1,45}$/.test(slug) ||
         slugs.has(slug) || typeof title!=='string' || !title.trim() || title.length>80 ||
