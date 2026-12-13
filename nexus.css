@@ -21,8 +21,6 @@
 .tile figure.tile-placeholder{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 22%,var(--raised),var(--panel))}
 .tile-placeholder span{font-size:clamp(28px,7vw,46px);font-weight:850;color:var(--muted);letter-spacing:-.06em}
 .tile-copy h3{line-height:1.25;overflow-wrap:anywhere}
-.recommendation-links{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0 0 14px}
-.recommendation-links a{display:inline-block;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--panel)}
 @media(max-width:530px){.nexus .favorite-toggle{width:28px;height:28px;top:5px;right:5px;font-size:16px}}
 .nexus.aurora{--bg:#101f28;--panel:#1a3237;--raised:#254449;--border:#487371;--ink:#effff6;--muted:#b7d7d0}
 .nexus.aurora .feature{border-color:#639787}
@@ -430,36 +428,21 @@
   to { transform: translate(6%, -3%); opacity: 1; }
 }
 
-.nexus #main { position: relative; isolation: isolate; }
-.nexus #main::before {
+body.nexus { isolation: isolate; }
+body.nexus::before {
   content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: min(950px, 120vh);
+  position: fixed;
+  inset: 0;
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at 18% 26%, #9253e548 0%, transparent 46%),
-    radial-gradient(ellipse at 84% 15%, #24c9ef36 0%, transparent 42%),
-    radial-gradient(ellipse at 59% 72%, #ec53a02c 0%, transparent 48%);
+    radial-gradient(ellipse at 8% 12%, #9355ec42, transparent 48%),
+    radial-gradient(ellipse at 90% 22%, #16bbda36, transparent 49%),
+    radial-gradient(ellipse at 59% 92%, #e14ed735, transparent 43%);
 }
-.spotlight-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 12px;
-  margin-bottom: 12px;
-}
-.spotlight-heading #spotlight-title { margin: 0; }
-.nexus #ambient-toggle {
-  min-height: 36px;
-  padding: 4px 10px;
-  background: var(--panel);
-  border-color: var(--border);
-  color: var(--ink);
-  font-size: .8rem;
-}
+.nexus .topbar,
+.nexus .sidebar { background: color-mix(in srgb, var(--background) 88%, transparent); }
+
 .nexus #feature .feature-copy { padding-block-end: 68px; }
 .feature-controls {
   position: absolute;
@@ -491,10 +474,34 @@
 }
 .nexus .feature-controls button:is(:hover,:focus-visible) { background: #7051a0; }
 @media (prefers-reduced-motion: no-preference) {
-  .nexus #main::before { animation: catalog-lights 13s ease-in-out infinite alternate; }
-  .nexus.ambient-paused #main::before { animation-play-state: paused; }
+  body.nexus::before { animation: catalog-lights-in 4.5s ease-out both; }
+  @supports (animation-timeline: scroll()) {
+    body.nexus::before {
+      animation: catalog-lights-in 4.5s ease-out both, catalog-lights-drift linear both;
+      animation-timeline: auto, scroll(root block);
+    }
+  }
 }
-@keyframes catalog-lights {
-  from { transform: translateY(0); opacity: .65; }
-  to { transform: translateY(55px); opacity: 1; }
+@keyframes catalog-lights-in { from { opacity: .55; } to { opacity: 1; } }
+@keyframes catalog-lights-drift {
+  from { transform: scale(1.14) translate(3%, -4%); }
+  to { transform: scale(1.14) translate(-3%, 4%); }
+}
+
+.popular-controls { display: flex; flex-wrap: wrap; justify-content: end; gap: 5px; }
+.nexus .popular-controls button {
+  min-height: 44px;
+  border-radius: 9px;
+  background: var(--raised);
+  color: var(--ink);
+}
+.nexus .popular-controls button[aria-controls] {
+  min-width: 44px;
+  padding: 0;
+  font-size: 1.5rem;
+}
+.nexus .popular-controls button:disabled { opacity: .45; cursor: default; }
+.nexus #popular-games { scroll-snap-type: x mandatory; scroll-padding-inline: 4px; scrollbar-width: none; }
+@media (max-width: 480px) {
+  .discovery-popular .discovery-heading { flex-wrap: wrap; }
 }

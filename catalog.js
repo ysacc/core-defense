@@ -163,14 +163,30 @@ function stepFeatured(direction) {
 $('feature-prev').addEventListener('click', () => stepFeatured(-1));
 $('feature-next').addEventListener('click', () => stepFeatured(1));
 
-const ambientToggle = $('ambient-toggle');
-const syncAmbientToggle = () => { ambientToggle.hidden = reducedMotion.matches; };
-ambientToggle.addEventListener('click', () => {
-  const paused = document.body.classList.toggle('ambient-paused');
-  ambientToggle.textContent = paused ? 'Reanudar fondo' : 'Pausar fondo';
-});
-reducedMotion.addEventListener('change', syncAmbientToggle);
-syncAmbientToggle();
+const popularStrip = $('popular-games');
+const popularPrev = $('popular-prev');
+const popularNext = $('popular-next');
+
+function updatePopularControls() {
+  popularPrev.disabled = popularStrip.scrollLeft <= 1;
+  popularNext.disabled = popularStrip.scrollLeft + popularStrip.clientWidth >= popularStrip.scrollWidth - 1;
+}
+
+function stepPopular(direction) {
+  const card = popularStrip.firstElementChild;
+  if (!card) return;
+  const gap = Number.parseFloat(getComputedStyle(popularStrip).columnGap) || 0;
+  const stride = card.offsetWidth + gap;
+  const cardsPerStep = Math.max(1, Math.floor(popularStrip.clientWidth / stride));
+  const max = popularStrip.scrollWidth - popularStrip.clientWidth;
+  const left = Math.min(max, Math.max(0, popularStrip.scrollLeft + direction * cardsPerStep * stride));
+  popularStrip.scrollTo({left, behavior:reducedMotion.matches ? 'instant' : 'smooth'});
+}
+
+popularPrev.addEventListener('click', () => stepPopular(-1));
+popularNext.addEventListener('click', () => stepPopular(1));
+popularStrip.addEventListener('scroll', updatePopularControls, {passive:true});
+new ResizeObserver(updatePopularControls).observe(popularStrip);
 
 function renderDiscovery(visible) {
   const spotlight = featuredSlugs.map(slug => games.find(game => game.slug === slug)).filter(Boolean).slice(0, 4);
@@ -193,7 +209,8 @@ function renderDiscovery(visible) {
   $('continue-playing').hidden = !visible || !recent.length;
   $('continue-games').replaceChildren(...recent.map(discoveryCard));
   $('popular-shelf').hidden = !visible || !popular.length;
-  $('popular-games').replaceChildren(...popular.map(discoveryCard));
+  popularStrip.replaceChildren(...popular.map(discoveryCard));
+  updatePopularControls();
 }
 
 function render() {
@@ -214,15 +231,6 @@ function render() {
     popular:'Aún no hay suficientes partidas registradas.',
     recent: 'No hay juegos recientes para mostrar.',
   }[filter] ?? 'No encontramos juegos con esos filtros.', 'empty-message'));
-  const last = games.find(game => game.slug === history[0]);
-  const suggestions = last ? games.filter(game => game.slug !== last.slug && game.category === last.category).slice(0,4) : [];
-  $('recommendations').hidden = !suggestions.length || Boolean(query || category || filter !== 'all');
-  $('related').replaceChildren(...suggestions.map(game=>{
-    const row=node('li'), link=node('a',game.title);
-    link.href=game.url;
-    row.append(link);
-    return row;
-  }));
 }
 
 function renderCategories() {

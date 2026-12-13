@@ -64,10 +64,7 @@
         <div class="discovery-strip" id="continue-games"></div>
       </section>
       <section id="spotlight" aria-labelledby="spotlight-title">
-        <div class="spotlight-heading">
-          <h1 id="spotlight-title">Juegos gratis online</h1>
-          <button type="button" id="ambient-toggle" hidden>Pausar fondo</button>
-        </div>
+        <h1 id="spotlight-title">Juegos gratis online</h1>
         <div class="spotlight-grid">
           <article class="feature" id="feature" aria-roledescription="carrusel" aria-label="Juegos destacados">
             <img src="/art/overdrive-hero.webp" srcset="/art/overdrive-hero-small.webp 750w, /art/overdrive-hero.webp 1421w" sizes="(max-width: 620px) calc(100vw - 24px), 50vw" alt="" fetchpriority="high" width="1421" height="800">
@@ -107,10 +104,14 @@
           </details>
         </div>
       </section>
-      <section class="discovery-shelf discovery-popular" id="popular-shelf" aria-labelledby="popular-title" hidden>
+      <section class="discovery-shelf discovery-popular" id="popular-shelf" aria-roledescription="carrusel" aria-labelledby="popular-title" hidden>
         <div class="discovery-heading">
           <h2 id="popular-title">Juegos populares</h2>
-          <button id="browse-popular" type="button">Ver todos →</button>
+          <div class="popular-controls">
+            <button id="popular-prev" type="button" aria-label="Juegos populares anteriores" aria-controls="popular-games" disabled>‹</button>
+            <button id="popular-next" type="button" aria-label="Más juegos populares" aria-controls="popular-games" disabled>›</button>
+            <button id="browse-popular" type="button">Ver todos →</button>
+          </div>
         </div>
         <div class="discovery-strip" id="popular-games"></div>
       </section>
@@ -121,9 +122,7 @@
       <div class="tiles" id="games" aria-busy="true"><!-- initial-catalog --></div>
       <!-- creator-tile -->
       <noscript><p>Los juegos necesitan JavaScript. Puedes consultar las fichas y sus instrucciones aquí.</p></noscript>
-      <section id="recommendations" hidden><div class="section-heading"><h2>También te puede gustar</h2></div><ul class="recommendation-links" id="related"></ul></section>
       <section id="partners" hidden><div class="section-heading"><h2>Recomendaciones externas</h2></div><ul></ul></section>
-      <!-- category-directory -->
       <section data-ad-slot="home-bottom" hidden></section>
     </main>
   </div>
