@@ -6,7 +6,7 @@
 <link rel="apple-touch-icon" href="/inicio/icon-192.png">
 <link rel="icon" href="/inicio/icon-192.png">
 <link rel="stylesheet" href="/inicio/inicio.css"><script type="module" src="/inicio/install.mjs"></script><script defer src="/nexo-common.js?v=5"></script></head>
-<body>
+<body class="district-home">
 <header class="district-header">
   <a class="district-brand" href="https://nexodistrito.lat/"><span aria-hidden="true">N</span>NexoDistrito</a>
   <nav aria-label="Ecosistema">
@@ -21,7 +21,7 @@
 <main>
   <section class="district-intro">
     <h1>NexoDistrito</h1>
-    <p>Juega, descubre tu próxima serie o ponte al día con tus temas favoritos.</p>
+    <p>Juega, mira y lee en un solo lugar.</p>
   </section>
   <section class="district-install" id="instalar" aria-labelledby="district-install-title">
     <img src="/inicio/icon-192.png" alt="" width="52" height="52">
@@ -33,44 +33,46 @@
       <span class="district-install-download" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3v12m-4-4 4 4 4-4M4 15v5h16v-5"/></svg></span>
       Instala ya
     </button>
-    <details id="district-install-guide">
-      <summary>Cómo instalar</summary>
-      <dl>
-        <div><dt>Android · Chrome</dt><dd>Abre el menú ⋮ y toca «Añadir a pantalla de inicio» o «Instalar».</dd></div>
-        <div><dt>iPhone o iPad · Safari</dt><dd>Toca «Compartir» y luego «Añadir a pantalla de inicio».</dd></div>
-        <div><dt>PC o Mac</dt><dd>En Chrome o Edge, busca «Instalar» en el menú. En Safari para Mac, usa «Archivo → Añadir al Dock».</dd></div>
-      </dl>
-    </details>
+    <button id="district-guide-button" type="button" aria-haspopup="dialog">Cómo instalar</button>
   </section>
   <nav class="district-grid" aria-label="Explora NexoDistrito">
     <a class="district-card district-games" href="https://games.nexodistrito.lat/">
       <img src="/art/overdrive-hero.webp" alt="" width="1421" height="800" fetchpriority="high">
-      <div><span>Arcade Nexus</span><h2>Juegos gratis online</h2><p>Juega en el navegador, supera tus marcas o invita a alguien a una partida.</p><strong>Jugar <span aria-hidden="true">↗</span></strong></div>
+      <div><span>Arcade Nexus</span><h2>Juegos gratis</h2><p>Juega en el navegador y supera tus marcas.</p><strong>Jugar <span aria-hidden="true">↗</span></strong></div>
     </a>
     <a class="district-card district-anime" href="https://anime.nexodistrito.lat/">
       <img src="/inicio/anime.webp" alt="" width="768" height="512">
-      <div><h2>Anime</h2><p>Explora series por género y descubre dónde verlas.</p><strong>Ver catálogo <span aria-hidden="true">↗</span></strong></div>
+      <div><h2>Anime</h2><p>Encuentra series y dónde verlas.</p><strong>Ver catálogo <span aria-hidden="true">↗</span></strong></div>
     </a>
     <a class="district-card district-manga" href="https://manga.nexodistrito.lat/">
       <img src="/inicio/manga.webp" alt="" width="768" height="512">
-      <div><h2>Manga y Manhwa</h2><p>Encuentra obras y sus ediciones oficiales.</p><strong>Explorar obras <span aria-hidden="true">↗</span></strong></div>
+      <div><h2>Manga y Manhwa</h2><p>Descubre obras y lee capítulos.</p><strong>Explorar obras <span aria-hidden="true">↗</span></strong></div>
     </a>
     <a class="district-card district-news" href="https://news.nexodistrito.lat/">
       <img src="/inicio/noticias.webp" alt="" width="768" height="512">
-      <div><h2>Noticias</h2><p>Guías sobre anime, videojuegos y tecnología.</p><strong>Leer publicaciones <span aria-hidden="true">↗</span></strong></div>
+      <div><h2>Noticias</h2><p>Anime, videojuegos y tecnología.</p><strong>Leer publicaciones <span aria-hidden="true">↗</span></strong></div>
     </a>
-    <a class="district-card district-games" href="https://wikigames.nexodistrito.lat/">
+    <a class="district-card district-wiki" href="https://wikigames.nexodistrito.lat/">
       <img src="/art/chess-pro.webp" alt="" width="768" height="432" loading="lazy">
-      <div><h2>WikiGames</h2><p>Consulta guías, estrategias y videos de tus juegos favoritos.</p><strong>Ver guías <span aria-hidden="true">↗</span></strong></div>
+      <div><h2>WikiGames</h2><p>Guías y estrategias de videojuegos.</p><strong>Ver guías <span aria-hidden="true">↗</span></strong></div>
     </a>
   </nav>
 </main>
 <footer class="district-footer">
-  <div class="district-footer-brand"><span aria-hidden="true">N</span><strong>NexoDistrito</strong></div>
   <nav aria-label="Información del sitio">
-    <a href="/apoya/">Apoyar a Shami Gameplays</a>
-    <button type="button" data-nexo-cookie-settings hidden>Preferencias de cookies</button>
+    <a class="district-support" href="/apoya/">Apoyar</a>
+    <button type="button" data-nexo-cookie-settings aria-label="Preferencias de cookies" hidden>Cookies</button>
     <a href="https://games.nexodistrito.lat/privacidad/">Privacidad</a>
   </nav>
 </footer>
-<script defer src="/kofi-widget.js"></script></body></html>
+<dialog id="district-install-guide" class="district-install-guide" aria-labelledby="district-guide-title">
+  <h2 id="district-guide-title">Cómo instalar NexoDistrito</h2>
+  <dl>
+    <div><dt>Android · Chrome</dt><dd>En el menú ⋮, toca «Añadir a pantalla de inicio» o «Instalar».</dd></div>
+    <div><dt>iPhone o iPad · Safari</dt><dd>Toca «Compartir» y luego «Añadir a pantalla de inicio».</dd></div>
+    <div><dt>PC o Mac</dt><dd>En Chrome o Edge busca «Instalar» en el menú. En Safari para Mac usa «Archivo → Añadir al Dock».</dd></div>
+  </dl>
+  <form method="dialog"><button type="submit" autofocus>Cerrar</button></form>
+</dialog>
+<div class="district-consent-host" data-nexo-consent-host></div>
+</body></html>
