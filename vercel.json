@@ -7,14 +7,6 @@
     {
       "source": "/r/:code",
       "destination": "/invite"
-    },
-    {
-      "source": "/identity/:path*",
-      "destination": "https://br-square-recipe-bbd2biyf-arcadenexus.compute.c-15.us-east-1.aws.neon.tech/identity/:path*"
-    },
-    {
-      "source": "/api/:path*",
-      "destination": "https://br-square-recipe-bbd2biyf-arcadenexus.compute.c-15.us-east-1.aws.neon.tech/api/:path*"
     }
   ],
   "headers": [

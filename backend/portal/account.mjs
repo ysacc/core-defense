@@ -4,6 +4,12 @@ import games from '../../catalog-data.mjs';
 
 const $ = id => document.getElementById(id);
 const accountUrl = new URL(location.href);
+const gameOrigin = ['nexodistrito.lat','games.nexodistrito.lat'].includes(location.hostname) ? 'https://games.nexodistrito.lat' : location.origin;
+if (gameOrigin !== location.origin) {
+  for (const link of document.querySelectorAll('a[href^="/tienda/"], a[href^="/desafio/"]')) {
+    link.href = new URL(link.getAttribute('href'),gameOrigin).href;
+  }
+}
 const afterLogin = accountUrl.searchParams.get('chess');
 const returnOrigins = new Set([
   'https://nexodistrito.lat',
@@ -19,7 +25,7 @@ function safeReturnUrl(value) {
     const target = new URL(value,location.origin);
     const localDevelopment = ['localhost','127.0.0.1'].includes(location.hostname) &&
       target.protocol === 'http:' && ['localhost','127.0.0.1'].includes(target.hostname);
-    if (target.username || target.password ||
+    if (/^\/(?:api|identity|cuenta)(?:\/|$)/i.test(target.pathname) || target.username || target.password ||
         (!returnOrigins.has(target.origin) && !localDevelopment) ||
         (target.protocol !== 'https:' && !localDevelopment)) return null;
     return target.href;
@@ -34,11 +40,11 @@ const targetGames = new Map([
   ['gomoku','/juegos/gomoku/'],
   ['cuatro-en-linea','/juegos/cuatro-en-linea/'],
 ]);
-const chessUrl = new URL(targetGames.get(accountUrl.searchParams.get('game')) ?? '/chess-pro/', location.origin);
+const chessUrl = new URL(targetGames.get(accountUrl.searchParams.get('game')) ?? '/chess-pro/', gameOrigin);
 chessUrl.searchParams.set('mode', 'online');
 if (/^(?:[a-fA-F0-9-]{36}|[A-Za-z0-9_-]{12})$/.test(afterLogin ?? '')) chessUrl.searchParams.set('room', afterLogin);
-const localReturnUrl=accountUrl.searchParams.get('daily')==='1'?new URL('/desafio/',location.origin):
-  accountUrl.searchParams.get('store')==='1'?new URL('/tienda/',location.origin):afterLogin!==null?chessUrl:null;
+const localReturnUrl=accountUrl.searchParams.get('daily')==='1'?new URL('/desafio/',gameOrigin):
+  accountUrl.searchParams.get('store')==='1'?new URL('/tienda/',gameOrigin):afterLogin!==null?chessUrl:null;
 const returnUrl=accountUrl.searchParams.has('returnTo')
   ? safeReturnUrl(accountUrl.searchParams.get('returnTo')) : localReturnUrl;
 async function returnToSite() {

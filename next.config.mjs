@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { serviceOrigin } from './backend/portal/district-sites.mjs';
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 
@@ -9,6 +10,14 @@ const nextConfig = {
   reactStrictMode: true,
   trailingSlash: true,
   skipTrailingSlashRedirect: true,
+  async redirects() {
+    return ['cuenta','admin'].map(section=>({
+      source:'/'+section+'/',
+      has:[{type:'host',value:'games\\.nexodistrito\\.lat'}],
+      destination:'https://nexodistrito.lat/'+section+'/',
+      permanent:false,
+    }));
+  },
   async rewrites() {
     const beforeFiles = [
       ...[['/', 'index.html'], ['/robots.txt', 'robots.txt'], ['/sitemap.xml', 'sitemap.xml'], ['/district-sw.js', 'worker.js']].map(([source, file]) => ({
@@ -20,18 +29,12 @@ const nextConfig = {
       { source: '/overdrive/', destination: '/overdrive.html' },
       { source: '/:section((?!api(?:/|$)|identity(?:/|$))[^/]+?)/:segments*/', destination: '/:section/:segments*/index.html' },
     ];
-    if (process.env.NODE_ENV === 'development') {
-      beforeFiles.push({
-        source: '/identity/:path*',
-        destination: 'http://localhost:3000/identity/:path*',
-      });
-      beforeFiles.push({
-        source: '/api/:path*',
-        destination: 'http://localhost:3000/api/:path*',
-      });
-    }
-
-    return { beforeFiles, afterFiles: [], fallback: [] };
+    const backend = process.env.NODE_ENV === 'development' ? 'http://localhost:3000' : serviceOrigin;
+    const afterFiles = [
+      { source: '/identity/:path*', destination: backend+'/identity/:path*' },
+      { source: '/api/:path*', destination: backend+'/api/:path*' },
+    ];
+    return { beforeFiles, afterFiles, fallback: [] };
   },
 };
 

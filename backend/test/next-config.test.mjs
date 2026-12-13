@@ -32,13 +32,14 @@ test('proxies development API requests only to the local backend', async () => {
     process.env.NODE_ENV = 'development';
     const development = await nextConfig.rewrites();
     assert.equal(
-      development.beforeFiles.find(({ source }) => source === '/api/:path*')?.destination,
+      development.afterFiles.find(({ source }) => source === '/api/:path*')?.destination,
       'http://localhost:3000/api/:path*',
     );
 
     process.env.NODE_ENV = 'production';
     const production = await nextConfig.rewrites();
     assert.equal(production.beforeFiles.some(({ source }) => source === '/api/:path*'), false);
+    assert.match(production.afterFiles.find(({ source }) => source === '/api/:path*').destination,/\.neon\.tech\/api\//);
   } finally {
     if (previousEnvironment === undefined) delete process.env.NODE_ENV;
     else process.env.NODE_ENV = previousEnvironment;

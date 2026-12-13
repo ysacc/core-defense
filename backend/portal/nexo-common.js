@@ -1,6 +1,11 @@
 (() => {
   const homeOrigin = 'https://nexodistrito.lat';
   const gamesOrigin = 'https://games.nexodistrito.lat';
+  const centralSession = location.origin === homeOrigin || location.origin === gamesOrigin
+    || /^(anime|manga|news|wikigames)\.nexodistrito\.lat$/.test(location.hostname);
+  const accountOrigin = centralSession ? homeOrigin : location.origin;
+  const sessionUrl = centralSession ? new URL('/identity/ecosystem-session/',homeOrigin).href : '/identity/get-session';
+  const logoutUrl = centralSession ? sessionUrl : '/identity/sign-out';
   const analyticsContainer = 'GTM-T5SSLH97';
   const consentCookie = 'nexo_consent_v1';
   const productionOrigins = new Set([
@@ -200,7 +205,7 @@
   }
 
   function loginUrl() {
-    const target = new URL('/cuenta/',gamesOrigin);
+    const target = new URL('/cuenta/',accountOrigin);
     target.searchParams.set('returnTo',returnTarget());
     return target.href;
   }
@@ -229,7 +234,7 @@
       const menu = document.createElement('div');
       menu.className = 'nexo-account-menu';
       const accountLink = document.createElement('a');
-      accountLink.href = new URL('/cuenta/',gamesOrigin).href;
+      accountLink.href = new URL('/cuenta/',accountOrigin).href;
       accountLink.textContent = 'Abrir mi cuenta';
       const signOut = document.createElement('button');
       signOut.type = 'button';
@@ -237,9 +242,9 @@
       signOut.addEventListener('click',async()=>{
         signOut.disabled = true;
         try {
-          const response = await fetch('/identity/sign-out',{
+          const response = await fetch(logoutUrl,{
             method:'POST',
-            credentials:'same-origin',
+            credentials:centralSession ? 'include' : 'same-origin',
             cache:'no-store',
             headers:{'content-type':'application/json','accept':'application/json'},
             body:'{}',
@@ -289,11 +294,10 @@
   async function refreshSession() {
     if (!mount || checkingSession) return;
     checkingSession = true;
-    sessionState = 'checking';
-    renderAccount();
+    const previousState = sessionState;
     try {
-      const response = await fetch('/identity/get-session',{
-        credentials:'same-origin',
+      const response = await fetch(sessionUrl,{
+        credentials:centralSession ? 'include' : 'same-origin',
         cache:'no-store',
         headers:{accept:'application/json'},
       });
@@ -304,7 +308,10 @@
         if (!response.ok) throw new Error(`Consulta de sesión fallida (${response.status}).`);
         const body = await response.text();
         const session = body ? JSON.parse(body) : null;
-        if (session === null) {
+        if (centralSession && typeof session?.signedIn === 'boolean') {
+          currentUser = session.signedIn;
+          sessionState = currentUser ? 'signed-in' : 'guest';
+        } else if (session === null) {
           currentUser = null;
           sessionState = 'guest';
         } else if (Object.hasOwn(session,'user')) {
@@ -321,7 +328,7 @@
       console.error('NexoDistrito: no se pudo consultar la sesión.',error);
     } finally {
       checkingSession = false;
-      renderAccount();
+      if (sessionState !== previousState) renderAccount();
     }
   }
 

@@ -1,5 +1,29 @@
 import { api, session } from './auth-client.mjs';
 
+const iconPaths = {
+  overview:'M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z',
+  catalog:'M4 5h16v14H4zm4 4h8m-8 5h8',
+  ads:'M3 5h18v14H3zm5 9 3-4 3 4m-5-1h4m4-3h2v4h-2',
+  operations:'M12 3 3 7v5c0 5 5 8 9 9 4-1 9-4 9-9V7zm-3 9 2 2 4-4',
+  globe:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2c6 6 6 14 0 20-6-6-6-14 0-20Z',
+};
+
+function icon(name) {
+  const ns='http://www.w3.org/2000/svg', svg=document.createElementNS(ns,'svg'), path=document.createElementNS(ns,'path');
+  svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('width','18');
+  svg.setAttribute('height','18');
+  svg.setAttribute('aria-hidden','true');
+  path.setAttribute('d',iconPaths[name]);
+  path.setAttribute('fill','none');
+  path.setAttribute('stroke','currentColor');
+  path.setAttribute('stroke-width','1.65');
+  path.setAttribute('stroke-linejoin','round');
+  path.setAttribute('stroke-linecap','round');
+  svg.append(path);
+  return svg;
+}
+
 const $ = id => document.getElementById(id);
 const sections = [
   { title:'Monetización', path:'/admin/monetization', summary:true },
@@ -38,12 +62,13 @@ const sections = [
   { title:'Errores', path:'/admin/errors' },
   { title:'Auditoría', path:'/admin/audit' },
   { title:'ShrinkMe', path:'/admin/shrinkme', shortener:true },
+  { title:'Estado del ecosistema', path:'/ecosystem-admin/', overview:true },
 ];
 const navigation = [
-  {label:'Resumen', sections:[0,2,4,5,6]},
-  {label:'Catálogo y comunidad', sections:[7,8,9,10,11,12]},
-  {label:'Publicidad e integraciones', sections:[15,3,13,14,1,20]},
-  {label:'Operación', sections:[16,17,18,19]},
+  {label:'Resumen', icon:'overview', sections:[21,0,2,4,5,6]},
+  {label:'Catálogo y comunidad', icon:'catalog', sections:[7,8,9,10,11,12]},
+  {label:'Publicidad e integraciones', icon:'ads', sections:[15,3,13,14,1,20]},
+  {label:'Operación', icon:'operations', sections:[16,17,18,19]},
 ];
 const metrics = {
   active_7d:'Jugadores activos en 7 días',new_profiles_30d:'Perfiles inicializados en 30 días',
@@ -300,7 +325,60 @@ function renderShortener({configured,resources}) {
   return view;
 }
 
+function renderOverview({sites}) {
+  const view=element('div'), top=element('div'), grid=element('div'), actions=element('div');
+  view.className='site-overview';
+  top.className='site-overview-top';
+  grid.className='site-overview-grid';
+  actions.className='site-overview-actions';
+  const online=site=>site.status>=200 && site.status<400;
+  top.append(element('strong',sites.filter(online).length+' de '+sites.length+' sitios responden'),
+    element('p','Estado de las portadas públicas'));
+  for(const site of sites){
+    const card=element('article'), info=element('div'), link=element('a','Abrir sitio ↗');
+    const status=element('span',online(site)?'En línea':site.status?'HTTP '+site.status:'Sin respuesta');
+    card.className='site-overview-card';
+    status.className=online(site)?'site-check site-check-ok':'site-check';
+    info.append(element('h3',site.name),element('p',site.area));
+    link.href=site.origin;
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    link.setAttribute('aria-label','Abrir '+site.name+' en otra pestaña');
+    card.append(icon('globe'),info,status,link);
+    grid.append(card);
+  }
+  for(const index of [0,4,7,20]){
+    const button=element('button',sections[index].title);
+    button.type='button';
+    button.onclick=()=>load(index);
+    actions.append(button);
+  }
+  const metricsRegion=element('div');
+  metricsRegion.id='ecosystem-metrics';
+  view.append(top,grid,metricsRegion,actions);
+  return view;
+}
+
+function renderOverviewMetrics(view,traffic,monetization) {
+  if (monetization) {
+    const metrics=element('dl'), totals=monetization.totals;
+    metrics.className='metric-cards';
+    for (const [label,value] of [
+      ['Games · ingresos reportados',totals.reported_days ? usd.format(Number(totals.revenue_cents)/100) : 'Sin reportes'],
+      ['Games · impresiones reportadas',totals.reported_days ? totals.ad_impressions : 'Sin reportes'],
+      ['Games · vistas de catálogo',totals.catalog_views ?? 'Sin datos'],
+    ]) {
+      const card=element('div');
+      card.append(element('dt',label),element('dd',value));
+      metrics.append(card);
+    }
+    view.append(metrics);
+  }
+  if (traffic) view.append(barChart('Portada de NexoDistrito · cargas recientes',traffic.slice(0,7).reverse(),'district_views','day'));
+}
+
 function renderSection(section,data) {
+  if (section.overview) return renderOverview(data);
   if (section.summary) return renderSummary(data);
   const chart = chartSections[section.path];
   if (!chart) return renderRecords(section,data);
@@ -419,12 +497,22 @@ async function load(index,message){
   const section=sections[index];
   $('heading').textContent=section.title;$('admin-status').textContent='Cargando…';
   $('records').replaceChildren();$('editor').hidden=true;
-  for(const node of $('tabs').querySelectorAll('[data-section]'))node.setAttribute('aria-current',String(Number(node.dataset.section)===index));
+  for(const node of $('tabs').querySelectorAll('[data-section]')){
+    const selected=Number(node.dataset.section)===index;
+    node.setAttribute('aria-current',String(selected));
+    if(selected)node.closest('details').open=true;
+  }
   try{
     const data=await api(section.path);
     if(id!==loadGeneration)return;
     updateForm(section);$('records').replaceChildren(section.shortener?renderShortener(data):renderSection(section,data));
     $('admin-status').textContent=message||'';
+    if(section.overview){
+      const [traffic,monetization]=await Promise.allSettled([api('/admin/district-traffic'),api('/admin/monetization')]);
+      if(id===loadGeneration)renderOverviewMetrics($('ecosystem-metrics'),
+        traffic.status==='fulfilled' && Array.isArray(traffic.value) ? traffic.value : null,
+        monetization.status==='fulfilled' && monetization.value.totals ? monetization.value : null);
+    }
   }catch(error){
     if(id!==loadGeneration)return;
     $('admin-status').textContent=error.message;
@@ -446,9 +534,11 @@ async function init(){
     const options=element('optgroup');
     options.label=group.label;
     mobileNav.append(options);
-    const container=element('div');
+    const container=element('details'), summary=element('summary'), items=element('div');
     container.className='admin-nav-group';
-    container.append(element('h3',group.label));
+    items.className='admin-nav-items';
+    summary.append(icon(group.icon),element('span',group.label));
+    container.append(summary,items);
     for(const index of group.sections){
       const option=element('option',sections[index].title);
       option.value=String(index);
@@ -457,10 +547,11 @@ async function init(){
       button.type='button';
       button.dataset.section=index;
       button.onclick=()=>load(index);
-      container.append(button);
+      items.append(button);
     }
     $('tabs').append(container);
   }
-  $('dashboard').hidden=false;await load(0);
+  $('dashboard').hidden=false;
+  await load(21);
 }
 init().catch(()=>{$('admin-status').textContent='No se pudo verificar el acceso.';});

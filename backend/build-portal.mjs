@@ -158,6 +158,7 @@ const pageAdStyle = await versionedAsset('/page-ad.css');
 const displayScript = await versionedAsset('/ad-display.mjs',{'./adsterra.mjs':adsterraScript});
 const controlsStyle = await versionedAsset('/controls.css');
 const accountStyle = await versionedAsset('/cuenta/account.css');
+const adminStyle = await versionedAsset('/admin/style.css');
 const gameStyle = await versionedAsset('/game-shell.css');
 const arcadeScript = await versionedAsset('/game-arcade.mjs');
 const gameProgress = await versionedAsset('/game-progress.mjs');
@@ -280,7 +281,7 @@ for (const file of ['overdrive.html','chess-pro/index.html','zombie-siege/index.
 for (const file of ['cuenta/index.html','admin/index.html','chess-pro/index.html','zombie-siege/index.html','overdrive.html']){
   const route = new URL(file,destination);
   const html = await readFile(route,'utf8');
-  await writeFile(route,html.replace('/cuenta/account.css',accountStyle)
+  await writeFile(route,html.replace('/cuenta/account.css',accountStyle).replace('/admin/style.css',adminStyle)
     .replace('</head>',`<link rel="stylesheet" href="${controlsStyle}"></head>`));
 }
 if (externalGames.length) {

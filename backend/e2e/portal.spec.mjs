@@ -522,7 +522,7 @@ test('the account dashboard uses desktop width and fits on mobile',async({page})
   await expect(accountMenu.locator('summary')).toHaveText('Mi cuenta');
   await accountMenu.locator('summary').click();
   await expect(accountMenu.getByRole('link',{name:'Abrir mi cuenta'}))
-    .toHaveAttribute('href','https://games.nexodistrito.lat/cuenta/');
+    .toHaveAttribute('href',new URL('/cuenta/',page.url()).href);
   await expect(accountMenu.getByRole('button',{name:'Cerrar sesión'})).toBeVisible();
 });
 
@@ -634,6 +634,7 @@ test('admin charts distinguish provider reports from game activity',async({page}
   });
   await page.setViewportSize({width:390,height:844});
   await page.goto('/admin/');
+  await page.getByLabel('Sección de administración').selectOption({label:'Monetización'});
   await expect(page.locator('.admin-chart')).toContainText('Click Sprint');
   await expect(page.locator('.admin-chart')).toContainText('9');
   await expect(page.getByText('Sin reportes',{exact:true}).first()).toBeVisible();
