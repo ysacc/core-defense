@@ -23,8 +23,8 @@ export function adsterraFrame(units, availableWidth) {
       function checkBanner(){
         parent.postMessage('nexus-adsterra-loader-loaded','*');
         setTimeout(()=>{
-          if(!document.querySelector('iframe'))
-            parent.postMessage('nexus-adsterra-no-banner-frame','*');
+          const frame = document.querySelector('iframe');
+          parent.postMessage(frame ? 'nexus-adsterra-frame-mounted' : 'nexus-adsterra-no-banner-frame','*');
         },5000);
       }
     </script>

@@ -77,6 +77,8 @@ function renderAdsterra(units) {
       clearTimeout(responseTimer);
       responseTimer=setTimeout(cleanup,6500);
       report('provider-script-loaded','fill-not-confirmed');
+    }else if(event.data==='nexus-adsterra-frame-mounted'){
+      report('provider-frame-mounted','fill-not-confirmed');
     }else if(event.data==='nexus-adsterra-no-banner-frame'){
       fail('provider-banner-missing','adsterra-no-frame');
     }
@@ -157,7 +159,16 @@ function render({publisher,slot}) {
 }
 
 async function init(){
-  if(location.hostname!==approvedHost || !container)return;
+  if(location.hostname!==approvedHost || !container || window.top!==window.self)return;
+  const eligibility = (async () => {
+    const client = await import('/nexus-auth.mjs');
+    return !(await client.session() && (await client.api('/me')).ad_free);
+  })().catch(()=>null);
+  void eligibility.then(eligible=>{
+    for(const promotion of document.querySelectorAll('.game-page-promotion')){
+      promotion.hidden=eligible!==true;
+    }
+  });
   let response;
   try{
     response=await fetch('/api/ads/display',{cache:'no-store',signal:AbortSignal.timeout(5000)});
@@ -231,18 +242,12 @@ async function init(){
       return;
     }
     if(id!==refreshId)return;
-    let client;
-    try{
-      client=await import('/nexus-auth.mjs');
-      if(await client.session() && (await client.api('/me')).ad_free){
-        report('adfree-excluded');
-        return;
-      }
-    }catch{
-      report('account-check-error','adfree-check');
+    const eligible=await eligibility;
+    if(id!==refreshId)return;
+    if(eligible!==true){
+      report(eligible===false?'adfree-excluded':'account-check-error','adfree-check');
       return;
     }
-    if(id!==refreshId)return;
     cleanupProvider=isAdsterra?renderAdsterra(placement.units):render(placement);
   }
 

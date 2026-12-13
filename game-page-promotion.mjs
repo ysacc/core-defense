@@ -1,0 +1,1 @@
+export const gamePagePromotion = '<aside class="game-page-promotion" aria-label="Publicidad de NexoDistrito" hidden><div><small>Publicidad · NexoDistrito</small><br><strong>Anime y manga en español</strong></div><a href="https://anime.nexodistrito.lat/" rel="sponsored">Descubrir Anime →</a></aside>';

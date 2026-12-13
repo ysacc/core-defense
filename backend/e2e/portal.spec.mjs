@@ -169,6 +169,9 @@ for (const [path,slotName] of [['/','home-feed'],['/juegos/2048/','module-displa
   test('display consent rejection prevents provider requests on '+path,async({page})=>{
     let providerRequests=0;
     await routeApprovedHost(page);
+    await page.route('**/nexus-auth.mjs',route=>route.fulfill({
+      contentType:'text/javascript',body:'export const session=async()=>null;'
+    }));
     await page.route('**/api/ads/display',route=>route.fulfill({json:{
       placement:{name:'home-feed',provider:'adsterra',units:{compact:'a'.repeat(32),wide:null}}
     }}));
@@ -180,6 +183,7 @@ for (const [path,slotName] of [['/','home-feed'],['/juegos/2048/','module-displa
     await expect(page.locator('#nexo-consent-banner')).toBeVisible();
     await page.getByRole('button',{name:'Solo necesarias'}).click();
     await expect(page.locator('[data-ad-slot="'+slotName+'"]')).toHaveAttribute('data-ad-state','consent-denied');
+    await expect(page.locator('.game-page-promotion')).toBeVisible();
     expect(providerRequests).toBe(0);
     expect(await page.evaluate(()=>{
       const cookie=document.cookie.split('; ').find(value=>value.startsWith('nexo_consent_v1='));
@@ -335,6 +339,7 @@ test('accounts with the ad-free benefit never load an ad provider',async({page})
   const slot=page.locator('[data-ad-slot="home-feed"]');
   await expect(slot).toHaveAttribute('data-ad-state','adfree-excluded');
   await expect(slot).toBeHidden();
+  await expect(page.locator('.game-page-promotion')).toBeHidden();
   expect(providerRequests).toBe(0);
 });
 
