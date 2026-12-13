@@ -244,15 +244,6 @@
   },
   {
     "provider": "playgama",
-    "slug": "dead-land-survival",
-    "title": "Dead Land: Survival",
-    "description": "Dead Land: Survival is a multiplayer survival simulator set in a post-apocalyptic setting. The familiar world is destroyed – cities are in decay, with thousands of bloodthirsty zombies roaming their streets. Improve your hero,…",
-    "mode": "embed",
-    "url": "https://playgama.com/export/game/dead-land-survival?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
-    "cover": "https://static.playgama.com/p-img/pg/preview/4a2e9dca0ae44898b575074fc0531065?width=448"
-  },
-  {
-    "provider": "playgama",
     "slug": "vega-mix-2-adventure",
     "title": "Vega Mix 2: Adventure",
     "description": "Welcome to Match-3 - an exciting three in a row adventure set on a mysterious island! Join two brave girls as they embark on a quest to save Alice's beloved husband from an ancient idol. Match and swap colorful pieces to clear…",
@@ -325,15 +316,6 @@
   },
   {
     "provider": "playgama",
-    "slug": "plants-vs-zombies-fusion-nightmare",
-    "title": "Plants vs Zombies Fusion Nightmare",
-    "description": "Welcome to the ruins of the suburban zone, where the old rules no longer apply. You are not a gardener. You are the Chaos Dispatcher. The zombies have mutated, now moving stealthily, attacking from the sky, and hacking into your…",
-    "mode": "embed",
-    "url": "https://playgama.com/export/game/plants-vs-zombies-fusion-nightmare?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
-    "cover": "https://static.playgama.com/p-img/pg/plants-vs-zombies-fusion-nightmare/big-preview/b6cb56f64ed34092a9c3bad6563d4f08?width=448"
-  },
-  {
-    "provider": "playgama",
     "slug": "arrows-escape--tap-puzzle",
     "title": "Arrows: Escape - Tap Puzzle",
     "description": "Arrows: Escape is a relaxing logic puzzle with a satisfying twist. Every board is a picture - a heart, a star, a cat, a house - made of colorful snake-like arrows. Tap an arrow and it slides out along its path, but only if…",
@@ -349,15 +331,6 @@
     "mode": "embed",
     "url": "https://playgama.com/export/game/domino-online-multiplayer?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
     "cover": "https://static.playgama.com/p-img/pg/preview/cb47eb3cea0d456f814856a5f6db7649?width=448"
-  },
-  {
-    "provider": "playgama",
-    "slug": "animal-clinic-anomaly",
-    "title": "Animal Hospital Anomaly (Online)",
-    "description": "🏥 Welcome to Anomaly Animal Clinic — a vet clinic where no shift feels normal. 🐾 Check in patients, stamp forms, take photos, and treat them carefully. 👁 Stay sharp: anomalies hide among cute animals. 🧠 Protect your sanity,…",
-    "mode": "embed",
-    "url": "https://playgama.com/export/game/animal-clinic-anomaly?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
-    "cover": "https://static.playgama.com/p-img/pg/preview/a84eeca6f0414227a147fb639f61eac5?width=448"
   },
   {
     "provider": "playgama",
@@ -403,15 +376,6 @@
     "mode": "embed",
     "url": "https://playgama.com/export/game/math-crosswords?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
     "cover": "https://static.playgama.com/p-img/pg/math-crosswords/big_preview/2f7e45eeee5c45ffbf3a3606f3cb0d0a?width=448"
-  },
-  {
-    "provider": "playgama",
-    "slug": "zombie-space-episode-ii",
-    "title": "Zombie Space Episode II",
-    "description": "NEW ISSUE OF GALACTIC NEWS ZOMBIE APOCALYPSE ON THE RED PLANET... - Zombie virus has spread among civilians. - Rescuers found survivors among the zombies. - The galactic government has urgently gone on vacation. ★★★ A zombie…",
-    "mode": "embed",
-    "url": "https://playgama.com/export/game/zombie-space-episode-ii?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
-    "cover": "https://static.playgama.com/p-img/pg/zombie-space-episode-ii/big-preview/6ce13cbdb8d34c029fc0b7be41f117d0?width=448"
   },
   {
     "provider": "playgama",
@@ -649,15 +613,6 @@
   },
   {
     "provider": "playgama",
-    "slug": "imposter-3d-online-horror",
-    "title": "Imposter 3D online horror ",
-    "description": "Save all the mini-crewmates from the traitor in single player or online. Play online with other players, or with friends by creating your own room! The horror game \"Imposter 3D online horror\" features 7 online multiplayer game…",
-    "mode": "embed",
-    "url": "https://playgama.com/export/game/imposter-3d-online-horror?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
-    "cover": "https://static.playgama.com/p-img/pg/preview/d818e2bc88364077ac62353944df8ec3?width=448"
-  },
-  {
-    "provider": "playgama",
     "slug": "get-tall-and-fall",
     "title": "Get Tall And Fall (Online)",
     "description": "An exciting adventure in which you have to boost your growth with a variety of food, pets, potions and other methods. Conquer the peaks of each location, discover new worlds and take the lead among the players!",
@@ -682,5 +637,419 @@
     "mode": "embed",
     "url": "https://playgama.com/export/game/drink-the-ocean?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
     "cover": "https://static.playgama.com/p-img/pg/preview/900911f49a5b4349b8b1424a1edb9a0b?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "warm-paws-merge-and-cat",
+    "title": "Warm Paws - Merge and Cat",
+    "description": "Inherit a run-down cat shelter, photograph its cats to pay for repairs, and save it from closing in 30 days. Between shoots, look after the cats. Feed them twice a day, bathe newcomers, clean the litter boxes and spend…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/warm-paws-merge-and-cat?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/preview/d9d7d60a888a409a95e66f40e646c13c?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "break-and-steal-eggs",
+    "title": "Break and Steal Eggs",
+    "description": "🥚 Break and Steal Eggs! 🥚 Smash eggs with your pickaxe, grab the pet that hatches and carry it home before the zone guard catches you! • Break eggs and build up your luck for rarer pets • Steal the pet and run back to…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/break-and-steal-eggs?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/preview/7ebe4a489e6d4d1db0e6a33591486707?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "steal-all-eggs",
+    "title": "Steal All Eggs",
+    "description": "Explore colorful 3D areas and collect pets in Steal All Eggs. Choose one of two single-player modes and build your collection at your own pace. In Steal An Egg, take an egg from a nest, avoid guards and…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/steal-all-eggs?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/preview/825f03c0c94144acaf1724205e84b535?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "obby-all-games-dash-or-die",
+    "title": "Obby All Games: Dash or Die",
+    "description": "Welcome to a colorful world of obby parkour packed with exciting maps, fun mini-games, and challenging obstacles! Run across giant platforms, jump over gaps, dodge traps, and try to reach the finish line. Every map offers…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/obby-all-games-dash-or-die?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/obby-all-games-dash-or-die/big_preview/6eab3e8596e84b2fbb4f6c025f82d485?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "grow-slime",
+    "title": "Grow Slime",
+    "description": "Grow Slime is a relaxing game about raising cute and unusual slimes. Buy eggs, plant them on your farm, and watch different slimes hatch. Each slime grows in its own way, goes through several growth stages, and can reward…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/grow-slime?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/grow-slime/big-preview/e50446ce287e471f87e9867e296b8309?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "steals-eggs-from-animals",
+    "title": "Steals Eggs From Animals",
+    "description": "🐶 Steal an Egg - Escape Animals! 🐶 A popular game where you steal eggs and collect rare animals. • Level up your speed • The farther you run, the cooler the animals! • Carry the egg back to your base while escaping the…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/steals-eggs-from-animals?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/steals-eggs-from-animals/big_preview/c128b3ced876419bb457a139522fe604?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "red-and-blue-snipers",
+    "title": "Red and Blue Snipers",
+    "description": "Welcome to the game, inspired by all the famous esports games, where you have to become a real sniper, honing your skills and composure. There are several types of maps in the game, each of which offers unique tactical…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/red-and-blue-snipers?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/red-and-blue-snipers/big_preview/f5a12bf9e5ae44ed8a31133a697e76ed?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "obby-run-star--speed-and-pets",
+    "title": "Obby: Run Star | Speed and Pets",
+    "description": "Dive into a dynamic runner simulator where your main goal is to become the fastest and most maxed-out runner! Click to build up speed! Every run is a chance to earn more, unlock new pets, and become a true track star. 🎮…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/obby-run-star--speed-and-pets?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/preview/a1e0a4fe381144af8ed1a2424a5f2a5d?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "puzzle-parents-babys-path-home",
+    "title": "Puzzle Parents: Baby's Path Home",
+    "description": "«Puzzle Parents: Baby's Path Home» is a fun puzzle game with unique characters (nubik, haggy waggie, kisi misi, rainbow friends) who will help you win. Draw smart to find the fastest way home with your little one! At each…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/puzzle-parents-babys-path-home?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/puzzle-parents-babys-path-home/big_preview/a34d955ffea140bd96e41570de1655c2?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "build-and-defend-your-base",
+    "title": "Build and Defend your Base",
+    "description": "Build your own base block by block and defend it against endless waves of enemies! Place walls, turrets and traps, then grab your weapon and fight alongside your defenses. Zombies, skeletons, robots, pirates, aliens and…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/build-and-defend-your-base?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/build-and-defend-your-base/big_preview/bf8e0ef867a44278b6a621181eb8f921?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "brawl-simulator-3d",
+    "title": "Brawl Simulator 3D",
+    "description": "You asked — we did it!⭐ The best 3D Brawl Stars simulator in history! 😉 💥REAL 3D BATTLES: Destroy enemies, level up, and show everyone what players are worth! 🎁LOTS OF PRIZES: Open regular boxes, trophy boxes, and Starr…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/brawl-simulator-3d?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/brawl-simulator-3d/big_preview/04ff5a8ce5364b27af6d12f3fcf95d0e?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "tornado-fury-of-the-elements",
+    "title": "Tornado: Fury of the elements",
+    "description": "In this game you take on the role of a tornado lord, who must wreak havoc and destruction in the city. Your task is to create powerful whirlwinds, destroy buildings and infrastructure, and avoid collisions with defenses…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/tornado-fury-of-the-elements?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/preview/e736a728962f44a88f2fada04d7aa4c1?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "drifting-car-master",
+    "title": "Drifting Car Master",
+    "description": "Rush into the world of speed, adrenaline and dangerous turns! 🔥 Welcome to Drifting Car Master — an extreme racing game where every turn is a challenge and every meter is a fight for leadership! 🏎️ Compete with the best…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/drifting-car-master?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/drifting-car-master/big-preview/7c40c00fbd3b4ecd94e1341f0a4715c9?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "build-a-road",
+    "title": "Build a Road",
+    "description": "Build your Obby! How big can you make it? 🏗️🔥 • Buy blocks, walls, ramps, lava, and more to BUILD your obby! 🧱✨ • Play your obby to EARN money! 💰🎮 • Upgrade your plot to build EVEN BIGGER obbies! 📈🏢",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/build-a-road?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/preview/05bfd2a7815748f38a978c28db537386?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "sheep-escape-farm-sorting-challenge",
+    "title": "Sheep Escape: Farm Sorting Challenge",
+    "description": "Sheep Escape: Farm Sorting Challenge is an exciting casual puzzle game about a farm full of animals! Help the sheep find their way out and make a great escape from the farm. On the field you will see sheep that can move…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/sheep-escape-farm-sorting-challenge?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/preview/4cec32c96509408b94b89b2ba9bdef13?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "sniper-vs-99-players",
+    "title": "Sniper VS 99 Players",
+    "description": "Six snipers hold a tower, and a street full of runners with knives races toward it. Every round you are drawn to one side: as a runner, dash from cover to cover under red lasers, reach the tower door, climb the stairs and…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/sniper-vs-99-players?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/preview/0fa5b289c9134ef296c5d46d7d810a22?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "vikings-975a-1",
+    "title": "Vikings",
+    "description": "Vikings is a card game, develop your cards, conquer new lands. There are many adventures waiting for you.",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/vikings-975a-1?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/vikings-975a-1/big-preview/9ce1d15637f0461286f3cce8118f73fb?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "toybox-pixel-world-sandbox",
+    "title": "Toybox: Pixel World Sandbox",
+    "description": "Build a pixel world, fill it with ragdoll characters, and see what happens! Toybox: Pixel World Sandbox is a 2D physics sandbox where you create your own fun. Place blocks, spawn cats, rabbits, pigs and other characters,…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/toybox-pixel-world-sandbox?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/preview/e9fcf8d2350d4cc5824e8b0c5963eced?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "blue-tractor",
+    "title": "Blue Tractor",
+    "description": "A cheerful 3D driving adventure for kids. Hop into the blue tractor, explore a big sunny countryside and help the villagers: bring cheese to chef Peppino, deliver hay, eggs and parcels, collect lost animals and find…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/blue-tractor?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/preview/45d17ffe69e34e4e87fab4cc1a577fcf?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "ragdoll-fury",
+    "title": "Ragdoll Fury",
+    "description": "You don't play a hero — you ARE the WEAPON! Grip the hilt, swing fast and tear through hordes of dummies. Every hit is driven by real ragdoll physics, sending enemies flying across the arena. Wield an arsenal of 15 blades…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/ragdoll-fury?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/ragdoll-fury/big_preview/b1a24e0746cf454d83bda559cdc7bbb2?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "night-train-conductor",
+    "title": "Night Train Conductor",
+    "description": "A cozy idle arcade about a night train. Serve tea in glass holders and fresh bedding, collect coins and spend them on new compartments, cars and helpers. Grow your express from a single car into a long train with a dining…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/night-train-conductor?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/night-train-conductor/big_preview/669d22ba43634df29d5269be1921cb72?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "lost-dragon-match-adventure",
+    "title": "Lost Dragon: Match Adventure",
+    "description": "Lost Dragon: Match Adventure — is a captivating match-3-tile game with an engaging storyline and dozens of modifiers that make the experience more complex and interesting than a regular match-3-tile. Collect three…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/lost-dragon-match-adventure?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/preview/9146b98c2f05495eae479ecad5837f72?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "coffee-color-blocks",
+    "title": "Coffee Color Blocks",
+    "description": "Coffee Color Blocks is a bright and relaxing puzzle game where you move colored shapes around the board and guide them to gates of the matching color. Each correct connection fills the cups inside the shape — your goal is…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/coffee-color-blocks?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/coffee-color-blocks/big_preview/ecc0292a6a6040e896ce78d422a7e481?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "soda-sandbox",
+    "title": "Soda Sandbox",
+    "description": "Thirsty for a fun sandbox game? Dive into Soda Sandbox - a world of bottles, chaos, and epic adventures! Travel vibrant worlds as a soda bottle seeking thrilling flavors. Stroll Volcano Island streets, battle rival…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/soda-sandbox?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/soda-sandbox/big-preview/4d578bf9ca004efead6638fbe074930d?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "steel-thunder",
+    "title": "Steel Thunder",
+    "description": "Jump into fast-paced tank battles inspired by World War II warfare. Choose your tank and enter quick matches. Fight alongside your team or face every opponent on your own in Free-for-All. Choose between accessible Arcade…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/steel-thunder?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/steel-thunder/big_preview/44f87cc00ab74abbb69f9af4869224fa?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "swat-cats",
+    "title": "SWAT Cats",
+    "description": "SWAT Cats is an online shooter set in a world where every hero is a battle cat. Ready for purr-fect battle with wild action? Jump in, grab your helmet, and join the fight. You can pick from 4 cat operatives for now. We…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/swat-cats?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/swat-cats/big_preview/20165369bf274278ad3a4875dd4bc409?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "cricket-smash-3d",
+    "title": "Cricket Smash 3D",
+    "description": "Experience WCC Super Cricket Smash 3D a fast-paced cricket game for players who demand realism, speed and excitement. It's a 3D cricket game offering fluid gameplay, lively animations and exciting match scenarios that add…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/cricket-smash-3d?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/cricket-smash-3d/big_preview/6098ae5d2bb24b7cb4284cefb51874cb?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "fps-gun-shooting-game-3d",
+    "title": "FPS Gun Shooting Game 3D",
+    "description": "FPS Shooting Strike - Gun Games 3D Offline Shooting Games 2026 is an intense gun game where you need to do everything you can to eliminate your enemies and keep your team safe. Are you ready to become a first-person…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/fps-gun-shooting-game-3d?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/fps-gun-shooting-game-3d/big-preview/c5ea4390967d49258215df26d5eeea50?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "my-pet-hotel",
+    "title": "My Pet Hotel",
+    "description": "Build and manage your own pet hotel in this casual tycoon game! Welcome guests, care for their pets, clean rooms and keep supplies stocked. Earn money to unlock new rooms, upgrade facilities and hire helpful staff. Start…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/my-pet-hotel?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/my-pet-hotel/big_preview/baba5545d40a4efeb57573d3b14fefb8?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "gang-war-online-shooter",
+    "title": "Gang War: Online Shooter",
+    "description": "Welcome to a dynamic online multiplayer shooter. You start your journey right after escaping prison and falling into an ongoing gang war. Choose your side and join the Red or Blue crew. Capture banks, warehouses,…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/gang-war-online-shooter?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/gang-war-online-shooter/big_preview/0753f78553d44ba8ac0795c29bcc436b?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "jigsolitaire-puzzle",
+    "title": "Jigsolitaire Puzzle",
+    "description": "Jigsoltaire - Free Online Jigsaw Puzzle Game Play Jigsoltaire free online! Solve beautiful jigsaw puzzles, complete daily challenges, unlock collections, and compete on leaderboards. No download required. Jigsoltaire is a…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/jigsolitaire-puzzle?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/jigsolitaire-puzzle/big_preview/7acc3003b67c4b4ea510c8a417a6c834?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "never-by-color",
+    "title": "Never by Color!",
+    "description": "The Japanese room has drowned in a mountain of colorful parts. Bring back its calm! Scoop up a handful of parts onto your tray and sort them into boxes. There's one rule, and it's ironclad: sort by SHAPE — never by color!…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/never-by-color?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/never-by-color/big_preview/b82f29dd84804383bee07d6ba3612bd5?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "roots-and-wheels",
+    "title": "Roots and Wheels",
+    "description": "This exciting simulator presents you with an ambitious task: get behind the wheel of a powerful truck and transport as many crates as possible through dangerous and unpredictable locations to your destination. Success…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/roots-and-wheels?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/roots-and-wheels/big-preview/5f4e04d8b92e42a7bc692817dba3638a?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "1-grass-cutting-become-stronger",
+    "title": "+1 Grass Cutting: Become Stronger",
+    "description": "Welcome to +1 Grass Cutting: Become Stronger—an exciting adventure where you’ll cut grass, level up your strength, and become more powerful! 🌿 ⚡ Build your strength and get stronger! 🌱 Cut grass and clear huge fields! 💰…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/1-grass-cutting-become-stronger?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/1-grass-cutting-become-stronger/big_preview/dd6d27d0ffbd4d01a04596f50c60831c?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "supernova-the-charon-protocol",
+    "title": "Supernova: The \"Charon\" Protocol",
+    "description": "Supernova: The \"Charon\" Protocol is a vertical space shoot 'em up where the screen floods with fire and you thread your ship between hundreds of bullets. The last fleet is making its run — and you are flying point. Fight…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/supernova-the-charon-protocol?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/supernova-the-charon-protocol/big_preview/01e886cf305a46b09285be84280d1c69?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "truck-jam-puzzle",
+    "title": "Truck Jam Puzzle",
+    "description": "Untangle a colorful truck traffic jam in this 3D sorting puzzle! Send trucks out in the right order, match them with cargo of the same color, and keep your limited loading slots clear. Discover locked, frozen, hidden, and…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/truck-jam-puzzle?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/truck-jam-puzzle/big_preview/1fdf0ca1bcb24c14ae817a19210cd70b?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "car-runner",
+    "title": "Car Runner",
+    "description": "Car Runner is an exhilarating low-poly arcade racing game with puzzle-platformer elements set in surreal, gravity-defying environments. Players navigate a compact delivery van through twisted, winding pipes and looping…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/car-runner?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/car-runner/big-preview/14c24e17aaa947a29c3ebbf96a7be8e9?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "prison-ball",
+    "title": "Prison Ball",
+    "description": "The guards are coming, and all you have is a heavy iron ball on a chain. Get it spinning and the way out is yours. 🔗 Guide the hero with one finger or a mouse — the ball spins by itself and knocks down everyone in its…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/prison-ball?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/prison-ball/big_preview/6e09020c67244b0c982846ac5be484aa?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "cube-rivals",
+    "title": "Cube Rivals",
+    "description": "Cube Rivals is a fast arena shooter for everyone. Pick your loadout - an assault rifle, SMG, shotgun, sniper, burst rifle, LMG, rocket launcher or crossbow, a pistol, revolver, hand cannon or throwing knives, a knife,…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/cube-rivals?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/preview/9ea14499323e4e48910301d782cb26af?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "real-survival-not-fake",
+    "title": "Real Survival: Not Fake",
+    "description": "SURVIVE THE FROZEN WILDERNESS! Gather resources, chop wood, craft your gear, and fight off deadly polar bears. Build your shelter, explore the icy wilderness, and do whatever it takes to survive! How long can you survive?",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/real-survival-not-fake?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/preview/c07eb171a6a947219789b1bcecbef407?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "bubble-smash",
+    "title": "Bubble Smash",
+    "description": "Bubble Smash is a relaxing yet addictive bubble-merge puzzle game. Aim and launch bubbles into the playfield, merge matching ones to pop them in satisfying chains, and clear each level's goals before you run out of moves.…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/bubble-smash?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/bubble-smash/big-preview/67fe13dee7c64861b279651a96c5eb55?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "lacoria-castle-defense",
+    "title": "Lacoria Castle Defense",
+    "description": "Defend the ancient citadel of Lacoria from relentless waves of mythical beasts in this thrilling 3D Tower Defense and idle castle defense game! Take command of legendary Elemental Mages—wielding scorching Firestorms,…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/lacoria-castle-defense?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/lacoria-castle-defense/big_preview/f48246d4aa5b42e89fa4ef23c302bfd5?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "1-pickaxe-break-blocks-3d",
+    "title": "+1 Pickaxe: Break Blocks 3D",
+    "description": "+1 Pickaxe: Break Blocks 3D — Ready to turn an ordinary pickaxe into a true weapon of destruction? Embark on an exciting 3D adventure where sturdy blocks, valuable rewards, and plenty of upgrade opportunities await you!…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/1-pickaxe-break-blocks-3d?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/1-pickaxe-break-blocks-3d/big_preview/84c3e477055144bca1b08fb50e2d64c4?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "noob-saves-the-village",
+    "title": "Noob saves the village",
+    "description": "The village has been attacked by merciless monsters! Become a real hero and defeat dangerous enemies with your fighting skills!",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/noob-saves-the-village?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/noob-saves-the-village/big-preview/342cec521895460db240014339c2aaad?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "stackitaire",
+    "title": "Stackitaire",
+    "description": "Stackitaire is an addictive solitaire card-sorting puzzle. Shuffle through stacks of mixed cards and sort them into complete suits — one suit per stack. Every level deals a new layout that gets trickier as locked cards,…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/stackitaire?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/stackitaire/big_preview/8d7c8e652fce4b038ef1af45a3dff61a?width=448"
+  },
+  {
+    "provider": "playgama",
+    "slug": "craftmart",
+    "title": "CraftMart",
+    "description": "Noob decided to go into business and open his own shop. And what do all the people of Minecraft want? That's right - to eat! In Noob's shop you can always buy beet soup and bread! And also a lot of other food. And now all…",
+    "mode": "embed",
+    "url": "https://playgama.com/export/game/craftmart?clid=p_361092af-cec0-4bc4-9c42-2279224c4091",
+    "cover": "https://static.playgama.com/p-img/pg/craftmart/big-preview/30795dd4631b4e9cb756a1a945faf447?width=448"
   }
 ]
