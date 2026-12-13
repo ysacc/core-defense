@@ -107,7 +107,7 @@ html:has(body.nexus.light) { scrollbar-color: #8773a6 #efebf5; }
 .nexus main { padding: clamp(12px, 2vw, 30px); }
 
 #spotlight-title {
-  font-size: clamp(1.45rem, 3vw, 2.25rem);
+  font-size: var(--nexo-section-size,clamp(23.2px,3vw,36px));
   margin: 0 0 12px;
   letter-spacing: -.035em;
 }
@@ -125,7 +125,7 @@ html:has(body.nexus.light) { scrollbar-color: #8773a6 #efebf5; }
 .nexus .feature-copy { padding: clamp(17px, 2.6vw, 36px); }
 .nexus .feature h2 {
   margin: 0 0 14px;
-  font-size: clamp(1.9rem, 4vw, 3.6rem);
+  font-size: var(--nexo-title-size,clamp(30.4px,4vw,57.6px));
   letter-spacing: -.045em;
   line-height: 1;
 }

@@ -25,11 +25,15 @@
     .nexo-account button,.nexo-consent-settings{cursor:pointer}
     .nexo-account a:focus-visible,.nexo-account button:focus-visible,.nexo-account summary:focus-visible,.nexo-consent-settings:focus-visible,.nexo-consent-banner button:focus-visible,.nexo-consent-banner input:focus-visible{outline:3px solid #e5c4ff;outline-offset:3px}
     .nexo-account-status{font-size:.8rem;color:inherit}
-    .nexo-install-link,.nexo-account .nexo-install-link{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:6px 10px;border:1px solid #c9ff68;border-radius:9px;background:linear-gradient(115deg,#c9ff68,#ddff9c);color:#162200;font:800 .84rem/1.2 system-ui,sans-serif;text-decoration:none;white-space:nowrap}
+    .nexo-install-link,.nexo-account .nexo-install-link{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:6px 10px;border:1px solid #c9ff68;border-radius:9px;background:linear-gradient(115deg,#c9ff68,#ddff9c);color:#162200;font:800 14px/1.2 system-ui,sans-serif;text-decoration:none;white-space:nowrap}
     .nexo-install-link:hover,.nexo-account .nexo-install-link:hover{background:#e1ffa4;color:#162200;box-shadow:0 0 12px #c9ff6860}
     .nexo-install-link:focus-visible{outline:3px solid #e5c4ff;outline-offset:3px}
     .nexo-install-icon{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#162200;color:#c9ff68;flex:none}
-    body.nexo-ui{font:15px/1.5 system-ui,sans-serif}
+    body.nexo-ui{
+      --nexo-title-size:clamp(30.4px,4vw,57.6px);
+      --nexo-section-size:clamp(23.2px,3vw,36px);
+      font:15px/1.5 system-ui,sans-serif
+    }
     .nexo-topbar{--nexo-bar-height:62px;--nexo-bar-ink:#fffaf1;--nexo-bar-muted:#afaac4;--nexo-bar-panel:#1a1928;--nexo-bar-border:#35324a;--nexo-bar-accent:#c9ff68;font:15px/1.5 system-ui,sans-serif}
     .nexo-topbar:not(.topbar):is(.wiki-bar,.news-bar,.mast,.district-header,.media-header){
       position:sticky;top:0;z-index:12;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
@@ -40,19 +44,19 @@
     .nexo-topbar:not(.topbar).media-header{grid-template-columns:minmax(0,1fr) auto}
     .nexo-topbar:not(.topbar)>:is(.brand,.wordmark,.district-brand){
       display:inline-flex;align-items:center;justify-self:start;gap:8px;min-width:0;
-      color:var(--nexo-bar-ink);font:900 17px/1.1 system-ui,sans-serif;letter-spacing:-.025em;text-decoration:none
+      color:var(--nexo-bar-ink);font:950 17px/1.04 system-ui,sans-serif;letter-spacing:-.025em;text-decoration:none
     }
     .nexo-topbar:not(.topbar)>:is(.brand,.wordmark,.district-brand)>span:first-child[aria-hidden=true]{
       display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;margin:0;
       border-radius:10px;background:var(--nexo-bar-accent);color:#162200;transform:rotate(-7deg)
     }
     .nexo-topbar:not(.topbar)>:is(.brand,.wordmark,.district-brand)>small{
-      font-size:.65rem;font-weight:800;color:var(--nexo-bar-muted);letter-spacing:.045em
+      font-size:10px;font-weight:800;color:var(--nexo-bar-muted);letter-spacing:.045em
     }
     .nexo-topbar:not(.topbar)>nav:not(.nexo-account){display:flex;justify-content:center;flex-wrap:wrap;gap:2px 6px;margin:0}
     .nexo-topbar:not(.topbar)>nav:not(.nexo-account)>a{
       display:inline-flex;align-items:center;min-height:36px;padding:5px 9px;margin:0;
-      border-radius:8px;color:var(--nexo-bar-muted);font-size:.88rem;font-weight:650;text-decoration:none
+      border-radius:8px;color:var(--nexo-bar-muted);font-family:system-ui,sans-serif;font-size:14px;font-weight:650;text-decoration:none
     }
     .nexo-topbar:not(.topbar)>nav:not(.nexo-account)>a:is(:hover,[aria-current=page]){
       background:#232139;color:var(--nexo-bar-ink)
@@ -61,18 +65,23 @@
     .nexo-topbar .nexo-account :is(.profile-link,summary){
       display:inline-flex;align-items:center;justify-content:center;min-height:40px;height:40px;
       padding:6px 11px;border:1px solid #4b435e;border-radius:9px;background:var(--nexo-bar-panel);
-      color:var(--nexo-bar-ink);font-size:.87rem;font-weight:700;text-decoration:none;white-space:nowrap
+      color:var(--nexo-bar-ink);font-family:system-ui,sans-serif;font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap
     }
     .nexo-topbar .nexo-account .profile-icon{display:none}
     .nexo-topbar .nexo-account .nexo-account-status{max-width:10ch;line-height:1.2}
-    .nexo-topbar .nexo-account .nexo-install-link{height:40px}
+    .nexo-topbar .nexo-account .nexo-install-link{height:40px;font:800 14px/1.2 system-ui,sans-serif}
     body.nexus.light .nexo-topbar{--nexo-bar-ink:#241a35;--nexo-bar-panel:#fff}
     body.nexo-app-installed .nexo-topbar .nexo-install-link{display:none}
-    body.nexo-ui .news :is(.news-masthead h1,.news-lead-copy h2,.news-tools h2,.news-row h3){
-      font-family:system-ui,sans-serif;font-weight:850
+    body.nexo-ui :is(.district-intro h1,.wiki-hero h1,.news-masthead h1,main#main .hero h1,.district-games h2,.news-lead-copy h2){
+      font:850 var(--nexo-title-size)/1.04 system-ui,sans-serif;letter-spacing:-.045em
     }
-    body.nexo-ui .news .news-masthead h1{font-size:clamp(2rem,4.2vw,4rem);letter-spacing:-.045em;line-height:1.03}
-    body.nexo-ui .news .news-lead-copy h2{font-size:clamp(1.55rem,3.2vw,3rem);line-height:1.09}
+    body.nexo-ui :is(.wiki #catalog h2,.news-tools h2,#juegos .section-title h2){
+      font:800 var(--nexo-section-size)/1.15 system-ui,sans-serif;letter-spacing:-.035em
+    }
+    body.nexo-ui :is(.district-intro p,.wiki-hero-copy p,.news-masthead p,main#main .hero p){
+      font:400 15px/1.5 system-ui,sans-serif
+    }
+    body.nexo-ui .news-row h3{font:800 clamp(18px,2vw,25px)/1.15 system-ui,sans-serif}
     .nexo-topbar-toggle{display:none}
     @media(max-width:900px){
       .nexo-topbar:not(.topbar):is(.wiki-bar,.news-bar,.mast,.district-header){
@@ -89,7 +98,7 @@
       .nexo-topbar .nexo-topbar-toggle[aria-expanded=true]+nav:not(.nexo-account){display:flex}
     }
     @media(max-width:520px){
-      .nexo-topbar:not(.topbar)>:is(.brand,.wordmark,.district-brand){font-size:.88rem}
+      .nexo-topbar:not(.topbar)>:is(.brand,.wordmark,.district-brand){font-size:14px}
       .nexo-topbar:not(.topbar)>:is(.brand,.wordmark,.district-brand)>small{display:none}
       .nexo-topbar .nexo-account{gap:4px}
       .nexo-topbar .nexo-account .profile-icon{display:inline-flex}
