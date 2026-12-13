@@ -169,8 +169,9 @@ const privacyPage = new URL('privacidad/index.html', destination);
 await writeFile(privacyPage,(await readFile(privacyPage,'utf8')).replace('/ad-display.mjs',displayScript));
 const hubStyle = await versionedAsset('/hub.css');
 const chatStyle = await versionedAsset('/chat/chat.css');
+const chatWidget = await versionedAsset('/chat/widgetbot.mjs');
 const chatPage = new URL('chat/index.html',destination);
-await writeFile(chatPage,(await readFile(chatPage,'utf8')).replace('/hub.css',hubStyle).replace('/chat/chat.css',chatStyle)
+await writeFile(chatPage,(await readFile(chatPage,'utf8')).replace('/hub.css',hubStyle).replace('/chat/chat.css',chatStyle).replace('/chat/widgetbot.mjs',chatWidget)
   .replace('</head>',`<link rel="stylesheet" href="${controlsStyle}"></head>`));
 await metadata('chat/index.html','/chat/','Chat de Shami Gameplays | Arcade Nexus',
   'Abre el servidor de Shami Gameplays en Discord desde Arcade Nexus.', '/art/shami-gameplays.webp',

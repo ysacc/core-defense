@@ -617,16 +617,29 @@ test('creator links appear in the discovery grid and the sidebar radio starts on
   await expect(card).toHaveCount(0);
 });
 
-test('the community chat links directly to the Discord server and fits on mobile',async({page})=>{
+test('the community chat keeps the Discord invite and loads WidgetBot on demand',async({page})=>{
+  let loads=0;
+  await page.route('https://cdn.jsdelivr.net/npm/@widgetbot/crate@3',route=>{
+    loads++;
+    return route.fulfill({contentType:'application/javascript',body:`window.Crate=class {
+      constructor(settings){window.widgetBotTest=settings.server;}
+      toggle(open){window.widgetBotOpen=open;}
+    };`});
+  });
   await page.goto('/');
   await page.locator('summary').filter({hasText:'Tu biblioteca'}).click();
   await page.getByRole('link',{name:'Chat de Discord'}).click();
   await expect(page.getByRole('heading',{name:'Chat de Shami Gameplays'})).toBeVisible();
-  await expect(page.locator('iframe[src*="widgetbot.io"]')).toHaveCount(0);
-  await expect(page.getByRole('link',{name:'Abrir Discord'})).toHaveAttribute('href','https://discord.com/channels/625524813972111361');
+  const invite=page.getByRole('link',{name:'Unirme al servidor'});
+  await expect(invite).toHaveAttribute('href','https://discord.gg/dbwNFsJK3');
+  expect(loads).toBe(0);
   await page.setViewportSize({width:320,height:780});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
-  await expect(page.getByRole('link',{name:'Abrir Discord'})).toBeVisible();
+  await page.getByRole('button',{name:'Abrir chat aquí'}).click();
+  await expect.poll(()=>page.evaluate(()=>[window.widgetBotTest,window.widgetBotOpen])).toEqual(['625524813972111361',true]);
+  await page.getByRole('button',{name:'Abrir chat aquí'}).click();
+  expect(loads).toBe(1);
+  await expect(invite).toBeVisible();
 });
 
 test('admin charts distinguish provider reports from game activity',async({page})=>{

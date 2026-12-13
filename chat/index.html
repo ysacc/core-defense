@@ -23,11 +23,16 @@
     <section class="chat-panel" aria-labelledby="chat-title">
       <div class="chat-identity">
         <img src="/art/shami-gameplays.webp" width="64" height="64" alt="">
-        <div><h1 id="chat-title">Chat de Shami Gameplays</h1><p>Continúa en Discord para ver los canales y conversar con la comunidad.</p></div>
+        <div><h1 id="chat-title">Chat de Shami Gameplays</h1><p>Únete al servidor en Discord o abre el chat desde esta página.</p></div>
       </div>
-      <a class="hub-link" href="https://discord.com/channels/625524813972111361" target="_blank" rel="noopener noreferrer">Abrir Discord <span aria-hidden="true">↗</span></a>
+      <div class="chat-actions">
+        <a class="hub-link" href="https://discord.gg/dbwNFsJK3" target="_blank" rel="noopener noreferrer">Unirme al servidor <span aria-hidden="true">↗</span></a>
+        <button id="open-widgetbot" type="button" hidden>Abrir chat aquí</button>
+      </div>
+      <p id="widgetbot-status" role="status"></p>
     </section>
   </main>
+  <script type="module" src="/chat/widgetbot.mjs"></script>
   <script defer src="/kofi-widget.js"></script>
 </body>
 </html>
