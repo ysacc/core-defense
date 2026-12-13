@@ -501,7 +501,12 @@ body.nexus::before {
   font-size: 1.5rem;
 }
 .nexus .popular-controls button:disabled { opacity: .45; cursor: default; }
-.nexus #popular-games { scroll-snap-type: x mandatory; scroll-padding-inline: 4px; scrollbar-width: none; }
+.nexus #popular-games {
+  grid-auto-columns: max(135px, calc((100% - 24px) / 4));
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 4px;
+  scrollbar-width: none;
+}
 @media (max-width: 480px) {
   .discovery-popular .discovery-heading { flex-wrap: wrap; }
 }
