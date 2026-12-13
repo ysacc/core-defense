@@ -1,17 +1,66 @@
-const install = document.querySelector('#install');
+const promo = document.querySelector('#install-app');
+const sidebarInstall = document.querySelector('#install');
+const nativeInstall = document.querySelector('#install-native');
+const guide = document.querySelector('#install-guide');
+const summary = guide.querySelector('summary');
+const standalone = window.matchMedia('(display-mode: standalone)');
 let offer;
+let installed = false;
+let prompting = false;
+
+function update() {
+  const active = installed || standalone.matches || navigator.standalone === true;
+  promo.hidden = active;
+  sidebarInstall.hidden = active;
+  nativeInstall.hidden = !offer || active;
+}
+
 window.addEventListener('beforeinstallprompt', event => {
-  if (!install) return;
   event.preventDefault();
   offer = event;
-  install.hidden = false;
+  update();
 });
-if (install) install.onclick = async () => {
-  if (!offer) return;
-  await offer.prompt();
+window.addEventListener('appinstalled', () => {
+  installed = true;
   offer = undefined;
-  install.hidden = true;
-};
+  update();
+});
+standalone.addEventListener?.('change', update);
+
+function openGuide() {
+  guide.open = true;
+  summary.focus();
+}
+
+async function install() {
+  if (prompting) return;
+  if (!offer) {
+    openGuide();
+    return;
+  }
+
+  const prompt = offer;
+  offer = undefined;
+  prompting = true;
+  try {
+    await prompt.prompt();
+  } catch {
+    openGuide();
+  } finally {
+    prompting = false;
+    update();
+    if (!promo.hidden && nativeInstall.hidden && document.activeElement === nativeInstall) summary.focus();
+  }
+}
+
+sidebarInstall.addEventListener('click', () => {
+  const menu = document.querySelector('#menu');
+  if (menu.getAttribute('aria-expanded') === 'true') menu.click();
+  install();
+});
+nativeInstall.addEventListener('click', install);
+update();
+
 if ('serviceWorker' in navigator) {
   const register = () => navigator.serviceWorker.register('/sw.js').catch(() => {});
   const schedule = () => window.requestIdleCallback ? window.requestIdleCallback(register, { timeout: 1800 }) : setTimeout(register, 250);

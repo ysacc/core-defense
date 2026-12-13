@@ -150,6 +150,7 @@ const catalog = await versionedAsset('/catalog.js',{
   '/* BUILT_PARTNER_GAMES */ []':JSON.stringify(partnerTiles),
 });
 const catalogStyle = await versionedAsset('/nexus.css');
+const installScript = await versionedAsset('/pwa.mjs');
 const radioScript = await versionedAsset('/sidebar-radio.mjs');
 const adsterraScript = await versionedAsset('/adsterra.mjs');
 const displayScript = await versionedAsset('/ad-display.mjs',{'./adsterra.mjs':adsterraScript});
@@ -160,7 +161,7 @@ const arcadeScript = await versionedAsset('/game-arcade.mjs');
 const gameProgress = await versionedAsset('/game-progress.mjs');
 const gameShell = await versionedAsset('/game-shell.mjs',{'./catalog-data.mjs':catalogData,'./ranking.mjs':rankingScript,'./game-arcade.mjs':arcadeScript,'./game-progress.mjs':gameProgress});
 const home = new URL('index.html',destination);
-await writeFile(home,(await readFile(home,'utf8')).replace('/catalog.js',catalog).replace('/sidebar-radio.mjs',radioScript).replace('/nexus.css',catalogStyle).replace('/ad-display.mjs',displayScript).replace('</head>',`<link rel="stylesheet" href="${controlsStyle}"></head>`));
+await writeFile(home,(await readFile(home,'utf8')).replace('/catalog.js',catalog).replace('/sidebar-radio.mjs',radioScript).replace('/nexus.css',catalogStyle).replace('/pwa.mjs',installScript).replace('/ad-display.mjs',displayScript).replace('</head>',`<link rel="stylesheet" href="${controlsStyle}"></head>`));
 const privacyPage = new URL('privacidad/index.html', destination);
 await writeFile(privacyPage,(await readFile(privacyPage,'utf8')).replace('/ad-display.mjs',displayScript));
 const hubStyle = await versionedAsset('/hub.css');
@@ -463,7 +464,7 @@ const offline = ['/',...(partnerStyle?[partnerStyle,...externalGames.map(partner
   '/chess-classic.mjs',roomClient,...Object.values(lobbyAssets),'/multiplayer/grid.css','/multiplayer/grid-rules.mjs','/chess-pro/rules.mjs',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),
   siegeArt,'/arena3d.js','/vendor/three.module.js',
   catalog,catalogData,'/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',
-  radioScript,creatorStyle,hubStyle,catalogStyle,avatarModule,controlsStyle,gameStyle,rankingStyle,'/pwa.mjs','/privacy.mjs','/ad-manager.mjs','/style.css',gameShell,gameProgress,'/game-motion.mjs',rankingScript,'/juegos/click-sprint/sprint.css',arcadeScript,'/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',
+  radioScript,creatorStyle,hubStyle,catalogStyle,avatarModule,controlsStyle,gameStyle,rankingStyle,installScript,'/privacy.mjs','/ad-manager.mjs','/style.css',gameShell,gameProgress,'/game-motion.mjs',rankingScript,'/juegos/click-sprint/sprint.css',arcadeScript,'/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',
   '/juegos/umbral-de-sal/style.css','/juegos/umbral-de-sal/play.mjs','/juegos/umbral-de-sal/engine.mjs',
   '/juegos/ruta-de-carga/style.css','/juegos/ruta-de-carga/play.mjs','/juegos/ruta-de-carga/maps.mjs',
   '/juegos/pulso-orbital/style.css','/juegos/pulso-orbital/play.mjs',...games.map(game=>game.url),...Object.values(covers),'/art/overdrive-hero-small.webp','/art/overdrive-hero.webp','/art/icon-192.png','/art/icon-512.png','/art/nexo-icon.png'];

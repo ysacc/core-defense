@@ -245,3 +245,44 @@
 .nexus .radio-mark { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 9px; background: var(--raised); color: #a991e5; }
 .nexus.light .radio-mark { color: #6343ab; }
 .nexus .sidebar-radio .radio-toggle { width: 100%; border: 1px solid var(--border); border-radius: 9px; background: var(--raised); color: var(--ink); text-align: center; }
+
+.install-promo {
+  margin-block: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  scroll-margin-top: 90px;
+  background: linear-gradient(110deg, var(--raised), var(--panel) 72%);
+}
+.install-promo-content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: clamp(12px, 2vw, 20px);
+}
+.install-promo img { flex: none; width: 48px; height: 48px; border-radius: 12px; }
+.install-promo-content > div { flex: 1 1 200px; min-width: 0; }
+.nexus .install-promo h2 { margin: 0; font-size: 1.15rem; }
+.install-promo p { margin: 2px 0 0; font-size: .9rem; color: var(--muted); }
+.nexus .install-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font-weight: 750;
+  cursor: pointer;
+}
+.nexus #install-native { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.install-action::-webkit-details-marker { display: none; }
+.install-guide[open] { flex-basis: 100%; }
+.install-guide dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 14px; margin: 14px 0 0; }
+.install-guide dl > div { border-inline-start: 2px solid var(--border); padding-inline-start: 10px; }
+.install-guide dt { font-weight: 750; }
+.install-guide dd { color: var(--muted); margin: 4px 0 0; }
+@media (max-width: 480px) {
+  .install-promo-content > div { flex-basis: calc(100% - 60px); }
+}
