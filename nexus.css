@@ -429,3 +429,72 @@
   from { transform: translate(-5%, 0); opacity: .58; }
   to { transform: translate(6%, -3%); opacity: 1; }
 }
+
+.nexus #main { position: relative; isolation: isolate; }
+.nexus #main::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: min(950px, 120vh);
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 18% 26%, #9253e548 0%, transparent 46%),
+    radial-gradient(ellipse at 84% 15%, #24c9ef36 0%, transparent 42%),
+    radial-gradient(ellipse at 59% 72%, #ec53a02c 0%, transparent 48%);
+}
+.spotlight-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 12px;
+}
+.spotlight-heading #spotlight-title { margin: 0; }
+.nexus #ambient-toggle {
+  min-height: 36px;
+  padding: 4px 10px;
+  background: var(--panel);
+  border-color: var(--border);
+  color: var(--ink);
+  font-size: .8rem;
+}
+.nexus #feature .feature-copy { padding-block-end: 68px; }
+.feature-controls {
+  position: absolute;
+  inset: auto 14px 12px auto;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 3px;
+  border: 1px solid #d8bfff55;
+  border-radius: 13px;
+  background: #151126eb;
+  color: #fff;
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+}
+.nexus .feature-controls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: #3c285d;
+  color: #fff;
+  font-size: 1.6rem;
+  line-height: 1;
+}
+.nexus .feature-controls button:is(:hover,:focus-visible) { background: #7051a0; }
+@media (prefers-reduced-motion: no-preference) {
+  .nexus #main::before { animation: catalog-lights 13s ease-in-out infinite alternate; }
+  .nexus.ambient-paused #main::before { animation-play-state: paused; }
+}
+@keyframes catalog-lights {
+  from { transform: translateY(0); opacity: .65; }
+  to { transform: translateY(55px); opacity: 1; }
+}

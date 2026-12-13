@@ -64,13 +64,21 @@
         <div class="discovery-strip" id="continue-games"></div>
       </section>
       <section id="spotlight" aria-labelledby="spotlight-title">
-        <h1 id="spotlight-title">Juegos gratis online</h1>
+        <div class="spotlight-heading">
+          <h1 id="spotlight-title">Juegos gratis online</h1>
+          <button type="button" id="ambient-toggle" hidden>Pausar fondo</button>
+        </div>
         <div class="spotlight-grid">
-          <article class="feature" id="feature">
+          <article class="feature" id="feature" aria-roledescription="carrusel" aria-label="Juegos destacados">
             <img src="/art/overdrive-hero.webp" srcset="/art/overdrive-hero-small.webp 750w, /art/overdrive-hero.webp 1421w" sizes="(max-width: 620px) calc(100vw - 24px), 50vw" alt="" fetchpriority="high" width="1421" height="800">
             <div class="feature-copy">
-              <h2 id="hero-title">Core Defense<span> Overdrive</span></h2>
+              <h2 id="hero-title" aria-live="polite">Core Defense<span> Overdrive</span></h2>
               <a href="/juegos/overdrive/" class="play-link"><span aria-hidden="true">▸</span> Jugar ahora</a>
+            </div>
+            <div class="feature-controls" id="feature-controls" hidden>
+              <button type="button" id="feature-prev" aria-label="Juego destacado anterior">‹</button>
+              <span id="feature-position" aria-hidden="true"></span>
+              <button type="button" id="feature-next" aria-label="Juego destacado siguiente">›</button>
             </div>
           </article>
           <div id="spotlight-games" class="spotlight-games"><!-- initial-spotlight --></div>

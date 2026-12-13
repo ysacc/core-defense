@@ -124,13 +124,70 @@ function discoveryCard(game) {
   return link;
 }
 
+const feature = $('feature');
+const featureImage = feature.querySelector('img');
+const featureLink = feature.querySelector('.play-link');
+const firstCover = {src: featureImage.getAttribute('src'), srcset: featureImage.srcset};
+const featureTitle = $('hero-title');
+const firstTitle = [...featureTitle.childNodes].map(child => child.cloneNode(true));
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let featuredGames = [];
+let featuredSlug = 'overdrive';
+
+function showFeatured(index) {
+  const game = featuredGames[index];
+  if (!game) return;
+  featuredSlug = game.slug;
+  const original = game.slug === 'overdrive';
+  if (original) {
+    featureImage.srcset = firstCover.srcset;
+    featureTitle.replaceChildren(...firstTitle.map(child => child.cloneNode(true)));
+  } else {
+    featureImage.removeAttribute('srcset');
+    featureTitle.textContent = game.title;
+  }
+  featureImage.src = original ? firstCover.src : game.provider ? game.cover : coverUrl(game.slug);
+  featureLink.href = game.url;
+  $('feature-position').textContent = `${index + 1} / ${featuredGames.length}`;
+}
+
+function stepFeatured(direction) {
+  const current = featuredGames.findIndex(game => game.slug === featuredSlug);
+  showFeatured((current + direction + featuredGames.length) % featuredGames.length);
+  if (!reducedMotion.matches) {
+    featureImage.getAnimations().forEach(animation => animation.cancel());
+    featureImage.animate([{opacity:.45,transform:'scale(1.035)'},{opacity:1,transform:'none'}], {duration:280,easing:'ease-out'});
+  }
+}
+
+$('feature-prev').addEventListener('click', () => stepFeatured(-1));
+$('feature-next').addEventListener('click', () => stepFeatured(1));
+
+const ambientToggle = $('ambient-toggle');
+const syncAmbientToggle = () => { ambientToggle.hidden = reducedMotion.matches; };
+ambientToggle.addEventListener('click', () => {
+  const paused = document.body.classList.toggle('ambient-paused');
+  ambientToggle.textContent = paused ? 'Reanudar fondo' : 'Pausar fondo';
+});
+reducedMotion.addEventListener('change', syncAmbientToggle);
+syncAmbientToggle();
+
 function renderDiscovery(visible) {
   const spotlight = featuredSlugs.map(slug => games.find(game => game.slug === slug)).filter(Boolean).slice(0, 4);
   const recent = history.map(slug => games.find(game => game.slug === slug)).filter(Boolean).slice(0, 6);
   const popular = games.filter(game => popularity.get(game.slug) > 0)
     .sort((a, b) => popularity.get(b.slug) - popularity.get(a.slug)).slice(0, 8);
-  $('spotlight').hidden = !visible || (!spotlight.length && !games.some(game => game.slug === 'overdrive'));
-  $('feature').hidden = !games.some(game => game.slug === 'overdrive');
+  const lead = games.find(game => game.slug === 'overdrive');
+  featuredGames = [lead, ...spotlight].filter(game => game && (game.slug === 'overdrive' || (game.provider ? game.cover : coverUrl(game.slug))));
+  const current = featuredGames.findIndex(game => game.slug === featuredSlug);
+  if (current < 0) showFeatured(0);
+  else {
+    featureLink.href = featuredGames[current].url;
+    $('feature-position').textContent = `${current + 1} / ${featuredGames.length}`;
+  }
+  $('feature-controls').hidden = featuredGames.length < 2;
+  $('spotlight').hidden = !visible || (!spotlight.length && !featuredGames.length);
+  feature.hidden = !featuredGames.length;
   $('spotlight-games').hidden = !spotlight.length;
   $('spotlight-games').replaceChildren(...spotlight.map(discoveryCard));
   $('continue-playing').hidden = !visible || !recent.length;
