@@ -11,11 +11,11 @@ const nextConfig = {
   skipTrailingSlashRedirect: true,
   async rewrites() {
     const beforeFiles = [
-      {
-        source: '/',
-        has: [{ type: 'host', value: 'nexodistrito.lat' }],
-        destination: '/inicio/index.html',
-      },
+      ...[['/', 'index.html'], ['/robots.txt', 'robots.txt'], ['/sitemap.xml', 'sitemap.xml']].map(([source, file]) => ({
+        source,
+        has: [{ type: 'host', value: 'nexodistrito\\.lat' }],
+        destination: '/inicio/' + file,
+      })),
       { source: '/invite/', destination: '/invite.html' },
       { source: '/overdrive/', destination: '/overdrive.html' },
       { source: '/:section((?!api(?:/|$)|identity(?:/|$))[^/]+?)/:segments*/', destination: '/:section/:segments*/index.html' },

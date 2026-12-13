@@ -55,11 +55,15 @@ await build({
 });
 
 const escape = text => String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
-async function metadata(file,path,title,description,image,structured,extra='') {
+async function metadata(file,path,title,description,image,structured,extra='',pageOrigin=origin) {
   const target = new URL(file,destination);
-  const source = await readFile(target,'utf8');
+  const source = (await readFile(target,'utf8'))
+    .replace(/<title>[^<]*<\/title>/i,()=>`<title>${escape(title)}</title>`)
+    .replace(/<meta name="description" content="[^"]*">/i,()=>`<meta name="description" content="${escape(description)}">`);
+  const canonical = escape(new URL(path,pageOrigin).href);
+  const previewImage = escape(new URL(image,origin).href);
   const favicon = source.includes('rel="icon"') ? '' : '<link rel="icon" href="/art/nexo-icon.png">';
-  const meta = `${favicon}<link rel="canonical" href="${origin}${path}"><meta property="og:type" content="website"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:image" content="${origin}${image}"><meta property="og:url" content="${origin}${path}"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">${JSON.stringify(structured).replaceAll('<','\\u003c')}</script>${extra}`;
+  const meta = `${favicon}<link rel="canonical" href="${canonical}"><meta property="og:locale" content="es_PE"><meta property="og:type" content="website"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:image" content="${previewImage}"><meta property="og:url" content="${canonical}"><meta name="twitter:card" content="summary_large_image"><script type="application/ld+json">${JSON.stringify(structured).replaceAll('<','\\u003c')}</script>${extra}`;
   await writeFile(target,source.replace('</head>',meta+'</head>'));
 }
 await build({
@@ -193,16 +197,19 @@ const storeScript = await versionedAsset('/tienda/store.mjs',{'../avatars.mjs':a
 await writeFile(storePage,(await readFile(storePage,'utf8')).replace('/tienda/store.mjs',storeScript).replace('/tienda/store.css',storeStyle).replace('/controls.css',controlsStyle));
 await metadata('tienda/index.html','/tienda/','Nexus Store | Arcade Nexus','Avatares, skins y mejoras de práctica con Nexus Credits.', '/art/overdrive-hero.webp',
   {'@context':'https://schema.org','@type':'CollectionPage',name:'Nexus Store',url:origin+'/tienda/'});
-await metadata('inicio/index.html','/inicio/','NexoDistrito','Juegos, anime, manga y noticias.','/art/overdrive-hero.webp',
-  {'@context':'https://schema.org','@type':'CollectionPage',name:'NexoDistrito',url:'https://nexodistrito.lat/'});
-const hub = new URL('inicio/index.html',destination);
-await writeFile(hub,(await readFile(hub,'utf8')).replaceAll(origin+'/inicio/','https://nexodistrito.lat/'));
-await metadata('index.html','/','Arcade Nexus','Videojuegos gratuitos de navegador.','/art/overdrive-hero.webp',
-  {'@context':'https://schema.org','@type':'WebSite',name:'Arcade Nexus',url:origin+'/'},adVerification?.meta);
+const districtOrigin = 'https://nexodistrito.lat';
+const districtTitle = 'NexoDistrito | Juegos gratis, anime, manga y noticias';
+const districtDescription = 'Juega gratis en Arcade Nexus, descubre anime, explora manga y manhwa, y consulta noticias y guías de videojuegos.';
+await metadata('inicio/index.html','/',districtTitle,districtDescription,'/art/overdrive-hero.webp',
+  {'@context':'https://schema.org','@type':'WebSite',name:'NexoDistrito',url:districtOrigin+'/',inLanguage:'es'},'',districtOrigin);
+const arcadeTitle = 'Juegos gratis online sin descargar | Arcade Nexus';
+const arcadeDescription = 'Juega gratis desde tu navegador. Explora juegos de arcade, lógica, estrategia, supervivencia y multijugador en Arcade Nexus.';
+await metadata('index.html','/',arcadeTitle,arcadeDescription,'/art/overdrive-hero.webp',
+  {'@context':'https://schema.org','@type':'WebSite',name:'Arcade Nexus',url:origin+'/',inLanguage:'es'},adVerification?.meta);
 if (adVerification) await writeFile(new URL('ads.txt',destination),adVerification.adsTxt);
 for (const game of games) {
   const media = '/art/'+game.id+'.webp';
-  await metadata('juegos/'+game.id+'/index.html',game.url,game.title,game.desc,media,
+  await metadata('juegos/'+game.id+'/index.html',game.url,game.title+' | Arcade Nexus',game.desc,media,
     {'@context':'https://schema.org','@type':'VideoGame',name:game.title,description:game.desc,
       url:origin+game.url,image:origin+media,genre:game.category,gamePlatform:'Web browser',isAccessibleForFree:true},
     `<link rel="stylesheet" href="${gameStyle}"><link rel="stylesheet" href="${controlsStyle}"><link rel="stylesheet" href="${rankingStyle}"><meta name="theme-color" content="#11111b">`);
@@ -329,9 +336,10 @@ ${contents}</main>${showKofi?'<script defer src="/kofi-widget.js"></script>':''}
     await mkdir(new URL(path.slice(1),destination),{recursive:true});
     const file = path.slice(1)+'index.html';
     await writeFile(new URL(file,destination),layout(item.title,item.description,contents,embedded?new URL(item.url).origin:''));
-    await metadata(file,path,item.title,item.description,partnerCover(item) ?? '/art/overdrive-hero.webp',
+    const image = partnerCover(item) ?? '/art/overdrive-hero.webp';
+    await metadata(file,path,item.title+' | Arcade Nexus',item.description,image,
       {'@context':'https://schema.org','@type':'VideoGame',name:item.title,description:item.description,
-       url:origin+path,gamePlatform:'Web browser'});
+       url:origin+path,image:new URL(image,origin).href,gamePlatform:'Web browser'});
   }
 }
 const supportPage = new URL('apoya/index.html',destination);
@@ -432,13 +440,17 @@ async function installSharedUi(directory) {
 }
 await installSharedUi(destination);
 const urls = ['/',...(externalGames.length?['/colaboradores/',...externalGames.map(x=>'/colaboradores/'+x.slug+'/')]:[]),...categories.map(categoryPath),...games.map(game=>game.url),'/acerca/','/desafio/','/rankings/','/tienda/','/multiplayer/','/chat/','/privacidad/','/terminos/'];
-await writeFile(new URL('sitemap.xml',destination),
-  '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
-  urls.map(path=>'<url><loc>'+origin+path+'</loc></url>').join('')+'</urlset>');
 const pilotNoIndex = process.env.PUBLIC_ROBOTS_NOINDEX==='1';
-const robots = pilotNoIndex ? 'User-agent: *\nDisallow: /api/\nDisallow: /identity/\n' :
-  'User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin/\nDisallow: /cuenta/\nSitemap: '+origin+'/sitemap.xml\n';
-await writeFile(new URL('robots.txt',destination),robots);
+async function writeCrawlFiles(directory, siteOrigin, paths) {
+  const xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
+    [...new Set(paths)].map(path=>'<url><loc>'+escape(new URL(path,siteOrigin).href)+'</loc></url>').join('')+'</urlset>';
+  const robots = 'User-agent: *\nDisallow: /api/\nDisallow: /identity/\nDisallow: /admin/\nDisallow: /cuenta/\n'+
+    (pilotNoIndex?'':'Sitemap: '+siteOrigin+'/sitemap.xml\n');
+  await writeFile(new URL(directory+'sitemap.xml',destination),xml);
+  await writeFile(new URL(directory+'robots.txt',destination),robots);
+}
+await writeCrawlFiles('',origin,urls);
+await writeCrawlFiles('inicio/',districtOrigin,['/']);
 if(pilotNoIndex){
   for(const file of [...new Set([...urls.map(path=>path.slice(1)+'index.html'),...gamingPages,'inicio/index.html','apoya/index.html','admin/index.html','cuenta/index.html','invite.html','overdrive.html','chess-pro/index.html','zombie-siege/index.html'])]){
     const target=new URL(file,destination);
