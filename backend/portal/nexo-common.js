@@ -25,6 +25,12 @@
     .nexo-account button,.nexo-consent-settings{cursor:pointer}
     .nexo-account a:focus-visible,.nexo-account button:focus-visible,.nexo-account summary:focus-visible,.nexo-consent-settings:focus-visible,.nexo-consent-banner button:focus-visible,.nexo-consent-banner input:focus-visible{outline:3px solid #e5c4ff;outline-offset:3px}
     .nexo-account-status{font-size:.8rem;color:inherit}
+    .nexo-install-link,.nexo-account .nexo-install-link{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:6px 10px;border:1px solid #c9ff68;border-radius:9px;background:linear-gradient(115deg,#c9ff68,#ddff9c);color:#162200;font:800 .84rem/1.2 system-ui,sans-serif;text-decoration:none;white-space:nowrap}
+    .nexo-install-link:hover,.nexo-account .nexo-install-link:hover{background:#e1ffa4;color:#162200;box-shadow:0 0 12px #c9ff6860}
+    .nexo-install-link:focus-visible{outline:3px solid #e5c4ff;outline-offset:3px}
+    .nexo-install-icon{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#162200;color:#c9ff68;flex:none}
+    .nexo-install-only{display:flex;justify-content:flex-end;padding:6px 12px}
+    @media(max-width:520px){.nexo-install-link,.nexo-account .nexo-install-link{min-width:40px;padding:5px;justify-content:center}.nexo-install-label{display:none}}
     .nexo-consent-banner{width:min(920px,calc(100% - 24px));margin:12px auto;padding:16px;border:1px solid #75658e;border-radius:14px;background:#1d1b30;color:#f8f6ff;box-shadow:0 12px 36px #08071540}
     .nexo-consent-banner h2{margin:0 0 6px;font-size:1.2rem}
     .nexo-consent-banner p{margin:6px 0 12px;color:#ded9eb}
@@ -55,6 +61,31 @@
     return mount;
   }
 
+  let installLink;
+  function installAccess() {
+    if (!productionOrigins.has(location.origin) || document.querySelector('#instalar, .rail-install')) return;
+    if (!installLink) {
+      installLink = document.createElement('a');
+      installLink.className = 'nexo-install-link';
+      installLink.href = new URL('/#instalar',homeOrigin).href;
+      installLink.setAttribute('aria-label','Instala la app de NexoDistrito');
+      installLink.innerHTML = '<span class="nexo-install-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3v12m-4-4 4 4 4-4M4 15v5h16v-5"/></svg></span><span class="nexo-install-label">Instala ya</span>';
+    }
+    if (mount) {
+      if (installLink.parentElement !== mount) mount.prepend(installLink);
+      return;
+    }
+    if (installLink.isConnected) return;
+    const header = document.querySelector('header');
+    if (header) header.append(installLink);
+    else {
+      const container = document.createElement('div');
+      container.className = 'nexo-install-only';
+      container.append(installLink);
+      document.body.prepend(container);
+    }
+  }
+
   let mount = accountMount();
   let currentUser = null;
   let sessionState = 'checking';
@@ -73,7 +104,8 @@
 
   function renderAccount() {
     if (!mount) return;
-    mount.replaceChildren();
+    mount.replaceChildren(...(installLink?.parentElement === mount ? [installLink] : []));
+    installAccess();
     mount.setAttribute('aria-busy',String(sessionState === 'checking'));
     if (sessionState === 'checking') {
       const status = document.createElement('span');
@@ -394,6 +426,7 @@
   }
 
   installSettings();
+  installAccess();
   clearLegacyConsent();
   if (mount) {
     renderAccount();
@@ -414,7 +447,7 @@
     if (document.visibilityState === 'visible') syncConsent();
   },1000);
   const observer = new MutationObserver(()=>{
-      if (mount?.isConnected && settingsButton?.isConnected) return;
+    if (mount?.isConnected && settingsButton?.isConnected && (!installLink || installLink.isConnected)) return;
     if (!mount?.isConnected) {
       mount = accountMount();
       if (mount) {
@@ -423,6 +456,7 @@
       }
     }
     installSettings();
+    installAccess();
   });
   observer.observe(document.body,{childList:true,subtree:true});
 

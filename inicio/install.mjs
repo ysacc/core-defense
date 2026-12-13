@@ -4,10 +4,11 @@ const guide = document.getElementById('district-install-guide');
 const standalone = matchMedia('(display-mode: standalone)');
 let offer;
 let installed = false;
+let prompting = false;
 
 function update() {
   panel.hidden = installed || standalone.matches || navigator.standalone === true;
-  button.hidden = !offer || panel.hidden;
+  button.disabled = prompting;
 }
 
 if (location.hostname === 'nexodistrito.lat') {
@@ -24,16 +25,24 @@ if (location.hostname === 'nexodistrito.lat') {
   standalone.addEventListener?.('change', update);
 
   button.addEventListener('click', async () => {
-    if (!offer) return;
+    if (prompting) return;
+    if (!offer) {
+      guide.open = true;
+      guide.querySelector('summary').focus();
+      return;
+    }
     const prompt = offer;
     offer = undefined;
+    prompting = true;
+    update();
     try {
       await prompt.prompt();
     } catch {
       guide.open = true;
     } finally {
+      prompting = false;
       update();
-      if (!panel.hidden && button.hidden) guide.querySelector('summary').focus();
+      if (!panel.hidden && guide.open) guide.querySelector('summary').focus();
     }
   });
 

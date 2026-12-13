@@ -78,3 +78,37 @@ footer{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;pa
 .district-install dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); gap: 12px; }
 .district-install dt { font-weight: 750; }
 .district-install dd { margin: 0; color: var(--muted); font-size: .88rem; }
+
+#district-install-button {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  border-color:#c9ff68;
+  background:linear-gradient(115deg,#c9ff68,#ddff9c);
+  color:#162200;
+  font-weight:850;
+  box-shadow:0 4px 15px #c9ff6828;
+}
+#district-install-button:hover { background:#e1ffa4; }
+.district-install-download {
+  position:relative;
+  display:grid;
+  place-items:center;
+  width:25px;
+  height:25px;
+  border-radius:7px;
+  background:#162200;
+  color:#c9ff68;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .district-install-download::after {
+    content:"";
+    position:absolute;
+    inset:0;
+    border:2px solid #162200;
+    border-radius:inherit;
+    pointer-events:none;
+    animation:district-install-pulse 1.5s ease-out 3;
+  }
+}
+@keyframes district-install-pulse { from { opacity:.85; } to { transform:scale(1.35); opacity:0; } }
