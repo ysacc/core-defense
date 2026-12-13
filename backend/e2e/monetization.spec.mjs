@@ -61,7 +61,13 @@ test('ecosystem dashboard groups site status and tools on desktop and mobile', a
     {name:'NexoDistrito',area:'Portada general',origin:'https://nexodistrito.lat',status:200},
     {name:'Manga',area:'Manga y manhwa',origin:'https://manga.nexodistrito.lat',status:503},
   ]}}));
-  await page.route('**/api/admin/ads',route=>route.fulfill({json:[]}));
+  await page.route('**/api/admin/ads',route=>route.fulfill({json:[
+    {slug:'home-feed',enabled:true,provider:'adsterra',external_id:'banner'},
+    {slug:'home-sidebar',enabled:false,provider:null,external_id:null},
+  ]}));
+  await page.route('**/api/ads/display',route=>route.fulfill({json:{
+    placement:{name:'home-feed',provider:'adsterra',units:{compact:'fixture',wide:'fixture'}},
+  }}));
   await page.route('**/api/admin/district-traffic',route=>route.fulfill({json:[]}));
   await page.route('**/api/admin/monetization',route=>route.fulfill({json:{totals:{reported_days:0}}}));
   await page.setViewportSize({width:1280,height:800});
@@ -72,6 +78,12 @@ test('ecosystem dashboard groups site status and tools on desktop and mobile', a
   await page.locator('#tabs summary').filter({hasText:'Publicidad e integraciones'}).click();
   await page.locator('#tabs').getByRole('button',{name:'Publicidad',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Publicidad',exact:true})).toBeVisible();
+  await expect(page.getByRole('cell',{name:'468 × 60 y 300 × 250'})).toBeVisible();
+  await page.getByText('Ubicaciones reservadas (1)',{exact:true}).click();
+  await expect(page.getByRole('cell',{name:'home-sidebar'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Editar'})).toHaveCount(1);
+  await page.getByRole('button',{name:'Editar'}).click();
+  await expect(page.getByLabel('ID del bloque (opcional)')).toHaveValue('banner');
   await page.setViewportSize({width:320,height:720});
   await page.getByLabel('Sección de administración').selectOption({label:'Estado del ecosistema'});
   await expect(page.getByRole('link',{name:'Abrir Manga en otra pestaña'})).toBeVisible();

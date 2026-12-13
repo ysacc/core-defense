@@ -129,6 +129,7 @@ function updateForm(section, row = {}) {
 }
 const usd=new Intl.NumberFormat('es',{style:'currency',currency:'USD'});
 const labels={
+  slug:'Ubicación',provider:'Proveedor',
   district_views:'Cargas de la portada',
   launch_requests:'Aperturas solicitadas', frames_loaded:'Marcos cargados', exits_before_load:'Cierres antes de cargar',day:'Fecha',revenue_cents:'Ingresos reportados (USD)',cost_cents:'Costos (USD)',
   ad_impressions:'Impresiones reportadas',title:'Juego',starts:'Partidas iniciadas',closes:'Cierres válidos',
@@ -430,6 +431,33 @@ function renderAdsterraReport(data) {
   return view;
 }
 
+function renderAdPlacements(section,rows,delivery) {
+  const view=element('div');
+  const current=rows.filter(row=>row.slug==='home-feed');
+  const deliveryState=delivery?.placement;
+  const formats=deliveryState?.provider==='adsterra' ? [
+    deliveryState.units?.wide ? '468 × 60' : null,
+    deliveryState.units?.compact ? '300 × 250' : null,
+  ].filter(Boolean).join(' y ') : deliveryState ? 'AdSense adaptable' : '';
+  view.append(element('h3','Arcade Nexus'),
+    element('p','El catálogo y los espacios dentro de Games comparten la configuración home-feed.'));
+  if (formats) view.append(element('p','Formatos disponibles con consentimiento: '+formats+'.'));
+  view.append(renderRows(section,current.map(row=>({...row,
+    enabled:row.enabled ? 'Activada' : 'Desactivada',
+    external_id:row.external_id==='banner' && formats ? formats : row.external_id,
+  })),current));
+  const reserve=rows.filter(row=>row.slug!=='home-feed');
+  if(reserve.length){
+    const details=element('details');
+    details.append(element('summary','Ubicaciones reservadas ('+reserve.length+')'),
+      element('p','Estas ubicaciones no están conectadas a la entrega de anuncios.'),
+      renderRows({},reserve.map(row=>({slug:row.slug,estado:'Sin asignación operativa'}))));
+    view.append(details);
+  }
+  view.append(element('p','Los bloques de Anime y Manga se configuran en sus respectivos sitios.'));
+  return view;
+}
+
 function renderSection(section,data) {
   if (section.adsterraReport) return renderAdsterraReport(data);
   if (section.overview) return renderOverview(data);
@@ -486,7 +514,7 @@ function renderSummary({totals,games,display_ready:displayReady}){
   view.append(details);
   return view;
 }
-function renderRows(section,data){
+function renderRows(section,data, sourceRows=data){
   if(!Array.isArray(data)){
     const dl=element('dl');
     for(const [key,value] of Object.entries(data)){
@@ -501,12 +529,12 @@ function renderRows(section,data){
   for(const name of columns){const cell=element('th',labels[name]||name);cell.scope='col';headRow.append(cell);}
   if(section.fields)headRow.append(element('th','Acciones'));
   head.append(headRow);
-  for(const row of data){
+  for(const [index,row] of data.entries()){
     const tr=element('tr');
     for(const column of columns)tr.append(element('td',['revenue_cents','cost_cents'].includes(column)?usd.format(row[column]/100):String(row[column]??'—')));
     if(section.fields){
       const cell=element('td'),edit=element('button','Editar');
-      edit.type='button';edit.onclick=()=>{updateForm(section,row);$('editor').querySelector('input:not([readonly]),button')?.focus();};
+      edit.type='button';edit.onclick=()=>{updateForm(section,sourceRows[index]);$('editor').querySelector('input:not([readonly]),button')?.focus();};
       cell.append(edit);tr.append(cell);
     }
     body.append(tr);
@@ -558,8 +586,11 @@ async function load(index,message){
   }
   try{
     const data=await api(section.path);
+    const adConfiguration=section.path==='/admin/ads'
+      ? await api('/ads/display',{authenticated:false}).catch(()=>null) : null;
     if(id!==loadGeneration)return;
-    updateForm(section);$('records').replaceChildren(section.shortener?renderShortener(data):renderSection(section,data));
+    updateForm(section);$('records').replaceChildren(section.path==='/admin/ads' ? renderAdPlacements(section,data,adConfiguration)
+      : section.shortener ? renderShortener(data) : renderSection(section,data));
     $('admin-status').textContent=message||'';
     if(section.overview){
       const [traffic,monetization]=await Promise.allSettled([api('/admin/district-traffic'),api('/admin/monetization')]);
