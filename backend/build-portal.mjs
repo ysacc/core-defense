@@ -312,10 +312,7 @@ ${contents}</main>${showKofi?'<script defer src="/kofi-widget.js"></script>':''}
   <header class="partner-toolbar">
     <a class="partner-back" href="/#games">← Todos los juegos</a>
     <h1>${title}</h1>
-    <p class="partner-game-description">${description}</p>
-    <div class="nexus-game-tools"><div class="nexus-game-actions">
-      <button id="partner-fullscreen" type="button" hidden aria-pressed="false">Pantalla completa</button>
-    </div></div>
+    <button id="partner-fullscreen" type="button" hidden aria-pressed="false">Pantalla completa</button>
   </header>
   <section class="partner-stage" aria-label="Reproductor de ${title}" data-provider="${item.provider}"
     data-game="${item.slug}" data-title="${title}" data-url="${escape(item.url)}">
@@ -326,7 +323,7 @@ ${contents}</main>${showKofi?'<script defer src="/kofi-widget.js"></script>':''}
   </section>
 </section>
 <section class="game-tips partner-info" aria-label="Información del juego">
-  <h2>Sobre el juego</h2><p class="partner-attribution">Juego integrado y atribuido a ${escape(item.name)}.</p>
+  <h2>Sobre el juego</h2><p class="partner-game-description">${description}</p><p class="partner-attribution">Juego integrado y atribuido a ${escape(item.name)}.</p>
   ${related.length?`<h2>Juegos relacionados</h2><ul>${related.map(game=>`<li><a href="${partnerPath(game)}">${escape(game.title)}</a></li>`).join('')}</ul>`:''}
 </section>
 <script type="module" src="${partnerPlayer}"></script>`
