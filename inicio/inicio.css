@@ -149,3 +149,8 @@ button { cursor:pointer; }
   .district-grid { grid-auto-rows:minmax(64px,auto); }
   .district-card strong { display:none; }
 }
+@media(max-width:360px) {
+  .district-install img { display:block; }
+  .district-install-copy { display:none; }
+  #district-install-button { margin-inline-start:auto; }
+}
