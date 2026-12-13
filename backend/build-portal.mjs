@@ -463,7 +463,7 @@ const districtInstall = await versionedAsset('/inicio/install.mjs');
 await writeFile(districtHome,(await readFile(districtHome,'utf8'))
   .replace('/inicio/inicio.css',districtStyle).replace('/inicio/install.mjs',districtInstall));
 const districtPaths = ['/',districtStyle,districtInstall,'/inicio/manifest.webmanifest',
-  '/inicio/icon-192.png','/inicio/icon-512.png','/inicio/anime.webp','/inicio/manga.webp',
+  '/art/icon-192.png','/art/icon-512.png','/inicio/anime.webp','/inicio/manga.webp',
   '/inicio/noticias.webp','/art/overdrive-hero.webp','/art/chess-pro.webp',commonPortalScript];
 const districtHash = createHash('sha256');
 for (const path of districtPaths) districtHash.update(await readFile(path==='/'?districtHome:new URL(path.slice(1),destination)));
