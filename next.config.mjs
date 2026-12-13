@@ -11,7 +11,7 @@ const nextConfig = {
   skipTrailingSlashRedirect: true,
   async rewrites() {
     const beforeFiles = [
-      ...[['/', 'index.html'], ['/robots.txt', 'robots.txt'], ['/sitemap.xml', 'sitemap.xml']].map(([source, file]) => ({
+      ...[['/', 'index.html'], ['/robots.txt', 'robots.txt'], ['/sitemap.xml', 'sitemap.xml'], ['/district-sw.js', 'worker.js']].map(([source, file]) => ({
         source,
         has: [{ type: 'host', value: 'nexodistrito\\.lat' }],
         destination: '/inicio/' + file,

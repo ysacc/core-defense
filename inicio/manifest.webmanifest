@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "NexoDistrito",
+  "short_name": "NexoDistrito",
+  "description": "Juegos, anime, manga, noticias y guías de videojuegos.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#19142a",
+  "background_color": "#101421",
+  "icons": [
+    { "src": "/inicio/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/inicio/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

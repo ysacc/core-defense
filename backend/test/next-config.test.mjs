@@ -4,7 +4,7 @@ import nextConfig from '../../next.config.mjs';
 
 test('maps legacy directory pages and special static HTML routes', async () => {
   const { beforeFiles } = await nextConfig.rewrites();
-  assert.deepEqual(beforeFiles.slice(0, 6), [
+  assert.deepEqual(beforeFiles.slice(0, 7), [
     {
       source: '/',
       has: [{ type: 'host', value: 'nexodistrito\\.lat' }],
@@ -15,6 +15,11 @@ test('maps legacy directory pages and special static HTML routes', async () => {
       has: [{ type: 'host', value: 'nexodistrito\\.lat' }],
       destination: '/inicio/' + file,
     })),
+    {
+      source: '/district-sw.js',
+      has: [{ type: 'host', value: 'nexodistrito\\.lat' }],
+      destination: '/inicio/worker.js',
+    },
     { source: '/invite/', destination: '/invite.html' },
     { source: '/overdrive/', destination: '/overdrive.html' },
     { source: '/:section((?!api(?:/|$)|identity(?:/|$))[^/]+?)/:segments*/', destination: '/:section/:segments*/index.html' },

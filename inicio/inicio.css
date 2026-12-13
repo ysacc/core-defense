@@ -44,3 +44,37 @@ footer{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;pa
 .district-cookie-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .district-cookie-actions button { flex: 1 1 155px; min-height: 44px; padding: 8px; border: 1px solid #776596; border-radius: 9px; color: var(--text); background: #29243f; font: inherit; cursor: pointer; }
 .district-cookie-actions button:hover { background: #40365d; }
+
+.district-install {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 13px;
+  border: 1px solid #62527c;
+  border-radius: 14px;
+  background: linear-gradient(110deg,#2e2049,#1d1b30 78%);
+}
+.district-install[hidden],.district-install button[hidden] { display:none; }
+.district-install img { flex: none; border-radius: 10px; }
+.district-install-copy { flex: 1 1 190px; min-width: 0; }
+.district-install h2 { margin: 0; font-size: 1.22rem; }
+.district-install p { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
+.district-install button,.district-install summary {
+  min-height: 44px;
+  padding: 10px 13px;
+  border: 1px solid #8269ab;
+  border-radius: 9px;
+  background: #dfc6ff;
+  color: #262031;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+}
+.district-install summary { background: #29243f; color: var(--text); }
+.district-install :is(button,summary):focus-visible { outline: 2px solid #eee2ff; outline-offset: 3px; }
+.district-install details[open] { flex-basis: 100%; }
+.district-install dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); gap: 12px; }
+.district-install dt { font-weight: 750; }
+.district-install dd { margin: 0; color: var(--muted); font-size: .88rem; }

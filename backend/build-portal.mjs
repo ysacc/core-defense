@@ -457,6 +457,22 @@ if(pilotNoIndex){
   }
 }
 
+const districtHome = new URL('inicio/index.html',destination);
+const districtStyle = await versionedAsset('/inicio/inicio.css');
+const districtInstall = await versionedAsset('/inicio/install.mjs');
+await writeFile(districtHome,(await readFile(districtHome,'utf8'))
+  .replace('/inicio/inicio.css',districtStyle).replace('/inicio/install.mjs',districtInstall));
+const districtPaths = ['/',districtStyle,districtInstall,'/inicio/manifest.webmanifest',
+  '/inicio/icon-192.png','/inicio/icon-512.png','/inicio/anime.webp','/inicio/manga.webp',
+  '/inicio/noticias.webp','/art/overdrive-hero.webp','/art/chess-pro.webp',commonPortalScript];
+const districtHash = createHash('sha256');
+for (const path of districtPaths) districtHash.update(await readFile(path==='/'?districtHome:new URL(path.slice(1),destination)));
+const districtWorker = new URL('inicio/worker.js',destination);
+const districtTemplate = await readFile(districtWorker,'utf8');
+districtHash.update(districtTemplate);
+await writeFile(districtWorker,districtTemplate.replace('__VERSION__',districtHash.digest('hex').slice(0,16))
+  .replace('__PUBLIC_PATHS__',JSON.stringify(districtPaths)));
+
 const offline = ['/',...(partnerStyle?[partnerStyle,...externalGames.map(partnerCover).filter(cover => cover?.startsWith('/'))]:[]),...categories.map(categoryPath), '/offline.html','/rankings/',rankingPage,'/desafio/','/desafio/missions.mjs','/controls.css','/overdrive.html','/chess-pro/','/zombie-siege/',commonPortalScript,
   '/chess-classic.mjs',roomClient,...Object.values(lobbyAssets),'/multiplayer/grid.css','/multiplayer/grid-rules.mjs','/chess-pro/rules.mjs',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),
   siegeArt,'/arena3d.js','/vendor/three.module.js',
