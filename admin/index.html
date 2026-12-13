@@ -16,14 +16,13 @@
   <main class="page admin-page">
     <div class="admin-intro">
       <h1>Administración</h1>
-      <p>Estado de los sitios, actividad y monetización del ecosistema.</p>
     </div>
     <p id="admin-status" role="status">Comprobando acceso…</p>
     <a id="login" href="/cuenta/?returnTo=https%3A%2F%2Fnexodistrito.lat%2Fadmin%2F" hidden>Iniciar sesión</a>
     <section id="dashboard" class="dashboard" hidden>
       <label class="admin-mobile-nav">Sección de administración<select id="admin-section-select"></select></label>
       <nav id="tabs" aria-label="Secciones de administración"></nav>
-      <div class="dashboard-content">
+      <div class="dashboard-content" tabindex="0" role="region" aria-labelledby="heading">
         <h2 id="heading"></h2>
         <form id="editor" method="post" hidden></form>
         <div id="records"></div>

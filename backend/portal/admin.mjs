@@ -399,8 +399,34 @@ function renderAdsterraReport(data) {
     card.append(element('dt',label),element('dd',value));
     cards.append(card);
   }
-  view.append(cards,barChart('Ingresos diarios de Adsterra',[...rows].reverse(),'revenue','date',usd.format),
-    renderRecords({},rows.map(row=>({Fecha:row.date,Impresiones:count(row.impressions),Clics:count(row.clicks),Ingresos:usd.format(row.revenue)}))));
+  view.className='adsterra-report';
+  const controls=element('div'), chartButton=element('button','Gráfico'), tableButton=element('button','Datos diarios');
+  controls.className='report-view-switch';
+  controls.setAttribute('role','group');
+  controls.setAttribute('aria-label','Vista del reporte');
+  chartButton.type=tableButton.type='button';
+  controls.append(chartButton,tableButton);
+  const chart=barChart('Ingresos diarios de Adsterra',[...rows].reverse(),'revenue','date',usd.format);
+  chart.classList.add('adsterra-daily-chart');
+  const items=chart.querySelectorAll('li');
+  items.forEach(item=>{
+    const track=item.querySelector('.chart-track span');
+    track.style.height=track.style.width;
+    track.style.removeProperty('width');
+    item.title=item.firstElementChild.textContent+' · '+item.lastElementChild.textContent;
+  });
+  const table=renderRecords({},rows.map(row=>({Fecha:row.date,Impresiones:count(row.impressions),
+    Clics:count(row.clicks),Ingresos:usd.format(row.revenue)})),8);
+  function showTable(show) {
+    chart.hidden=show;
+    table.hidden=!show;
+    chartButton.setAttribute('aria-pressed',String(!show));
+    tableButton.setAttribute('aria-pressed',String(show));
+  }
+  chartButton.onclick=()=>showTable(false);
+  tableButton.onclick=()=>showTable(true);
+  showTable(false);
+  view.append(cards,controls,chart,table);
   return view;
 }
 
@@ -488,12 +514,11 @@ function renderRows(section,data){
   table.append(head,body);
   return table;
 }
-function renderRecords(section,data) {
+function renderRecords(section,data,pageSize=20) {
   if(!Array.isArray(data) || data.length===0)return renderRows(section,data);
   const result=element('div'), tools=element('div'), label=element('label','Buscar registros ');
   const search=element('input'), count=element('output'), table=element('div');
   const previous=element('button','Anterior'), next=element('button','Siguiente');
-  const pageSize=20;
   let offset=0;
   search.type='search';
   previous.type=next.type='button';
@@ -521,6 +546,7 @@ function renderRecords(section,data) {
 async function load(index,message){
   const id=++loadGeneration;
   current=index;
+  $('records').closest('.dashboard-content').scrollTop=0;
   $('admin-section-select').value=String(index);
   const section=sections[index];
   $('heading').textContent=section.title;$('admin-status').textContent='Cargando…';
@@ -564,6 +590,7 @@ async function init(){
     mobileNav.append(options);
     const container=element('details'), summary=element('summary'), items=element('div');
     container.className='admin-nav-group';
+    container.setAttribute('name','admin-navigation');
     items.className='admin-nav-items';
     summary.append(icon(group.icon),element('span',group.label));
     container.append(summary,items);
@@ -579,6 +606,8 @@ async function init(){
     }
     $('tabs').append(container);
   }
+  const ads=document.querySelectorAll('.admin-page > .game-page-ad, .admin-page > .game-page-promotion');
+  $('records').after(...ads);
   $('dashboard').hidden=false;
   await load(21);
 }

@@ -99,3 +99,95 @@
 .site-check { grid-column: 2; font-size: .78rem; color: #ffd59b; }
 .site-check-ok { color: #d5ff91; }
 .site-overview-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Keep the page shell in the viewport; dense records scroll inside the active section. */
+body.district-admin {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.admin-topbar { flex: none; padding-block: 6px; }
+.district-admin .admin-page {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  margin-block: 0;
+  padding-block: 8px;
+  gap: 8px;
+}
+.admin-intro h1 { font-size: clamp(1.22rem, 2.1vw, 1.65rem); }
+#admin-status { margin: 0; }
+.dashboard {
+  min-height: 0;
+  flex: 1 1 auto;
+  margin-top: 0;
+  gap: 10px;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.dashboard-content {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px clamp(12px, 1.8vw, 22px);
+  scrollbar-color: #62577c #171a2a;
+}
+.dashboard-content h2 { margin-bottom: 10px; font-size: clamp(1.16rem, 2.2vw, 1.6rem); }
+.dashboard #tabs { min-height: 0; overscroll-behavior: contain; }
+.dashboard .admin-nav-group summary { padding-block: 8px; }
+.dashboard .admin-nav-group button { padding-block: 6px; }
+.district-admin .game-page-promotion:not([hidden]) {
+  flex: none;
+  width: 100%;
+  margin-block: 0;
+  padding-block: 5px;
+}
+.district-admin .admin-page > .game-page-ad:not([hidden]) {
+  flex: none;
+  margin-block: 0;
+}
+.adsterra-report > p { margin: 0 0 8px; font-size: .85rem; color: #c8c3dc; }
+.adsterra-report .metric-cards {
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 4px;
+  padding: 5px;
+  margin: 0 0 8px;
+}
+.adsterra-report .metric-cards div { padding: 5px 8px; }
+.adsterra-report .metric-cards dt { font-size: .78rem; }
+.adsterra-report .metric-cards dd { margin: 0; font-size: clamp(1rem,2.6vw,1.55rem); overflow-wrap: anywhere; }
+.report-view-switch { display: flex; gap: 6px; margin-bottom: 8px; }
+.report-view-switch button { padding: 5px 10px; }
+.report-view-switch button[aria-pressed="true"] { border-color: #aa92e0; background: #352c51; }
+.adsterra-daily-chart { margin: 0; padding: 12px; }
+.adsterra-daily-chart figcaption { font-size: 1rem; }
+.adsterra-daily-chart ol {
+  display: flex;
+  align-items: stretch;
+  gap: clamp(2px, .4vw, 6px);
+  height: clamp(100px, 27dvh, 210px);
+  margin-top: 8px;
+}
+.adsterra-daily-chart li { position: relative; display: block; flex: 1 1 0; min-width: 0; }
+.adsterra-daily-chart li > :is(span:first-child,strong) {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.adsterra-daily-chart .chart-track { display: flex; align-items: flex-end; height: 100%; background: #202a3f; border-radius: 4px; }
+.adsterra-daily-chart .chart-track span { width: 100%; background: linear-gradient(0deg,#8b73ef,#7ee0eb); }
+@media (min-width:940px) {
+  .dashboard { grid-template: minmax(0,1fr) / 205px minmax(0,1fr); align-items: stretch; }
+  .dashboard #tabs { display: block; overflow: auto; }
+  .dashboard .admin-nav-group + .admin-nav-group { margin-top: 6px; }
+}
+@media (max-width:939px) {
+  .admin-mobile-nav { gap: 2px; font-size: .82rem; }
+  .admin-mobile-nav select { min-height: 36px; padding-block: 4px; }
+}

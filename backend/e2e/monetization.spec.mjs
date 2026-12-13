@@ -77,3 +77,39 @@ test('ecosystem dashboard groups site status and tools on desktop and mobile', a
   await expect(page.getByRole('link',{name:'Abrir Manga en otra pestaña'})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
 });
+
+test('30-day advertising report fits the admin viewport and pages daily records', async ({page}) => {
+  await page.route('**/identity/get-session',route=>route.fulfill({json:{
+    user:{id:'fixture-admin'},session:{id:'admin-session'},
+  }}));
+  await page.route('**/identity/token',route=>route.fulfill({json:{token:'fixture.admin.token'}}));
+  await page.route('**/api/me',route=>route.fulfill({json:{role:'admin'}}));
+  await page.route('**/api/ecosystem-admin/',route=>route.fulfill({json:{sites:[]}}));
+  await page.route('**/api/admin/district-traffic',route=>route.fulfill({json:[]}));
+  await page.route('**/api/admin/monetization',route=>route.fulfill({json:{totals:{reported_days:0}}}));
+  const rows=Array.from({length:30},(_,index)=>({
+    date:'2026-11-'+String(30-index).padStart(2,'0'),impressions:100,clicks:2,revenue:1.25,
+  }));
+  await page.route('**/api/admin/adsterra-report',route=>route.fulfill({json:{
+    configured:true,from:'2026-11-01',to:'2026-11-30',rows,
+  }}));
+
+  await page.setViewportSize({width:1280,height:620});
+  await page.goto('/admin/');
+  await page.getByRole('button',{name:'Solo necesarias'}).click();
+  await page.locator('#tabs summary').filter({hasText:'Publicidad e integraciones'}).click();
+  await page.getByRole('button',{name:'Reportes de Adsterra',exact:true}).click();
+  const chart=page.getByRole('figure',{name:'Ingresos diarios de Adsterra'});
+  await expect(chart.getByRole('listitem')).toHaveCount(30);
+  expect((await chart.boundingBox()).height).toBeLessThan(235);
+  for (const [width,height] of [[1280,620],[1024,500],[390,640],[320,480]]) {
+    await page.setViewportSize({width,height});
+    expect(await page.evaluate(()=>[document.scrollingElement.scrollHeight,document.scrollingElement.scrollWidth]))
+      .toEqual([height,width]);
+  }
+  await page.getByRole('button',{name:'Datos diarios'}).click();
+  await expect(chart).toBeHidden();
+  await expect(page.getByRole('row')).toHaveCount(9);
+  await page.getByRole('button',{name:'Siguiente'}).click();
+  await expect(page.getByRole('cell',{name:'2026-11-22'})).toBeVisible();
+});
