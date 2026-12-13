@@ -262,40 +262,6 @@ html:has(body.nexus.light) { scrollbar-color: #8773a6 #efebf5; }
 .nexus.light .radio-mark { color: #6343ab; }
 .nexus .sidebar-radio .radio-toggle { width: 100%; border: 1px solid var(--border); border-radius: 9px; background: var(--raised); color: var(--ink); text-align: center; }
 
-.nexus .rail .rail-install {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  min-height: 54px;
-  margin-block: 5px;
-  gap: 9px;
-  border: 1px solid color-mix(in srgb, var(--accent), var(--accent-ink) 23%);
-  background: linear-gradient(115deg, var(--accent), color-mix(in srgb, var(--accent), white 27%));
-  color: var(--accent-ink);
-  box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 23%, transparent);
-}
-.nexus .rail .rail-install:hover,
-.nexus .rail .rail-install:focus-visible {
-  background: color-mix(in srgb, var(--accent), white 25%);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-  box-shadow: 0 4px 20px color-mix(in srgb, var(--accent) 42%, transparent);
-}
-.nexus .rail .rail-install-icon {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
-  border-radius: 9px;
-  background: var(--accent-ink);
-}
-.nexus .rail .rail-install .rail-icon { color: var(--accent); }
-.rail-install-copy { min-width: 0; }
-.rail-install-copy strong, .rail-install-copy small { display: block; }
-.rail-install-copy strong { font-size: .93rem; font-weight: 850; }
-.rail-install-copy small { font-size: .71rem; margin-top: 2px; }
-
 .nexus .spotlight-grid .feature {
   box-shadow: 0 10px 30px #16072e45, 0 0 25px #ac6dff26;
 }
@@ -319,16 +285,6 @@ html:has(body.nexus.light) { scrollbar-color: #8773a6 #efebf5; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .nexus .rail .rail-install::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background: linear-gradient(105deg, transparent 25%, #fff8 50%, transparent 75%);
-    transform: translateX(-110%);
-    animation: rail-install-shine 2.3s ease-out .35s 2;
-  }
   .nexus .spotlight-grid .feature::before {
     animation: feature-light-drift 4.5s ease-in-out 2 alternate;
   }
@@ -338,10 +294,6 @@ html:has(body.nexus.light) { scrollbar-color: #8773a6 #efebf5; }
 }
 @media (prefers-reduced-motion: reduce) {
   .nexus .discovery-cover:hover img, .nexus .tile:hover img { transform: none; }
-}
-@keyframes rail-install-shine {
-  0%, 12% { transform: translateX(-110%); }
-  66%, 100% { transform: translateX(110%); }
 }
 @keyframes feature-light-drift {
   from { transform: translate(-5%, 0); opacity: .58; }

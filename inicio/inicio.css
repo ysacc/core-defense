@@ -4,7 +4,8 @@ body{margin:0;background:radial-gradient(ellipse at 35% 0,#241d3d,#101421 57%);c
 main,footer,.district-header{width:min(1220px,calc(100% - 48px));margin:auto}
 a{color:inherit}
 a:focus-visible{outline:3px solid #f0ceff;outline-offset:4px}
-.district-header{padding:24px 0;border-bottom:1px solid var(--line)}
+.district-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;min-height:62px;padding:8px 0;border-bottom:1px solid var(--line)}
+.district-header>nav{display:flex;gap:8px;flex-wrap:wrap}
 .district-brand{display:inline-flex;align-items:center;gap:9px;font-size:1.15rem;font-weight:800;text-decoration:none}
 .district-brand span{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#dfc6ff;color:#262031}
 .district-intro{padding:clamp(26px,6vw,70px) 0 24px}

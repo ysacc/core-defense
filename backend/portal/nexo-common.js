@@ -29,6 +29,73 @@
     .nexo-install-link:hover,.nexo-account .nexo-install-link:hover{background:#e1ffa4;color:#162200;box-shadow:0 0 12px #c9ff6860}
     .nexo-install-link:focus-visible{outline:3px solid #e5c4ff;outline-offset:3px}
     .nexo-install-icon{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:#162200;color:#c9ff68;flex:none}
+    body.nexo-ui{font:15px/1.5 system-ui,sans-serif}
+    .nexo-topbar{--nexo-bar-height:62px;--nexo-bar-ink:#fffaf1;--nexo-bar-muted:#afaac4;--nexo-bar-panel:#1a1928;--nexo-bar-border:#35324a;--nexo-bar-accent:#c9ff68;font:15px/1.5 system-ui,sans-serif}
+    .nexo-topbar:not(.topbar):is(.wiki-bar,.news-bar,.mast,.district-header,.media-header){
+      position:sticky;top:0;z-index:12;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+      align-items:center;gap:8px 16px;width:100%;max-width:none;min-height:var(--nexo-bar-height);margin:0;
+      padding:8px clamp(12px,2vw,30px);background:#141420;color:var(--nexo-bar-ink);
+      border:0;border-bottom:1px solid var(--nexo-bar-border)
+    }
+    .nexo-topbar:not(.topbar).media-header{grid-template-columns:minmax(0,1fr) auto}
+    .nexo-topbar:not(.topbar)>:is(.brand,.wordmark,.district-brand){
+      display:inline-flex;align-items:center;justify-self:start;gap:8px;min-width:0;
+      color:var(--nexo-bar-ink);font:900 17px/1.1 system-ui,sans-serif;letter-spacing:-.025em;text-decoration:none
+    }
+    .nexo-topbar:not(.topbar)>:is(.brand,.wordmark,.district-brand)>span:first-child[aria-hidden=true]{
+      display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;margin:0;
+      border-radius:10px;background:var(--nexo-bar-accent);color:#162200;transform:rotate(-7deg)
+    }
+    .nexo-topbar:not(.topbar)>:is(.brand,.wordmark,.district-brand)>small{
+      font-size:.65rem;font-weight:800;color:var(--nexo-bar-muted);letter-spacing:.045em
+    }
+    .nexo-topbar:not(.topbar)>nav:not(.nexo-account){display:flex;justify-content:center;flex-wrap:wrap;gap:2px 6px;margin:0}
+    .nexo-topbar:not(.topbar)>nav:not(.nexo-account)>a{
+      display:inline-flex;align-items:center;min-height:36px;padding:5px 9px;margin:0;
+      border-radius:8px;color:var(--nexo-bar-muted);font-size:.88rem;font-weight:650;text-decoration:none
+    }
+    .nexo-topbar:not(.topbar)>nav:not(.nexo-account)>a:is(:hover,[aria-current=page]){
+      background:#232139;color:var(--nexo-bar-ink)
+    }
+    header.nexo-topbar > nav.nexo-account{justify-self:end;grid-column:-2 / -1;grid-row:1;gap:7px;flex-wrap:nowrap}
+    .nexo-topbar .nexo-account :is(.profile-link,summary){
+      display:inline-flex;align-items:center;justify-content:center;min-height:40px;height:40px;
+      padding:6px 11px;border:1px solid #4b435e;border-radius:9px;background:var(--nexo-bar-panel);
+      color:var(--nexo-bar-ink);font-size:.87rem;font-weight:700;text-decoration:none;white-space:nowrap
+    }
+    .nexo-topbar .nexo-account .profile-icon{display:none}
+    .nexo-topbar .nexo-account .nexo-account-status{max-width:10ch;line-height:1.2}
+    .nexo-topbar .nexo-account .nexo-install-link{height:40px}
+    body.nexus.light .nexo-topbar{--nexo-bar-ink:#241a35;--nexo-bar-panel:#fff}
+    body.nexo-app-installed .nexo-topbar .nexo-install-link{display:none}
+    body.nexo-ui .news :is(.news-masthead h1,.news-lead-copy h2,.news-tools h2,.news-row h3){
+      font-family:system-ui,sans-serif;font-weight:850
+    }
+    body.nexo-ui .news .news-masthead h1{font-size:clamp(2rem,4.2vw,4rem);letter-spacing:-.045em;line-height:1.03}
+    body.nexo-ui .news .news-lead-copy h2{font-size:clamp(1.55rem,3.2vw,3rem);line-height:1.09}
+    .nexo-topbar-toggle{display:none}
+    @media(max-width:900px){
+      .nexo-topbar:not(.topbar):is(.wiki-bar,.news-bar,.mast,.district-header){
+        grid-template-columns:minmax(0,1fr) auto auto;gap:4px 8px
+      }
+      .nexo-topbar .nexo-topbar-toggle{
+        display:grid;grid-column:2;grid-row:1;place-items:center;width:40px;height:40px;padding:0;
+        border:1px solid var(--nexo-bar-border);border-radius:9px;background:var(--nexo-bar-panel);color:var(--nexo-bar-ink);cursor:pointer
+      }
+      .nexo-topbar:not(.topbar)>nav:not(.nexo-account){
+        display:none;position:absolute;top:100%;inset-inline:0;padding:8px 12px;
+        justify-content:flex-start;border-bottom:1px solid var(--nexo-bar-border);background:#141420
+      }
+      .nexo-topbar .nexo-topbar-toggle[aria-expanded=true]+nav:not(.nexo-account){display:flex}
+    }
+    @media(max-width:520px){
+      .nexo-topbar:not(.topbar)>:is(.brand,.wordmark,.district-brand){font-size:.88rem}
+      .nexo-topbar:not(.topbar)>:is(.brand,.wordmark,.district-brand)>small{display:none}
+      .nexo-topbar .nexo-account{gap:4px}
+      .nexo-topbar .nexo-account .profile-icon{display:inline-flex}
+      .nexo-topbar .nexo-account .profile-label{display:none}
+      .nexo-topbar .nexo-account .nexo-account-status{display:none}
+    }
     .nexo-install-only{display:flex;justify-content:flex-end;padding:6px 12px}
     @media(max-width:520px){.nexo-install-link,.nexo-account .nexo-install-link{min-width:40px;padding:5px;justify-content:center}.nexo-install-label{display:none}}
     .nexo-consent-banner{width:min(920px,calc(100% - 24px));margin:12px auto;padding:16px;border:1px solid #75658e;border-radius:14px;background:#1d1b30;color:#f8f6ff;box-shadow:0 12px 36px #08071540}
@@ -61,9 +128,36 @@
     return mount;
   }
 
+  function applyTopbar() {
+    if (!productionOrigins.has(location.origin)) return;
+    document.body.classList.add('nexo-ui');
+    const bar = document.querySelector('header:is(.topbar,.district-header,.wiki-bar,.news-bar,.mast,.media-header)');
+    if (!bar) return;
+    bar.classList.add('nexo-topbar');
+    const navigation = bar.querySelector(':scope > nav:not(.nexo-account)');
+    if (!navigation || bar.querySelector('.nexo-topbar-toggle')) return;
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'nexo-topbar-toggle';
+    navigation.id ||= 'nexo-site-navigation';
+    toggle.setAttribute('aria-label','Menú de sitios');
+    toggle.setAttribute('aria-controls',navigation.id);
+    toggle.setAttribute('aria-expanded','false');
+    toggle.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+    navigation.before(toggle);
+    toggle.addEventListener('click',()=>{
+      toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'));
+    });
+    bar.addEventListener('keydown',event=>{
+      if (event.key !== 'Escape' || toggle.getAttribute('aria-expanded') !== 'true') return;
+      toggle.setAttribute('aria-expanded','false');
+      toggle.focus();
+    });
+  }
+
   let installLink;
   function installAccess() {
-    if (!productionOrigins.has(location.origin) || document.querySelector('#instalar, .rail-install')) return;
+    if (!productionOrigins.has(location.origin) || document.querySelector('.rail-install')) return;
     if (!installLink) {
       installLink = document.createElement('a');
       installLink.className = 'nexo-install-link';
@@ -105,6 +199,7 @@
   function renderAccount() {
     if (!mount) return;
     mount.replaceChildren(...(installLink?.parentElement === mount ? [installLink] : []));
+    applyTopbar();
     installAccess();
     mount.setAttribute('aria-busy',String(sessionState === 'checking'));
     if (sessionState === 'checking') {
@@ -409,7 +504,7 @@
       settingsButton = document.querySelector('[data-nexo-cookie-settings]');
     }
     if (!settingsButton) {
-      const location = document.querySelector('footer') ||
+      const location = document.querySelector('footer') || document.querySelector('main') ||
         [...document.querySelectorAll('header')].find(candidate => !candidate.classList.contains('partner-toolbar'));
       if (!location) return;
       settingsButton = document.createElement('button');
@@ -426,6 +521,7 @@
   }
 
   installSettings();
+  applyTopbar();
   installAccess();
   clearLegacyConsent();
   if (mount) {

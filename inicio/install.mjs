@@ -8,6 +8,7 @@ let prompting = false;
 
 function update() {
   panel.hidden = installed || standalone.matches || navigator.standalone === true;
+  document.body.classList.toggle('nexo-app-installed',panel.hidden);
   button.disabled = prompting;
 }
 
