@@ -63,11 +63,12 @@ const sections = [
   { title:'Auditoría', path:'/admin/audit' },
   { title:'ShrinkMe', path:'/admin/shrinkme', shortener:true },
   { title:'Estado del ecosistema', path:'/ecosystem-admin/', overview:true },
+  { title:'Reportes de Adsterra', path:'/admin/adsterra-report', adsterraReport:true },
 ];
 const navigation = [
   {label:'Resumen', icon:'overview', sections:[21,0,2,4,5,6]},
   {label:'Catálogo y comunidad', icon:'catalog', sections:[7,8,9,10,11,12]},
-  {label:'Publicidad e integraciones', icon:'ads', sections:[15,3,13,14,1,20]},
+  {label:'Publicidad e integraciones', icon:'ads', sections:[22,15,3,13,14,1,20]},
   {label:'Operación', icon:'operations', sections:[16,17,18,19]},
 ];
 const metrics = {
@@ -377,7 +378,34 @@ function renderOverviewMetrics(view,traffic,monetization) {
   if (traffic) view.append(barChart('Portada de NexoDistrito · cargas recientes',traffic.slice(0,7).reverse(),'district_views','day'));
 }
 
+function renderAdsterraReport(data) {
+  if (!data.configured) return element('p','La API de Adsterra todavía no está configurada en el servidor.');
+  if (data.error) return element('p',data.error === 'credentials'
+    ? 'Adsterra rechazó la clave configurada.' : 'Adsterra no devolvió el reporte. Vuelve a intentarlo.');
+  const view=element('div'), cards=element('dl');
+  cards.className='metric-cards';
+  const {rows,from,to}=data;
+  view.append(element('p','Datos de la cuenta de Adsterra · '+from+' a '+to+' · USD'));
+  if (!rows.length) {
+    view.append(element('p','Adsterra no reportó actividad en este período.'));
+    return view;
+  }
+  const count=new Intl.NumberFormat('es-PE').format;
+  const total=key=>rows.reduce((sum,row)=>sum+row[key],0);
+  for (const [label,value] of [
+    ['Ingresos',usd.format(total('revenue'))],['Impresiones',count(total('impressions'))],['Clics',count(total('clicks'))],
+  ]) {
+    const card=element('div');
+    card.append(element('dt',label),element('dd',value));
+    cards.append(card);
+  }
+  view.append(cards,barChart('Ingresos diarios de Adsterra',[...rows].reverse(),'revenue','date',usd.format),
+    renderRecords({},rows.map(row=>({Fecha:row.date,Impresiones:count(row.impressions),Clics:count(row.clicks),Ingresos:usd.format(row.revenue)}))));
+  return view;
+}
+
 function renderSection(section,data) {
+  if (section.adsterraReport) return renderAdsterraReport(data);
   if (section.overview) return renderOverview(data);
   if (section.summary) return renderSummary(data);
   const chart = chartSections[section.path];

@@ -1,3 +1,4 @@
+import { installAdsterraReports } from './adsterra-reports.mjs';
 import { installShrinkMe } from './shrinkme.mjs';
 import { dailyBoard, awardDailyScore } from './daily-missions.mjs';
 import Fastify from 'fastify';
@@ -34,7 +35,7 @@ async function moveCredits(db, profile, amount, reason) {
   return entry;
 }
 
-export function createApp(pool, verify, { origin, adsensePublisher = null, adsterra = null, shrinkMeToken = null, shrinkMeFetch = fetch } = {}) {
+export function createApp(pool, verify, { origin, adsensePublisher = null, adsterra = null, shrinkMeToken = null, shrinkMeFetch = fetch, adsterraApiKey = null, adsterraReportFetch = fetch } = {}) {
   const app = Fastify({
     bodyLimit: 32768,
     ajv: { customOptions: { coerceTypes: false, removeAdditional: false } },
@@ -326,6 +327,7 @@ export function createApp(pool, verify, { origin, adsensePublisher = null, adste
     return rule ?? fail(409, 'reserved_reward_rule');
   });
   installChessRooms({pool,route,authenticate,object,fail});
+  installAdsterraReports({route,admin,token:adsterraApiKey,fetcher:adsterraReportFetch});
   installShrinkMe({pool,route,admin,slug,object,text,boolean,fail,token:shrinkMeToken,fetcher:shrinkMeFetch});
   installExperience({pool,route,authenticate,admin,walletOperation,moveCredits,activeGame,fail,
     slug,object,text,boolean,adsensePublisher,adsterra});
