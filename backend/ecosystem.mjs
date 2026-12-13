@@ -22,6 +22,5 @@ export function ecosystemNavigation(env, currentOrigin) {
     const href = url.href.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
     rendered.push(`<a href="${href}"><span aria-hidden="true">${icon}</span> ${label}</a>`);
   }
-  if (!rendered.length) return '';
-  return ['<span class="rail-label">ECOSISTEMA</span>', ...rendered].join('\n        ');
+  return rendered.join('\n              ');
 }

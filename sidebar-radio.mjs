@@ -12,7 +12,7 @@ try {
 
 if(audio.canPlayType('audio/ogg; codecs="opus"')){
   toggle.hidden=false;
-  volume.hidden=false;
+  panel.querySelector('.radio-volume-settings').hidden=false;
   audio.volume=Number(range.value)/100;
   range.addEventListener('input',()=>{
     audio.volume=Number(range.value)/100;

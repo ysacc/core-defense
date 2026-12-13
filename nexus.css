@@ -35,7 +35,7 @@ html:has(body.nexus.light) { scrollbar-color: #8773a6 #efebf5; }
 
 /* Keep the full navigation visible at common laptop heights. */
 .nexus .shell { grid-template-columns: 216px minmax(0, 1fr); }
-.nexus .sidebar { padding: 12px 10px; justify-content: flex-start; gap: 12px; overflow: hidden auto; scrollbar-width: none; }
+.nexus .sidebar { padding: 12px 10px; justify-content: flex-start; gap: 8px; overflow: hidden; }
 .nexus .rail { gap: 2px; }
 .nexus .rail-label { margin: 9px 9px 3px; }
 .nexus .rail button, .nexus .rail a { min-height: 34px; gap: 8px; padding: 6px 9px; font-size: .88rem; line-height: 1.25; }
@@ -62,7 +62,7 @@ html:has(body.nexus.light) { scrollbar-color: #8773a6 #efebf5; }
 .nexus .sidebar footer .nexo-consent-settings { flex-basis: 100%; text-align: start; }
 .nexus .sidebar .rail { grid-template-columns: minmax(0, 1fr); }
 .nexus .sidebar .rail :is(a,button) { min-width: 0; overflow-wrap: anywhere; }
-.nexus .sidebar::-webkit-scrollbar,
+.nexus .sidebar-scroll::-webkit-scrollbar,
 .nexus #popular-games::-webkit-scrollbar { display: none; }
 
 .nexus .profile-link {
@@ -497,3 +497,50 @@ body.nexus::before {
 @media (max-width: 480px) {
   .discovery-popular .discovery-heading { flex-wrap: wrap; }
 }
+
+/* Keep the radio docked while the navigation can scroll independently. */
+.nexus .sidebar-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  padding: 3px;
+}
+.rail-group-links { display: grid; grid-template-columns: minmax(0,1fr); gap: 2px; }
+.nexus .rail summary.rail-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+  margin: 0;
+  padding: 5px 8px;
+  border-radius: 8px;
+  text-transform: uppercase;
+  list-style: none;
+  cursor: pointer;
+}
+.rail-group summary::-webkit-details-marker { display: none; }
+.rail-group summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.rail-group[open] summary::after { transform: rotate(225deg); }
+.nexus .rail summary.rail-label:hover { background: var(--raised); color: var(--ink); }
+.nexus .sidebar-radio { flex: none; padding: 7px; }
+.nexus .radio-heading { gap: 5px; margin: 0; flex-wrap: nowrap; }
+.nexus .radio-heading h2 { font-size: .76rem; line-height: 1.15; }
+.nexus .radio-mark { flex-basis: 23px; height: 25px; border-radius: 6px; }
+.nexus .radio-mark .rail-icon { width: 14px; height: 14px; }
+.nexus .sidebar-radio .radio-toggle {
+  min-height: 34px;
+  width: auto;
+  margin-inline-start: auto;
+  padding: 4px 6px;
+  font-size: .71rem;
+}
+.radio-volume-settings { font-size: .7rem; color: var(--muted); }
+.radio-volume-settings summary { cursor: pointer; padding: 4px 0 2px; }
