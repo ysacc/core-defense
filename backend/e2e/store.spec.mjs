@@ -70,3 +70,37 @@ test('owned upgrades change the chess board and unlock practice without updating
   await expect(page.locator('#best')).toHaveText('0');
   expect(await page.evaluate(()=>localStorage.getItem('nexus-best-click-sprint'))).toBeNull();
 });
+
+test('the full-body pilot can preview, buy, equip and restore a suit',async({page})=>{
+  let owned=false, skin='cadete';
+  await page.route('**/nexus-auth.mjs',route=>route.fulfill({contentType:'text/javascript',body:`
+    export async function session(){return {id:'fixture'};}
+    export async function api(path,options={}) {
+      return (await fetch('/api'+path,{method:options.method,body:JSON.stringify(options.body)})).json();
+    }`}));
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path==='/api/shop')return route.fulfill({json:[{slug:'pilot-neon',kind:'avatar',price:20,title:'Neón nocturno',description:'Traje con visor fucsia.'}]});
+    if(path==='/api/me')return route.fulfill({json:{pilot_skin:skin}});
+    if(path==='/api/me/purchases')return route.fulfill({json:owned ? [{item_slug:'pilot-neon'}] : []});
+    if(path==='/api/me/wallet')return route.fulfill({json:{balance:owned?'30':'50'}});
+    if(path==='/api/shop/pilot-neon/purchase'){owned=true;return route.fulfill({json:{transaction_id:'fixture'}});}
+    if(path==='/api/me/pilot'){skin=route.request().postDataJSON().skin;return route.fulfill({json:{pilot_skin:skin}});}
+    return route.fulfill({status:404,json:{}});
+  });
+  await page.setViewportSize({width:320,height:720});
+  await page.goto('/tienda/?categoria=pilot');
+  await expect(page.locator('#store-balance')).toHaveText('50 NC');
+  await expect(page.getByRole('button',{name:'Trajes del piloto'})).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('.store-preview .pilot-figure')).toHaveAttribute('data-skin','neon');
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByRole('button',{name:'Comprar · 20 NC'}).click();
+  await expect(page.locator('#store-balance')).toHaveText('30 NC');
+  await page.getByRole('button',{name:'Equipar',exact:true}).click();
+  await expect(page.locator('#store-pilot .pilot-figure')).toHaveAttribute('data-skin','neon');
+  await page.reload();
+  await expect(page.locator('#store-pilot .pilot-figure')).toHaveAttribute('data-skin','neon');
+  await page.getByRole('button',{name:'Equipar Cadete'}).click();
+  await expect(page.locator('#store-pilot .pilot-figure')).toHaveAttribute('data-skin','cadete');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+});

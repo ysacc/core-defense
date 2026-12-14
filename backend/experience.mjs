@@ -1,3 +1,4 @@
+import { pilotSkins } from '../pilot.mjs';
 import { avatarNames } from '../avatars.mjs';
 import { partnerProviders } from '../partner-providers.mjs';
 import { one, rows, transaction } from './db.mjs';
@@ -109,6 +110,11 @@ export function installExperience({ pool, route, authenticate, admin, walletOper
     if(!await one(pool,'SELECT 1 FROM shop_purchases WHERE profile_id=$1 AND item_slug=$2',[profile,item]))
       fail(403,'item_required');
   }
+  route('PUT','/api/me/pilot',authenticate,null,object({skin:{enum:Object.keys(pilotSkins)}}),async req=>{
+    const {skin}=req.body;
+    if(skin!=='cadete')await requireItem(req.profile,'pilot-'+skin);
+    return one(pool,'UPDATE profiles SET pilot_skin=$2 WHERE id=$1 RETURNING pilot_skin',[req.profile,skin]);
+  });
   route('PUT','/api/me/avatar',authenticate,null,object({avatar:avatarChoice}),async req=>{
     const {avatar}=req.body;
     if(avatar!=='nova')await requireItem(req.profile,'avatar-'+avatar);

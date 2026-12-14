@@ -143,7 +143,7 @@ export function createApp(pool, verify, { origin, adsensePublisher = null, adste
   });
 
   route('GET', '/api/me', authenticate, null, null, req =>
-    one(pool, `SELECT p.id,p.display_name,p.avatar,p.portal_theme,p.chess_skin,p.created_at,
+    one(pool, `SELECT p.id,p.display_name,p.avatar,p.pilot_skin,p.portal_theme,p.chess_skin,p.created_at,
       EXISTS(SELECT 1 FROM shop_purchases WHERE profile_id=p.id AND item_slug='adfree-display') AS ad_free,
       CASE WHEN a.profile_id IS NULL THEN 'player' ELSE 'admin' END AS role
       FROM profiles p LEFT JOIN admin_users a ON a.profile_id=p.id WHERE p.id=$1`, [req.profile]));

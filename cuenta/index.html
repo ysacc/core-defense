@@ -7,6 +7,7 @@
   <title>Mi cuenta | NexoDistrito</title>
   <link rel="stylesheet" href="/portal.css">
   <link rel="stylesheet" href="/cuenta/account.css">
+  <link rel="stylesheet" href="/pilot.css">
 </head>
 <body class="account">
   <header class="account-header"><a class="brand" href="/">◈ <span>NEXO</span>DISTRITO</a><a class="account-back" href="/">← <span>Volver a NexoDistrito</span></a></header>
@@ -45,6 +46,8 @@
         <section class="account-panel account-profile">
           <h2>Perfil</h2>
           <div class="account-avatar"><img id="avatar-image" width="56" height="56" alt="" src="/art/avatars/nova.webp"><div><p id="avatar"></p><button id="change-avatar" type="button">Cambiar avatar</button></div></div>
+          <div id="account-pilot" class="pilot-stage"></div>
+          <p>Traje del piloto <strong id="account-pilot-name"></strong> · <a href="/tienda/?categoria=pilot">Ver trajes</a></p>
           <form id="profile-form">
             <label>Nombre visible <input id="display-name" maxlength="80" required></label>
             <button type="submit">Guardar nombre</button>

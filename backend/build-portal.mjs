@@ -25,7 +25,7 @@ const assets = [
   'acerca','adsterra.mjs','admin','apoya','art','chat','chess-pro','cuenta','desafio','inicio','juegos','multiplayer','privacidad','rankings','tienda','terminos','zombie-siege',
   'avatars.mjs','sidebar-radio.mjs','creator-links.css','hub.css','ranking.mjs','ranking.css','controls.css','invite.html','ad-manager.mjs','ad-display.mjs','arena3d.js','catalog.js','catalog-data.mjs','classic.js','game.js','game-shell.mjs','game-shell.css',
   'game-arcade.mjs','kofi-widget.js','game-progress.mjs','save-2048.mjs','index.html','manifest.webmanifest','map.js','nexus.css','offline.html','overdrive.html',
-  'partners.json','page-ad.css','portal.css','privacy.mjs','pwa.mjs','style.css',
+  'partners.json','pilot.mjs','pilot.css','page-ad.css','portal.css','privacy.mjs','pwa.mjs','style.css',
 ];
 for (const asset of assets) await cp(new URL(asset,root),new URL(asset,destination),{recursive:true});
 await cp(new URL('portal/nexo-common.js',import.meta.url),new URL('nexo-common.js',destination));
@@ -144,6 +144,8 @@ const partnerTiles = externalGames.map(item=>({
   url:partnerPath(item), cover:partnerCover(item), provider:item.name,
 }));
 const avatarModule = await versionedAsset('/avatars.mjs');
+const pilotModule = await versionedAsset('/pilot.mjs');
+const pilotStyle = await versionedAsset('/pilot.css');
 const catalog = await versionedAsset('/catalog.js',{
   './catalog-data.mjs':catalogData,
   './avatars.mjs':avatarModule,
@@ -198,8 +200,8 @@ await metadata('rankings/index.html','/rankings/','Rankings | Arcade Nexus','Cla
   {'@context':'https://schema.org','@type':'CollectionPage',name:'Rankings de Arcade Nexus',url:origin+'/rankings/'});
 const storePage = new URL('tienda/index.html',destination);
 const storeStyle = await versionedAsset('/tienda/store.css');
-const storeScript = await versionedAsset('/tienda/store.mjs',{'../avatars.mjs':avatarModule});
-await writeFile(storePage,(await readFile(storePage,'utf8')).replace('/tienda/store.mjs',storeScript).replace('/tienda/store.css',storeStyle).replace('/controls.css',controlsStyle));
+const storeScript = await versionedAsset('/tienda/store.mjs',{'../avatars.mjs':avatarModule,'../pilot.mjs':pilotModule});
+await writeFile(storePage,(await readFile(storePage,'utf8')).replace('/tienda/store.mjs',storeScript).replace('/tienda/store.css',storeStyle).replace('/pilot.css',pilotStyle).replace('/controls.css',controlsStyle));
 await metadata('tienda/index.html','/tienda/','Nexus Store | Arcade Nexus','Avatares, skins y mejoras de práctica con Nexus Credits.', '/art/overdrive-hero.webp',
   {'@context':'https://schema.org','@type':'CollectionPage',name:'Nexus Store',url:origin+'/tienda/'});
 const districtOrigin = 'https://nexodistrito.lat';
@@ -282,7 +284,7 @@ for (const file of ['overdrive.html','chess-pro/index.html','zombie-siege/index.
 for (const file of ['cuenta/index.html','admin/index.html','chess-pro/index.html','zombie-siege/index.html','overdrive.html']){
   const route = new URL(file,destination);
   const html = await readFile(route,'utf8');
-  await writeFile(route,html.replace('/cuenta/account.css',accountStyle).replace('/admin/style.css',adminStyle)
+  await writeFile(route,html.replace('/cuenta/account.css',accountStyle).replace('/pilot.css',pilotStyle).replace('/admin/style.css',adminStyle)
     .replace('</head>',`<link rel="stylesheet" href="${controlsStyle}"></head>`));
 }
 if (externalGames.length) {

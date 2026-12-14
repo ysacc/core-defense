@@ -1,3 +1,4 @@
+import { showPilot } from '../../pilot.mjs';
 import { api, auth, session } from './auth-client.mjs';
 import { avatarNames, showAvatar } from '../../avatars.mjs';
 import games from '../../catalog-data.mjs';
@@ -219,6 +220,7 @@ async function refresh() {
   $('admin-link').hidden = profile.role !== 'admin';
   ownedAvatars = new Set();
   updateAvatar(profile.avatar);
+  $('account-pilot-name').textContent=showPilot($('account-pilot'),profile.pilot_skin);
   $('signed-in').hidden = false;
   const [wallet, history, scores, shop, purchases, rules, totals, activity, sessions, mission] = await Promise.all([
     api('/me/wallet'), api('/me/wallet/transactions'), api('/me/scores?view=recent-games'),

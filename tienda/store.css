@@ -44,3 +44,17 @@
 .store-chess-preview span { display:grid; place-items:center; height:44px; background:#e0b590; }
 .store-chess-preview span:nth-child(2),.store-chess-preview span:nth-child(3) { background:#89543f; }
 .store-chess-preview img { width:36px; height:36px; object-fit:contain; }
+.store-dressing {
+  display:grid;
+  grid-template-columns:minmax(108px,170px) minmax(0,1fr);
+  align-items:center;
+  gap:clamp(12px,3vw,30px);
+  padding:clamp(12px,3vw,25px);
+  margin-block:16px;
+  border:1px solid #4c4168;
+  border-radius:18px;
+  background:linear-gradient(125deg,#281f40,#192234);
+}
+.store-dressing h2 { margin:0; }
+.store-dressing .pilot-stage { min-height:156px; }
+.store-preview:has(.pilot-figure) { min-height:160px; }

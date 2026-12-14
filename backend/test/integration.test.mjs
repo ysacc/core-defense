@@ -39,6 +39,7 @@ before(async () => {
   await db.exec(avatars);
   await db.exec(await readFile(new URL('../../db/021-shrinkme-links.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/022-shrinkme-resources.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../../db/023-pilot-skins.sql',import.meta.url),'utf8'));
   // PGlite has one underlying connection. Hold its transaction lock until release.
   const pool = {
     query: (...args) => db.query(...args),
@@ -74,7 +75,7 @@ before(async () => {
   await db.query(`WITH admin AS (INSERT INTO profiles(auth_subject) VALUES ($1) RETURNING id)
     INSERT INTO admin_users(profile_id) SELECT id FROM admin`, [admin]);
   app = createApp(pool, async token => {
-    if (![player, other, admin, 'gomoku-host', 'gomoku-guest', 'siege-host', 'siege-guest', 'daily-mission-player', 'recent-history-fixture'].includes(token)) throw new Error('Invalid test token');
+    if (![player, other, admin, 'gomoku-host', 'gomoku-guest', 'siege-host', 'siege-guest', 'daily-mission-player', 'recent-history-fixture', 'pilot-shop-fixture'].includes(token)) throw new Error('Invalid test token');
     return token;
   }, {
     shrinkMeToken:'test-token',
@@ -421,7 +422,7 @@ test('the store protects paid cosmetics and leaves the ad-free pass unavailable 
   assert.equal((await request('PUT','/api/me/appearance',admin,{chessSkin:'ember'})).data.chess_skin,'ember');
   assert.equal((await request('GET','/api/me',admin)).data.chess_skin,'ember');
   assert.equal((await request('GET','/api/me',admin)).data.ad_free,false);
-  assert.equal(store.filter(item=>item.kind==='avatar').length,22);
+  assert.equal(store.filter(item=>item.kind==='avatar' && item.slug.startsWith('avatar-')).length,22);
   assert.equal((await request('PUT','/api/me/avatar',admin,{avatar:'pulse'})).status,403);
   assert.equal((await request('POST','/api/shop/avatar-pulse/purchase',admin)).status,200);
   assert.equal((await request('PUT','/api/me/avatar',admin,{avatar:'pulse'})).data.avatar,'pulse');
@@ -612,4 +613,24 @@ test('recent account activity selects the last record per game before applying a
   assert.deepEqual(scores.data.map(row=>[row.game_slug,row.score,row.verified]),[['2048','15',false]]);
   assert.equal((await request('GET','/api/me/scores',subject)).data.length,3);
   assert.equal((await request('GET','/api/me/sessions?view=recent-games')).status,401);
+});
+
+test('pilot suits reuse the wallet, require ownership and persist separately from the emblem', async()=>{
+  const user='pilot-shop-fixture';
+  const account=await request('GET','/api/me',user);
+  assert.equal(account.data.pilot_skin,'cadete');
+  assert.equal((await request('PUT','/api/me/pilot',user,{skin:'neon'})).status,403);
+  assert.equal((await request('PUT','/api/me/pilot',user,{skin:'unknown'})).status,400);
+  const products=(await request('GET','/api/shop')).data.filter(row=>row.slug.startsWith('pilot-'));
+  assert.equal(products.length,8);
+  await db.query('INSERT INTO wallets(profile_id,balance) VALUES($1,50)',[account.data.id]);
+  const buy=()=>request('POST','/api/shop/pilot-neon/purchase',user);
+  const [first,second]=await Promise.all([buy(),buy()]);
+  assert.equal(first.data.transaction_id,second.data.transaction_id);
+  assert.equal((await request('GET','/api/me/wallet',user)).data.balance,'30');
+  assert.equal((await request('PUT','/api/me/pilot',user,{skin:'neon'})).data.pilot_skin,'neon');
+  const equipped=(await request('GET','/api/me',user)).data;
+  assert.equal(equipped.pilot_skin,'neon');
+  assert.equal(equipped.avatar,account.data.avatar);
+  assert.equal((await request('PUT','/api/me/pilot',user,{skin:'cadete'})).data.pilot_skin,'cadete');
 });

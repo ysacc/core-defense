@@ -1,14 +1,17 @@
+import { showPilot, pilotSkins } from '../pilot.mjs';
 import { showAvatar } from '../avatars.mjs';
 
 const $=id=>document.getElementById(id);
 const products=$('store-products'), status=$('store-status');
-const filters={all:'Todo',avatar:'Avatares',theme:'Temas',skin:'Skins',casual:'Mejoras casuales',badge:'Insignias',benefit:'Beneficios',owned:'Mi colección'};
+const filters={all:'Todo',pilot:'Trajes del piloto',avatar:'Avatares',theme:'Temas',skin:'Skins',casual:'Mejoras casuales',badge:'Insignias',benefit:'Beneficios',owned:'Mi colección'};
 const previews={
   'avatar-orbit':'◉','avatar-comet':'☄','theme-aurora':'✦','theme-violet':'◈',
   'skin-chess-ember':'♜','click-practice':'20″','sudoku-hint':'▦','adfree-display':'◇',
 };
-const catalogKind=item=>item.slug==='skin-chess-ember'?'skin':item.slug==='adfree-display'?'benefit':item.kind;
-let catalog=[], owned=new Set(), profile, client, busy=false, filter=new URLSearchParams(location.search).get('categoria') === 'avatar' ? 'avatar' : 'all', balance='0';
+const pilotId=item=>item.slug.startsWith('pilot-') ? item.slug.slice(6) : '';
+const isPilot=item=>Object.hasOwn(pilotSkins,pilotId(item));
+const catalogKind=item=>isPilot(item)?'pilot':item.slug==='skin-chess-ember'?'skin':item.slug==='adfree-display'?'benefit':item.kind;
+let catalog=[], owned=new Set(), profile, client, busy=false, filter=new URLSearchParams(location.search).get('categoria') || 'all', balance='0';
 
 function node(tag,text,cls){
   const element=document.createElement(tag);
@@ -31,6 +34,7 @@ async function refreshAccount(){
   $('defaults').hidden=false;
 }
 function effect(item){
+  if(isPilot(item))return ['/me/pilot',{skin:pilotId(item)},profile?.pilot_skin===pilotId(item)];
   if(item.kind==='avatar')return ['/me/avatar',{avatar:item.slug.slice('avatar-'.length)},profile?.avatar===item.slug.slice('avatar-'.length)];
   if(item.slug==='skin-chess-ember')return ['/me/appearance',{chessSkin:'ember'},profile?.chess_skin==='ember'];
   if(item.slug==='theme-violet'||item.slug==='theme-aurora'){
@@ -49,7 +53,9 @@ async function perform(operation){
 function card(item){
   const card=node('article',null,'store-card');
   const preview=node('div',previews[item.slug]||'◈','store-preview');
-  if (item.kind === 'avatar') {
+  if (isPilot(item)) {
+    showPilot(preview,pilotId(item));
+  } else if (item.kind === 'avatar') {
     const portrait = document.createElement('img');
     showAvatar(portrait, item.slug.slice('avatar-'.length), 128);
     preview.replaceChildren(portrait);
@@ -119,6 +125,9 @@ function card(item){
   return card;
 }
 function render(){
+  $('store-pilot-name').textContent=showPilot($('store-pilot'),profile?.pilot_skin);
+  $('pilot-default').hidden=!profile?.pilot_skin || profile.pilot_skin==='cadete';
+  $('pilot-default').disabled=busy;
   const available=catalog.filter(item=>item.available!==false||owned.has(item.slug));
   const categories=new Set(available.map(catalogKind));
   const supported=['all',...categories,...(profile?['owned']:[])];
@@ -137,6 +146,11 @@ for(const [key,title] of Object.entries(filters)){
   tab.onclick=()=>{filter=key;render();};
   $('store-filters').append(tab);
 }
+$('pilot-default').onclick=()=>perform(async()=>{
+  await client.api('/me/pilot',{method:'PUT',body:{skin:'cadete'}});
+  await refreshAccount();
+  status.textContent='Traje Cadete equipado.';
+});
 $('defaults').onclick=()=>perform(async()=>{
   await client.api('/me/appearance',{method:'PUT',body:{theme:'dark',chessSkin:'classic',avatar:'nova'}});
   storeTheme('dark');

@@ -1,0 +1,45 @@
+.pilot-stage {
+  display: grid;
+  place-items: center;
+  min-height: 172px;
+  border: 1px solid #4b4262;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 50% 75%, #344273, transparent 64%), #17192a;
+}
+.pilot-figure {
+  --armor: #8897e9; --trim: #353560; --glow: #b4faeb; --kit: #4c547f;
+  position: relative;
+  width: 96px;
+  height: 148px;
+  filter: drop-shadow(0 8px 7px #09090fc9);
+}
+.pilot-figure[data-skin=neon] { --armor:#49446b; --trim:#241c36; --glow:#ff7ad7; --kit:#792866; }
+.pilot-figure[data-skin=solar] { --armor:#f4bb65; --trim:#765035; --glow:#fff6b3; --kit:#ac633b; }
+.pilot-figure[data-skin=polar] { --armor:#d5eafa; --trim:#546883; --glow:#88eaff; --kit:#688db6; }
+.pilot-figure[data-skin=selva] { --armor:#a6c47a; --trim:#354f45; --glow:#d4ffad; --kit:#4c6c4e; }
+.pilot-figure[data-skin=magma] { --armor:#ed7252; --trim:#64393d; --glow:#ffc578; --kit:#a7473a; }
+.pilot-figure[data-skin=espectro] { --armor:#8770bb; --trim:#3a2a62; --glow:#eda7ff; --kit:#54377e; }
+.pilot-figure[data-skin=marea] { --armor:#60b3b7; --trim:#21475a; --glow:#9effdc; --kit:#31708a; }
+.pilot-figure[data-skin=cromo] { --armor:#cfd6e9; --trim:#495775; --glow:#a6c8ff; --kit:#7385a8; }
+.pilot-figure span { position:absolute; display:block; background:linear-gradient(135deg,var(--armor),var(--trim)); border:2px solid #22263c; }
+.pilot-pack { inset:35px 10px 38px; border-radius:16px 16px 20px 20px; background:var(--kit)!important; }
+.pilot-antenna { width:6px; height:17px; left:58px; top:1px; border-radius:5px; transform:rotate(15deg); }
+.pilot-antenna::before { content:''; position:absolute; inset:-4px -2px auto; height:6px; border-radius:50%; background:var(--glow); }
+.pilot-helmet { inset:12px 24px auto; height:42px; border-radius:19px 19px 16px 16px; z-index:2; }
+.pilot-helmet::after { content:''; position:absolute; inset:10px 5px 7px; border-radius:12px; background:linear-gradient(155deg,var(--glow),#263956 76%); border:2px solid #20253b; }
+.pilot-torso { inset:51px 25px auto; height:42px; border-radius:13px 13px 10px 10px; z-index:1; }
+.pilot-torso::after { content:''; position:absolute; inset:9px 12px auto; height:11px; background:var(--glow); border-radius:4px; }
+.pilot-arm-left,.pilot-arm-right { top:56px; width:19px; height:43px; border-radius:10px; }
+.pilot-arm-left { left:8px; transform:rotate(13deg); }
+.pilot-arm-right { right:8px; transform:rotate(-13deg); }
+.pilot-leg-left,.pilot-leg-right { top:88px; width:20px; height:41px; border-radius:9px; }
+.pilot-leg-left { left:24px; transform:rotate(5deg); }
+.pilot-leg-right { right:24px; transform:rotate(-5deg); }
+.pilot-boot-left,.pilot-boot-right { top:119px; width:24px; height:19px; border-radius:10px 10px 7px 7px; }
+.pilot-boot-left { left:20px; } .pilot-boot-right { right:20px; }
+[data-skin=solar] .pilot-pack { inset-inline:3px; }
+[data-skin=selva] .pilot-antenna { height:26px; top:-7px; }
+[data-skin=magma] :is(.pilot-boot-left,.pilot-boot-right) { width:29px; }
+[data-skin=espectro] .pilot-pack { bottom:14px; border-radius:10px 10px 22px 22px; transform:skew(-7deg); }
+[data-skin=marea] .pilot-helmet { border-radius:50%; height:46px; }
+[data-skin=cromo] :is(.pilot-arm-left,.pilot-arm-right) { width:23px; }
