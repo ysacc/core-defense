@@ -8,6 +8,12 @@ export const pilotSkins = {
   espectro: 'Espectro violeta',
   marea: 'Buzo abisal',
   cromo: 'Centinela cromo',
+  fontanero: 'Fontanero del caos',
+  tripulante: 'Tripulante orbital',
+  demolicion: 'Demoledor arcade',
+  relampago: 'Corredor relámpago',
+  mecanico: 'Mecánico saltarín',
+  bosque: 'Explorador del bosque',
 };
 
 export function showPilot(container, skin) {
@@ -17,7 +23,7 @@ export function showPilot(container, skin) {
   figure.dataset.skin = id;
   figure.setAttribute('role','img');
   figure.setAttribute('aria-label','Avatar de cuerpo entero con traje '+pilotSkins[id]);
-  for (const part of ['pack','antenna','helmet','torso','arm-left','arm-right','leg-left','leg-right','boot-left','boot-right']) {
+  for (const part of ['pack','antenna','helmet','torso','arm-left','arm-right','leg-left','leg-right','boot-left','boot-right','prop']) {
     const piece=document.createElement('span');
     piece.className='pilot-'+part;
     piece.setAttribute('aria-hidden','true');

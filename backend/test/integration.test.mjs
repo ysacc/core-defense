@@ -40,6 +40,7 @@ before(async () => {
   await db.exec(await readFile(new URL('../../db/021-shrinkme-links.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/022-shrinkme-resources.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/023-pilot-skins.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../../db/024-arcade-costumes.sql',import.meta.url),'utf8'));
   // PGlite has one underlying connection. Hold its transaction lock until release.
   const pool = {
     query: (...args) => db.query(...args),
@@ -600,7 +601,7 @@ test('recent account activity selects the last record per game before applying a
   const subject='recent-history-fixture';
   await request('GET','/api/me',subject);
   const {rows:[profile]}=await db.query('SELECT id FROM profiles WHERE auth_subject=$1',[subject]);
-  for (const [game,hours,score,closed] of [['2048',1,15,false],['2048',2,300,true],['snake',73,42,true]]) {
+  for (const [game,hours,score,closed] of [['click-sprint',1,15,false],['click-sprint',2,300,true],['snake',73,42,true]]) {
     await db.query(`INSERT INTO game_sessions(profile_id,game_slug,started_at,ended_at)
       VALUES($1,$2,now()-($3::int*interval '1 hour'),
       CASE WHEN $4::boolean THEN now()-($3::int*interval '1 hour')+interval '1 minute' END)`,[profile.id,game,hours,closed]);
@@ -608,9 +609,9 @@ test('recent account activity selects the last record per game before applying a
       VALUES($1,$2,$3,now()-($4::int*interval '1 hour'),$5)`,[profile.id,game,score,hours,closed]);
   }
   const sessions=await request('GET','/api/me/sessions?view=recent-games',subject);
-  assert.deepEqual(sessions.data.map(row=>[row.game_slug,Boolean(row.ended_at)]),[['2048',false]]);
+  assert.deepEqual(sessions.data.map(row=>[row.game_slug,Boolean(row.ended_at)]),[['click-sprint',false]]);
   const scores=await request('GET','/api/me/scores?view=recent-games',subject);
-  assert.deepEqual(scores.data.map(row=>[row.game_slug,row.score,row.verified]),[['2048','15',false]]);
+  assert.deepEqual(scores.data.map(row=>[row.game_slug,row.score,row.verified]),[['click-sprint','15',false]]);
   assert.equal((await request('GET','/api/me/scores',subject)).data.length,3);
   assert.equal((await request('GET','/api/me/sessions?view=recent-games')).status,401);
 });
@@ -622,7 +623,7 @@ test('pilot suits reuse the wallet, require ownership and persist separately fro
   assert.equal((await request('PUT','/api/me/pilot',user,{skin:'neon'})).status,403);
   assert.equal((await request('PUT','/api/me/pilot',user,{skin:'unknown'})).status,400);
   const products=(await request('GET','/api/shop')).data.filter(row=>row.slug.startsWith('pilot-'));
-  assert.equal(products.length,8);
+  assert.equal(products.length,14);
   await db.query('INSERT INTO wallets(profile_id,balance) VALUES($1,50)',[account.data.id]);
   const buy=()=>request('POST','/api/shop/pilot-neon/purchase',user);
   const [first,second]=await Promise.all([buy(),buy()]);
@@ -633,4 +634,6 @@ test('pilot suits reuse the wallet, require ownership and persist separately fro
   assert.equal(equipped.pilot_skin,'neon');
   assert.equal(equipped.avatar,account.data.avatar);
   assert.equal((await request('PUT','/api/me/pilot',user,{skin:'cadete'})).data.pilot_skin,'cadete');
+  assert.equal((await request('POST','/api/shop/pilot-fontanero/purchase',user)).status,200);
+  assert.equal((await request('PUT','/api/me/pilot',user,{skin:'fontanero'})).data.pilot_skin,'fontanero');
 });

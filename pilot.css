@@ -43,3 +43,36 @@
 [data-skin=espectro] .pilot-pack { bottom:14px; border-radius:10px 10px 22px 22px; transform:skew(-7deg); }
 [data-skin=marea] .pilot-helmet { border-radius:50%; height:46px; }
 [data-skin=cromo] :is(.pilot-arm-left,.pilot-arm-right) { width:23px; }
+
+.pilot-figure .pilot-prop { display: none; }
+.pilot-figure[data-skin=fontanero] { --armor:#f5eee2; --trim:#7993a5; --glow:#a6edff; --kit:#dde4ed; }
+[data-skin=fontanero] .pilot-pack { inset:29px 18px 39px; border-radius:8px; }
+[data-skin=fontanero] .pilot-torso { inset:52px 18px auto; height:29px; border-radius:7px 7px 45% 45%; }
+[data-skin=fontanero] .pilot-torso::after { inset:2px 5px auto; height:8px; border-radius:50%; background:#567486; }
+[data-skin=fontanero] .pilot-prop { display:block; right:2px; top:73px; width:6px; height:38px; background:#c68850; transform:rotate(-15deg); }
+[data-skin=fontanero] .pilot-prop::after { content:''; position:absolute; width:17px; height:10px; bottom:-4px; left:-7px; border-radius:9px 9px 3px 3px; background:#d45064; }
+
+.pilot-figure[data-skin=tripulante] { --armor:#ffa84c; --trim:#703f36; --glow:#c7ebff; --kit:#607278; }
+[data-skin=tripulante] .pilot-pack { inset-inline:7px; border-radius:12px; }
+[data-skin=tripulante] .pilot-helmet { border-radius:45%; border-top:7px solid #f8f1dc; }
+[data-skin=tripulante] .pilot-torso::after { height:5px; inset-inline:5px; background:#f8f1dc; }
+
+.pilot-figure[data-skin=demolicion] { --armor:#f5cf56; --trim:#4c5262; --glow:#ffd3a3; --kit:#485063; }
+[data-skin=demolicion] .pilot-helmet { border-radius:16px 16px 7px 7px; border-bottom:6px solid #e8a649; }
+[data-skin=demolicion] .pilot-prop { display:block; right:1px; top:75px; width:20px; height:24px; border-radius:4px; background:repeating-linear-gradient(135deg,#f8cf54 0 4px,#434557 4px 8px); }
+
+.pilot-figure[data-skin=relampago] { --armor:#3fcab6; --trim:#264c68; --glow:#ffec85; --kit:#466b7a; }
+[data-skin=relampago] .pilot-pack { inset-inline:7px; clip-path:polygon(0 2%,50% 20%,100% 2%,80% 100%,20% 100%); }
+[data-skin=relampago] .pilot-helmet { transform:skewX(-9deg); border-radius:23px 14px 14px 13px; }
+[data-skin=relampago] :is(.pilot-boot-left,.pilot-boot-right) { background:linear-gradient(#ffe477,#c78248); }
+
+.pilot-figure[data-skin=mecanico] { --armor:#3d909e; --trim:#214760; --glow:#ffaa58; --kit:#384e65; }
+[data-skin=mecanico] .pilot-helmet { border-top:10px solid #ff984a; border-radius:18px 17px 7px 7px; }
+[data-skin=mecanico] .pilot-torso::after { background:#e2a667; inset-inline:5px; height:5px; }
+[data-skin=mecanico] .pilot-prop { display:block; width:9px; height:32px; right:1px; top:77px; border-radius:4px; background:#d4d7de; transform:rotate(17deg); }
+
+.pilot-figure[data-skin=bosque] { --armor:#9aac66; --trim:#374830; --glow:#f6dd99; --kit:#586546; }
+[data-skin=bosque] .pilot-helmet { clip-path:polygon(50% 0,85% 22%,100% 86%,82% 100%,17% 100%,0 87%,14% 22%); }
+[data-skin=bosque] .pilot-pack { bottom:17px; border-radius:12px 12px 30px 30px; }
+[data-skin=bosque] .pilot-prop { display:grid; place-items:center; left:1px; top:72px; width:26px; height:34px; border-radius:6px 6px 50% 50%; background:#a87448; z-index:2; }
+[data-skin=bosque] .pilot-prop::after { content:''; width:10px; height:13px; border-radius:10px 0; background:#c1db7a; transform:rotate(-20deg); }
