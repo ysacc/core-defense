@@ -393,6 +393,13 @@ function renderAdsterraReport(data) {
   }
   const count=new Intl.NumberFormat('es-PE').format;
   const total=key=>rows.reduce((sum,row)=>sum+row[key],0);
+  if (total('impressions') === 0) {
+    const message=element('p','Adsterra registra 0 impresiones en este período. La configuración del bloque y la entrega del anuncio se verifican por separado.');
+    const settings=element('button','Revisar bloques de publicidad');
+    settings.type='button';
+    settings.onclick=()=>load(sections.findIndex(section=>section.path==='/admin/ads'));
+    view.append(message,settings);
+  }
   for (const [label,value] of [
     ['Ingresos',usd.format(total('revenue'))],['Impresiones',count(total('impressions'))],['Clics',count(total('clicks'))],
   ]) {

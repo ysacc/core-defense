@@ -235,6 +235,12 @@ html:has(body.nexus.light) { scrollbar-color: #8773a6 #efebf5; }
   background: var(--panel);
   text-align: center;
 }
+@media (max-width: 370px) {
+  .nexus [data-ad-slot="home-feed"] {
+    margin-inline: -4px;
+    padding-inline: 0;
+  }
+}
 .nexus [data-ad-slot="home-feed"] p {
   margin: 0 0 8px;
   font-size: .75rem;

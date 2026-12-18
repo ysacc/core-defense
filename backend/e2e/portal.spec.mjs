@@ -233,6 +233,7 @@ test('Adsterra empty loader leaves no blank banner and reports missing creative'
     const body=(await response.text()).replace('https://bauval.org/22/${key}','data:text/javascript,void%200');
     await route.fulfill({response,body});
   });
+  await page.setViewportSize({width:320,height:780});
   await page.goto('http://games.nexodistrito.lat:3175/');
   await page.getByRole('button',{name:'Configurar'}).click();
   await page.getByLabel('Publicidad y contenido de terceros').check();
@@ -240,6 +241,8 @@ test('Adsterra empty loader leaves no blank banner and reports missing creative'
   const slot=page.locator('[data-ad-slot="home-feed"]');
   await expect(slot).toHaveAttribute('data-ad-state','provider-banner-missing',{timeout:10000});
   await expect(slot).toBeHidden();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  expect(await slot.evaluate(node=>node.nextElementSibling.id)).toBe('popular-shelf');
 });
 
 test('AdSense unfilled response is recorded without treating the slot as an impression',async({page})=>{
