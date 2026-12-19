@@ -19,7 +19,16 @@
   border-radius: 12px;
   background: #1c192a;
 }
-.game-page-promotion a { color: #ccff75; }
+.game-page-promotion > a { display: inline-flex; width: auto; padding: 4px 0; color: #ccff75; }
 body:has([data-ad-slot]:not([hidden]):is([data-ad-state="provider-frame-mounted"],[data-ad-state="provider-filled"])) .game-page-promotion {
   display: none;
+}
+
+[data-ad-slot]:is([data-ad-state="provider-loading"][data-ad-reason="adsterra"],[data-ad-state="provider-script-loaded"]) {
+  max-height: 0;
+  margin-block: 0;
+  padding-block: 0;
+  border-block-width: 0;
+  overflow: hidden;
+  visibility: hidden;
 }

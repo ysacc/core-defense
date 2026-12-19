@@ -23,7 +23,11 @@ export function adsterraFrame(units, availableWidth) {
       function checkBanner(){
         parent.postMessage('nexus-adsterra-loader-loaded','*');
         setTimeout(()=>{
-          const frame = document.querySelector('iframe');
+          const frame = [...document.querySelectorAll('iframe')].find(candidate => {
+            const source = candidate.getAttribute('src') || '';
+            return (candidate.hasAttribute('srcdoc') || source.startsWith('https://') || source.startsWith('//')) &&
+              candidate.getBoundingClientRect().height >= 20;
+          });
           parent.postMessage(frame ? 'nexus-adsterra-frame-mounted' : 'nexus-adsterra-no-banner-frame','*');
         },5000);
       }

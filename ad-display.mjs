@@ -46,12 +46,26 @@ function consent(provider) {
   });
 }
 
+function showSponsoredOffer() {
+  const promotion = document.querySelector('.game-page-promotion');
+  if (!promotion || promotion.querySelector('[data-adsterra-offer]')) return;
+  const link = document.createElement('a');
+  link.href = 'https://araplhn.org/4/3658eebb52716bc6d4ec9a9966de9923';
+  link.target = '_blank';
+  link.rel = 'sponsored noopener noreferrer';
+  link.dataset.adsterraOffer = '';
+  link.textContent = 'Ver oferta patrocinada ↗';
+  promotion.append(link);
+  container.after(promotion);
+}
+
 function renderAdsterra(units) {
   container.hidden=false;
   const frame = adsterraFrame(units, contentWidth(container));
   container.hidden=true;
   if (!frame) {
     report('not-rendered','placement-too-small');
+    showSponsoredOffer();
     return ()=>{};
   }
   const label = document.createElement('p');
@@ -68,16 +82,16 @@ function renderAdsterra(units) {
     frame.remove();
     report(state,reason);
     if(Number(frame.width)===468)cleanupFallback=renderAdsterra({...units,wide:null});
+    else showSponsoredOffer();
   };
   const message = event => {
     if(event.source!==frame.contentWindow)return;
     if(event.data==='nexus-adsterra-loader-error'){
       fail('provider-script-error','adsterra-loader');
     }else if(event.data==='nexus-adsterra-loader-loaded'){
-      clearTimeout(responseTimer);
-      responseTimer=setTimeout(cleanup,6500);
       report('provider-script-loaded','fill-not-confirmed');
     }else if(event.data==='nexus-adsterra-frame-mounted'){
+      cleanup();
       report('provider-frame-mounted','fill-not-confirmed');
     }else if(event.data==='nexus-adsterra-no-banner-frame'){
       fail('provider-banner-missing','adsterra-no-frame');
@@ -224,6 +238,7 @@ async function init(){
     const id=++refreshId;
     if(!container)return;
     cleanupProvider();
+    document.querySelector('[data-adsterra-offer]')?.remove();
     cleanupProvider=()=>{};
     container.hidden=true;
     container.replaceChildren();

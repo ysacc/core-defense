@@ -218,7 +218,7 @@ test('display acceptance exposes provider errors and revocation stops rendering'
   await expect(slot).toBeHidden();
 });
 
-test('Adsterra empty loader leaves no blank banner and reports missing creative',async({page,baseURL})=>{
+test('Adsterra loader without a final status leaves no blank banner',async({page,baseURL})=>{
   await routeApprovedHost(page);
   await page.route('**/api/ads/display',route=>route.fulfill({json:{
     placement:{name:'home-feed',provider:'adsterra',units:{compact:'a'.repeat(32),wide:null}}
@@ -230,7 +230,9 @@ test('Adsterra empty loader leaves no blank banner and reports missing creative'
   await page.route('**/adsterra-*.mjs',async route=>{
     const path=new URL(route.request().url()).pathname;
     const response=await route.fetch({url:new URL(path,baseURL).href});
-    const body=(await response.text()).replace('https://bauval.org/22/${key}','data:text/javascript,void%200');
+    const body=(await response.text())
+      .replace('https://bauval.org/22/${key}','data:text/javascript,void%200')
+      .replace("parent.postMessage(frame ? 'nexus-adsterra-frame-mounted' : 'nexus-adsterra-no-banner-frame','*');",'');
     await route.fulfill({response,body});
   });
   await page.setViewportSize({width:320,height:780});
@@ -239,10 +241,18 @@ test('Adsterra empty loader leaves no blank banner and reports missing creative'
   await page.getByLabel('Publicidad y contenido de terceros').check();
   await page.getByRole('button',{name:'Guardar preferencias'}).click();
   const slot=page.locator('[data-ad-slot="home-feed"]');
-  await expect(slot).toHaveAttribute('data-ad-state','provider-banner-missing',{timeout:10000});
+  await expect(slot).toHaveAttribute('data-ad-state','provider-script-loaded');
+  await expect(slot).toBeHidden();
+  await expect(slot).toHaveAttribute('data-ad-state','provider-response-unconfirmed',{timeout:12000});
   await expect(slot).toBeHidden();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
-  expect(await slot.evaluate(node=>node.nextElementSibling.id)).toBe('popular-shelf');
+  expect(await slot.evaluate(node=>Boolean(node.compareDocumentPosition(document.getElementById('popular-shelf')) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  const offer=page.getByRole('link',{name:'Ver oferta patrocinada'});
+  await expect(offer).toHaveAttribute('rel','sponsored noopener noreferrer');
+  await page.evaluate(()=>window.nexoConsent.openSettings());
+  await page.getByLabel('Publicidad y contenido de terceros').uncheck();
+  await page.getByRole('button',{name:'Guardar preferencias'}).click();
+  await expect(offer).toHaveCount(0);
 });
 
 test('AdSense unfilled response is recorded without treating the slot as an impression',async({page})=>{
