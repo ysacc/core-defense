@@ -36,6 +36,7 @@ test('admin sees the leading game and edits a daily report in dollars', async ({
     return route.fulfill({json:reports[0]});
   });
   await page.goto('/admin/');
+  await page.getByRole('button',{name:'Solo necesarias'}).click();
   await page.locator('#tabs').getByRole('button',{name:'Monetización',exact:true}).click();
   await expect(page.getByText('Snake encabeza', {exact:false})).toBeVisible();
   await expect(page.getByText('Revisa el tutorial', {exact:false})).toBeVisible();
