@@ -112,18 +112,23 @@
     }
     .nexo-install-only{display:flex;justify-content:flex-end;padding:6px 12px}
     @media(max-width:520px){.nexo-install-link,.nexo-account .nexo-install-link{min-width:40px;padding:5px;justify-content:center}.nexo-install-label{display:none}}
-    .nexo-consent-banner{width:min(920px,calc(100% - 24px));margin:12px auto;padding:16px;border:1px solid #75658e;border-radius:14px;background:#1d1b30;color:#f8f6ff;box-shadow:0 12px 36px #08071540}
-    .nexo-consent-banner h2{margin:0 0 6px;font-size:1.2rem}
-    .nexo-consent-banner p{margin:6px 0 12px;color:#ded9eb}
-    .nexo-consent-actions,.nexo-consent-options{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-    .nexo-consent-banner button{min-height:42px;padding:8px 12px;border:1px solid #8876a5;border-radius:9px;background:#29243f;color:#fff;font:inherit;cursor:pointer}
+    .nexo-consent-banner{box-sizing:border-box;position:fixed;inset-inline-end:16px;inset-block-end:max(16px,env(safe-area-inset-bottom));z-index:10000;width:min(400px,calc(100% - 32px));padding:16px;border:1px solid #55516b;border-radius:16px;background:#191827;color:#f8f6ff;box-shadow:0 12px 36px #08071580;font:14px/1.45 system-ui,sans-serif}
+    .nexo-consent-banner[hidden],[data-consent-actions][hidden]{display:none!important}
+    .nexo-consent-banner h2{margin:0 0 6px;font-size:1rem;letter-spacing:0}
+    .nexo-consent-banner p{margin:0 0 12px;color:#ded9eb}
+    .nexo-consent-banner a{color:inherit;text-decoration:underline}
+    .nexo-consent-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .nexo-consent-banner button{flex:1;min-height:44px;padding:8px;border:1px solid #77708d;border-radius:9px;background:#242238;color:#fff;font:inherit;cursor:pointer}
     .nexo-consent-banner button:hover,.nexo-consent-settings:hover{background:#40365d;color:#fff}
+    .nexo-consent-banner [data-consent-accept]{background:#caff72;border-color:#caff72;color:#1a230b;font-weight:750}
+    .nexo-consent-banner [data-consent-accept]:hover{background:#deff9d;color:#1a230b}
+    html:not([data-nexo-privacy-page]) [data-nexo-cookie-settings]{display:none!important}
     .nexo-consent-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));margin:12px 0}
     .nexo-consent-option{display:grid;gap:4px;padding:10px;border:1px solid #514762;border-radius:9px}
     .nexo-consent-option label{display:flex;align-items:center;gap:8px;font-weight:700}
     .nexo-consent-option small{color:#ded9eb}
     .nexo-consent-settings{padding:8px 10px;border:0;border-radius:8px;background:transparent}
-    @media(max-width:560px){.nexo-account{gap:4px}.nexo-account a,.nexo-account button,.nexo-account summary{min-height:36px;padding:6px 8px;font-size:.88rem}.nexo-consent-banner{padding:12px}.nexo-consent-actions button{flex:1 1 145px}}
+    @media(max-width:560px){.nexo-account{gap:4px}.nexo-account a,.nexo-account button,.nexo-account summary{min-height:36px;padding:6px 8px;font-size:.88rem}.nexo-consent-banner{padding:12px}}
   `;
   document.head.append(style);
 
@@ -457,12 +462,11 @@
     banner.setAttribute('aria-describedby','nexo-consent-description');
     banner.hidden = true;
     banner.innerHTML = `
-      <h2 id="nexo-consent-title">Tu privacidad en NexoDistrito</h2>
-      <p id="nexo-consent-description">Usamos cookies necesarias para el sitio. La analítica, la publicidad y la carga de juegos de terceros son opcionales; puedes cambiar tu elección desde Privacidad.</p>
+      <h2 id="nexo-consent-title">Mejora tu experiencia</h2>
+      <p id="nexo-consent-description">Puedes activar cookies opcionales de analítica, publicidad y juegos de terceros. <a href="${homeOrigin}/privacidad/">Más información</a>.</p>
       <div class="nexo-consent-actions" data-consent-actions>
         <button type="button" data-consent-necessary>Solo necesarias</button>
         <button type="button" data-consent-accept>Aceptar opcionales</button>
-        <button type="button" data-consent-configure>Configurar</button>
       </div>
       <div data-consent-settings hidden>
         <div class="nexo-consent-options">
@@ -471,14 +475,9 @@
         </div>
         <div class="nexo-consent-actions"><button type="button" data-consent-save>Guardar preferencias</button><button type="button" data-consent-cancel>Volver</button></div>
       </div>`;
-    const consentHost = document.querySelector('[data-nexo-consent-host]');
-    const firstFocusable = document.querySelector('a.skip');
-    if (consentHost) consentHost.append(banner);
-    else if (firstFocusable?.nextSibling) firstFocusable.after(banner);
-    else document.body.prepend(banner);
+    document.body.append(banner);
     banner.querySelector('[data-consent-necessary]').addEventListener('click',()=>save({analytics:false,advertising:false}));
     banner.querySelector('[data-consent-accept]').addEventListener('click',()=>save({analytics:true,advertising:true}));
-    banner.querySelector('[data-consent-configure]').addEventListener('click',()=>showSettings(true));
     banner.querySelector('[data-consent-save]').addEventListener('click',()=>{
       save({
         analytics:banner.querySelector('[data-consent-analytics]').checked,
@@ -501,7 +500,6 @@
     banner.querySelector('[data-consent-analytics]').checked = current?.analytics ?? false;
     banner.querySelector('[data-consent-advertising]').checked = current?.advertising ?? false;
     if (configure) banner.querySelector('[data-consent-analytics]').focus();
-    else banner.querySelector('[data-consent-necessary]').focus();
   }
 
   function save(value) {
@@ -514,29 +512,12 @@
     openSettings:()=>showSettings(true),
     currentValue:readConsent(),
   };
-  let settingsButton = null;
-  function installSettings() {
-    if (!settingsButton?.isConnected) {
-      settingsButton = document.querySelector('[data-nexo-cookie-settings]');
-    }
-    if (!settingsButton) {
-      const location = document.querySelector('footer') || document.querySelector('main') ||
-        [...document.querySelectorAll('header')].find(candidate => !candidate.classList.contains('partner-toolbar'));
-      if (!location) return;
-      settingsButton = document.createElement('button');
-      settingsButton.type = 'button';
-      settingsButton.className = 'nexo-consent-settings';
-      settingsButton.textContent = 'Preferencias de cookies';
-      settingsButton.dataset.nexoCookieSettings = '';
-      location.append(settingsButton);
-    }
-    settingsButton.hidden = false;
-    if (settingsButton.dataset.nexoBound === 'true') return;
-    settingsButton.dataset.nexoBound = 'true';
-    settingsButton.addEventListener('click',()=>showSettings(true));
+  if (location.pathname.replace(/\/$/, '') === '/privacidad') {
+    document.documentElement.dataset.nexoPrivacyPage = '';
+    document.addEventListener('click',event=>{
+      if (event.target.closest?.('[data-nexo-cookie-settings]')) showSettings(true);
+    });
   }
-
-  installSettings();
   applyTopbar();
   installAccess();
   clearLegacyConsent();
@@ -559,7 +540,7 @@
     if (document.visibilityState === 'visible') syncConsent();
   },1000);
   const observer = new MutationObserver(()=>{
-    if (mount?.isConnected && settingsButton?.isConnected && (!installLink || installLink.isConnected)) return;
+    if (mount?.isConnected && (!installLink || installLink.isConnected)) return;
     if (!mount?.isConnected) {
       mount = accountMount();
       if (mount) {
@@ -567,7 +548,6 @@
         void refreshSession();
       }
     }
-    installSettings();
     installAccess();
   });
   observer.observe(document.body,{childList:true,subtree:true});

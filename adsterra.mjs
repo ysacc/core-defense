@@ -12,7 +12,7 @@ export function adsterraFrame(units, availableWidth) {
   frame.title = 'Publicidad de Adsterra';
   frame.width = width;
   frame.height = height;
-  frame.setAttribute('sandbox', 'allow-scripts');
+  frame.setAttribute('sandbox', 'allow-scripts allow-popups');
   frame.referrerPolicy = 'strict-origin-when-cross-origin';
   frame.style.cssText = 'display:block;border:0;max-width:100%;margin-inline:auto';
   const options = JSON.stringify({ key, format: 'iframe', height, width, params: {} });

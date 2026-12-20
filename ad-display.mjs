@@ -48,15 +48,19 @@ function consent(provider) {
 
 function showSponsoredOffer() {
   const promotion = document.querySelector('.game-page-promotion');
-  if (!promotion || promotion.querySelector('[data-adsterra-offer]')) return;
+  if (document.querySelector('[data-adsterra-offer]')) return;
   const link = document.createElement('a');
   link.href = 'https://araplhn.org/4/3658eebb52716bc6d4ec9a9966de9923';
   link.target = '_blank';
   link.rel = 'sponsored noopener noreferrer';
   link.dataset.adsterraOffer = '';
   link.textContent = 'Ver oferta patrocinada ↗';
-  promotion.append(link);
-  container.after(promotion);
+  if (promotion) {
+    promotion.append(link);
+    container.after(promotion);
+  } else {
+    container.after(link);
+  }
 }
 
 function renderAdsterra(units) {

@@ -10,15 +10,18 @@
 .game-page-ad iframe { max-width: 100%; }
 .game-page-promotion:not([hidden]) {
   display: flex;
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  margin-inline: auto;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  padding: 10px 14px;
-  border: 1px solid #524766;
-  border-radius: 12px;
-  background: #1c192a;
+  gap: 2px 12px;
+  padding: 3px 0;
+  font-size: 12px;
 }
+.game-page-promotion br { display: none; }
+.game-page-promotion strong { margin-inline-start: 6px; }
+.game-page-ad { background: transparent; border-color: transparent; box-shadow: none; }
 .game-page-promotion > a { display: inline-flex; width: auto; padding: 4px 0; color: #ccff75; }
 body:has([data-ad-slot]:not([hidden]):is([data-ad-state="provider-frame-mounted"],[data-ad-state="provider-filled"])) .game-page-promotion {
   display: none;

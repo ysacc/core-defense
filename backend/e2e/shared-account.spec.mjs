@@ -102,14 +102,11 @@ for (const viewport of [{width:390,height:844},{width:1440,height:900}]) {
     await page.setViewportSize(viewport);
     const counts = await installSyntheticServices(page);
     await page.goto(homeOrigin+'/');
-    await expect(page.getByRole('button',{name:'Configurar'})).toBeVisible();
+    await expect(page.getByRole('button',{name:'Aceptar opcionales'})).toBeVisible();
     expect(counts.gtm).toBe(0);
     expect(counts.districtViews).toBe(0);
 
-    await page.getByRole('button',{name:'Configurar'}).click();
-    await page.getByLabel('Analítica').check();
-    await page.getByLabel('Publicidad y contenido de terceros').check();
-    await page.getByRole('button',{name:'Guardar preferencias'}).click();
+    await page.getByRole('button',{name:'Aceptar opcionales'}).click();
     await expect(page.locator('#nexo-consent-banner')).toBeHidden();
     await expect.poll(()=>counts.gtm).toBe(1);
     await expect.poll(()=>counts.districtViews).toBe(1);
@@ -118,7 +115,7 @@ for (const viewport of [{width:390,height:844},{width:1440,height:900}]) {
       entry?.[2]?.analytics_storage==='granted' && entry?.[2]?.ad_storage==='denied'));
     expect(granted).toBe(true);
 
-    await page.locator('[data-nexo-cookie-settings]').click();
+    await page.evaluate(()=>window.nexoConsent.openSettings());
     await page.getByLabel('Analítica').uncheck();
     await page.getByLabel('Publicidad y contenido de terceros').uncheck();
     await page.getByRole('button',{name:'Guardar preferencias'}).click();
@@ -216,7 +213,7 @@ test('revoking consent in another tab updates the shared state without a reload'
   const second=await page.context().newPage();
   await installSyntheticServices(second);
   await page.goto(gamesOrigin+'/');
-  await page.getByRole('button',{name:'Configurar'}).click();
+  await page.evaluate(()=>window.nexoConsent.openSettings());
   await page.getByLabel('Analítica').check();
   await page.getByLabel('Publicidad y contenido de terceros').check();
   await page.getByRole('button',{name:'Guardar preferencias'}).click();
@@ -227,7 +224,7 @@ test('revoking consent in another tab updates the shared state without a reload'
     analytics:true,
     advertising:true,
   });
-  await second.locator('[data-nexo-cookie-settings]').click();
+  await second.evaluate(()=>window.nexoConsent.openSettings());
   await second.getByLabel('Analítica').uncheck();
   await second.getByLabel('Publicidad y contenido de terceros').uncheck();
   await second.getByRole('button',{name:'Guardar preferencias'}).click();

@@ -228,35 +228,32 @@ html:has(body.nexus.light) { scrollbar-color: #8773a6 #efebf5; }
 .nexus .creator-tile a:hover, .nexus .creator-tile a:focus-visible { color: var(--ink); text-decoration: underline; }
 .nexus main { padding-bottom: 84px; }
 .nexus [data-ad-slot="home-feed"] {
-  margin: 22px 0;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--panel);
+  margin: 0;
   text-align: center;
 }
-@media (max-width: 370px) {
-  .nexus [data-ad-slot="home-feed"] {
-    margin-inline: -4px;
-    padding-inline: 0;
-  }
+.nexus [data-ad-slot="home-feed"]:is([data-ad-state="provider-frame-mounted"],[data-ad-state="provider-filled"]) {
+  margin-block: 12px;
+}
+.nexus [data-ad-slot="home-feed"]:is([data-ad-state="provider-loading"][data-ad-reason="adsterra"],[data-ad-state="provider-script-loaded"]) {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
 }
 .nexus [data-ad-slot="home-feed"] p {
   margin: 0 0 8px;
   font-size: .75rem;
   color: var(--muted);
 }
-.nexus [data-ad-slot="home-feed"] a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 6px 12px;
+.nexus [data-ad-slot="home-feed"] + [data-adsterra-offer] {
+  display: table;
+  margin: 6px auto 10px;
+  padding: 8px 10px;
   color: var(--muted);
+  font-size: .8rem;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.nexus [data-ad-slot="home-feed"] a:hover,
-.nexus [data-ad-slot="home-feed"] a:focus-visible { color: var(--ink); }
+.nexus [data-ad-slot="home-feed"] + [data-adsterra-offer]:hover { color: var(--ink); }
 
 .nexus .rail-icon { width: 18px; height: 18px; flex: 0 0 18px; color: #a991e5; }
 .nexus.light .rail-icon { color: #6343ab; }

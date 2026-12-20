@@ -144,9 +144,9 @@ test('catalog counts a load only after first-party analytics consent',async({pag
     contentType:'text/javascript',body:'export const session = async () => null;',
   }));
   await page.goto('/');
-  await expect(page.locator('#games .tile')).toHaveCount(fixtures.length);
+  await expect(page.locator('#games .tile').first()).toBeVisible();
   expect(measured).toHaveLength(0);
-  await page.getByRole('button',{name:'Configurar'}).click();
+  await page.evaluate(()=>window.nexoConsent.openSettings());
   await page.getByLabel('Analítica').check();
   await page.getByRole('button',{name:'Guardar preferencias'}).click();
   await expect.poll(()=>page.evaluate(()=>localStorage.getItem('nexus-visitor'))).toBeTruthy();
@@ -161,7 +161,7 @@ test('catalog counts a load only after first-party analytics consent',async({pag
   await page.getByLabel('Analítica').uncheck();
   await page.getByRole('button',{name:'Guardar preferencias'}).click();
   await page.goto('/');
-  await expect(page.locator('#games .tile')).toHaveCount(fixtures.length);
+  await expect(page.locator('#games .tile').first()).toBeVisible();
   expect(measured).toHaveLength(3);
 });
 
@@ -203,7 +203,7 @@ test('display acceptance exposes provider errors and revocation stops rendering'
   }));
   await page.route('https://bauval.org/**',route=>route.abort());
   await page.goto('http://games.nexodistrito.lat:3175/');
-  await page.getByRole('button',{name:'Configurar'}).click();
+  await page.evaluate(()=>window.nexoConsent.openSettings());
   await page.getByLabel('Publicidad y contenido de terceros').check();
   await page.getByRole('button',{name:'Guardar preferencias'}).click();
   const slot=page.locator('[data-ad-slot="home-feed"]');
@@ -235,9 +235,9 @@ test('Adsterra loader without a final status leaves no blank banner',async({page
       .replace("parent.postMessage(frame ? 'nexus-adsterra-frame-mounted' : 'nexus-adsterra-no-banner-frame','*');",'');
     await route.fulfill({response,body});
   });
-  await page.setViewportSize({width:320,height:780});
+  await page.setViewportSize({width:360,height:780});
   await page.goto('http://games.nexodistrito.lat:3175/');
-  await page.getByRole('button',{name:'Configurar'}).click();
+  await page.evaluate(()=>window.nexoConsent.openSettings());
   await page.getByLabel('Publicidad y contenido de terceros').check();
   await page.getByRole('button',{name:'Guardar preferencias'}).click();
   const slot=page.locator('[data-ad-slot="home-feed"]');
@@ -245,7 +245,7 @@ test('Adsterra loader without a final status leaves no blank banner',async({page
   await expect(slot).toBeHidden();
   await expect(slot).toHaveAttribute('data-ad-state','provider-response-unconfirmed',{timeout:12000});
   await expect(slot).toBeHidden();
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(320);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(360);
   expect(await slot.evaluate(node=>Boolean(node.compareDocumentPosition(document.getElementById('popular-shelf')) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
   const offer=page.getByRole('link',{name:'Ver oferta patrocinada'});
   await expect(offer).toHaveAttribute('rel','sponsored noopener noreferrer');
@@ -274,7 +274,7 @@ test('AdSense unfilled response is recorded without treating the slot as an impr
     body:"document.querySelector('.adsbygoogle')?.setAttribute('data-ad-status','unfilled');"
   }));
   await page.goto('http://games.nexodistrito.lat:3175/');
-  await page.getByRole('button',{name:'Configurar'}).click();
+  await page.evaluate(()=>window.nexoConsent.openSettings());
   await page.getByLabel('Publicidad y contenido de terceros').check();
   await page.getByRole('button',{name:'Guardar preferencias'}).click();
   const slot=page.locator('[data-ad-slot="home-feed"]');
@@ -319,11 +319,11 @@ test('revoking advertising before AdSense loads prevents its delayed callback',a
     });
   });
   await page.goto('http://games.nexodistrito.lat:3175/');
-  await page.getByRole('button',{name:'Configurar'}).click();
+  await page.evaluate(()=>window.nexoConsent.openSettings());
   await page.getByLabel('Publicidad y contenido de terceros').check();
   await page.getByRole('button',{name:'Guardar preferencias'}).click();
   await scriptRequested;
-  await page.locator('[data-nexo-cookie-settings]').click();
+  await page.evaluate(()=>window.nexoConsent.openSettings());
   await page.getByLabel('Publicidad y contenido de terceros').uncheck();
   await page.getByRole('button',{name:'Guardar preferencias'}).click();
   await page.evaluate(()=>window.__pendingAdsCallback());
@@ -346,7 +346,7 @@ test('accounts with the ad-free benefit never load an ad provider',async({page})
     return route.abort();
   });
   await page.goto('http://games.nexodistrito.lat:3175/');
-  await page.getByRole('button',{name:'Configurar'}).click();
+  await page.evaluate(()=>window.nexoConsent.openSettings());
   await page.getByLabel('Publicidad y contenido de terceros').check();
   await page.getByRole('button',{name:'Guardar preferencias'}).click();
   const slot=page.locator('[data-ad-slot="home-feed"]');

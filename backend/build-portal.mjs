@@ -311,7 +311,6 @@ ${contents}</main>${showKofi?'<script defer src="/kofi-widget.js"></script>':''}
     const contents = embedded ? `<header class="partner-site-header">
   <a class="partner-site-brand" href="/" aria-label="Arcade Nexus">✦ <span>Arcade Nexus</span></a>
   <nav class="nexo-account" data-nexo-account aria-label="Cuenta"></nav>
-  <button class="nexo-consent-settings" type="button" data-nexo-cookie-settings aria-label="Preferencias de cookies">Privacidad</button>
 </header>
 <div class="partner-consent-host" data-nexo-consent-host></div>
 <section class="partner-player">
