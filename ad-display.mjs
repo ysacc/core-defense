@@ -47,19 +47,17 @@ function consent(provider) {
 }
 
 function showSponsoredOffer() {
-  const promotion = document.querySelector('.game-page-promotion');
-  if (document.querySelector('[data-adsterra-offer]')) return;
+  const hero = document.querySelector('.feature .play-link');
+  const tools = document.querySelector('.nexus-game-actions, .partner-toolbar');
+  if (!hero && !tools) return;
   const link = document.createElement('a');
   link.href = 'https://araplhn.org/4/3658eebb52716bc6d4ec9a9966de9923';
   link.target = '_blank';
   link.rel = 'sponsored noopener noreferrer';
   link.dataset.adsterraOffer = '';
   link.textContent = 'Ver oferta patrocinada ↗';
-  if (promotion) {
-    promotion.append(link);
-  } else {
-    container.after(link);
-  }
+  if (hero) hero.after(link);
+  else tools.append(link);
 }
 
 function renderAdsterra(units) {
@@ -68,7 +66,6 @@ function renderAdsterra(units) {
   container.hidden=true;
   if (!frame) {
     report('not-rendered','placement-too-small');
-    showSponsoredOffer();
     return ()=>{};
   }
   const label = document.createElement('p');
@@ -85,7 +82,6 @@ function renderAdsterra(units) {
     frame.remove();
     report(state,reason);
     if(Number(frame.width)===468)cleanupFallback=renderAdsterra({...units,wide:null});
-    else showSponsoredOffer();
   };
   const message = event => {
     if(event.source!==frame.contentWindow)return;
@@ -266,6 +262,7 @@ async function init(){
       report(eligible===false?'adfree-excluded':'account-check-error','adfree-check');
       return;
     }
+    if(isAdsterra)showSponsoredOffer();
     cleanupProvider=isAdsterra?renderAdsterra(placement.units):render(placement);
   }
 

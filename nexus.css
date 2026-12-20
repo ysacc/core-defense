@@ -244,17 +244,6 @@ html:has(body.nexus.light) { scrollbar-color: #8773a6 #efebf5; }
   font-size: .75rem;
   color: var(--muted);
 }
-.nexus [data-ad-slot="home-feed"] + [data-adsterra-offer] {
-  display: table;
-  margin: 6px auto 10px;
-  padding: 8px 10px;
-  color: var(--muted);
-  font-size: .8rem;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.nexus [data-ad-slot="home-feed"] + [data-adsterra-offer]:hover { color: var(--ink); }
-
 .nexus .rail-icon { width: 18px; height: 18px; flex: 0 0 18px; color: #a991e5; }
 .nexus.light .rail-icon { color: #6343ab; }
 .nexus .rail [aria-current=true] .rail-icon { color: var(--accent); }
