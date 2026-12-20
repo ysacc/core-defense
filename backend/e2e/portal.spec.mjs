@@ -250,12 +250,21 @@ test('Adsterra loader without a final status leaves no blank banner',async({page
   await expect(slot).toBeHidden();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(360);
   expect(await slot.evaluate(node=>Boolean(node.compareDocumentPosition(document.getElementById('popular-shelf')) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
-  const offer=page.getByRole('link',{name:'Ver oferta patrocinada'});
-  await expect(offer).toHaveAttribute('rel','sponsored noopener noreferrer');
-  await page.evaluate(()=>window.nexoConsent.openSettings());
-  await page.getByLabel('Publicidad y contenido de terceros').uncheck();
-  await page.getByRole('button',{name:'Guardar preferencias'}).click();
-  await expect(offer).toHaveCount(0);
+  await page.unroute('**/adsterra-*.mjs');
+  await page.route('https://bauval.org/**',route=>route.abort());
+  const card=page.locator('#games .tile > a[href="/juegos/2048/"]');
+  await page.evaluate(()=>{
+    window.open=(url,target,features)=>{
+      sessionStorage.setItem('test-game-ad',JSON.stringify({url,target,features}));
+      return null;
+    };
+  });
+  await card.click();
+  await expect(page).toHaveURL(/\/juegos\/2048\/$/);
+  expect(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('test-game-ad')))).toEqual({
+    url:'https://araplhn.org/4/3658eebb52716bc6d4ec9a9966de9923',
+    target:'_blank',features:'noopener,noreferrer',
+  });
 });
 
 test('AdSense unfilled response is recorded without treating the slot as an impression',async({page})=>{

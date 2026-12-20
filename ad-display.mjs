@@ -46,18 +46,19 @@ function consent(provider) {
   });
 }
 
-function showSponsoredOffer() {
-  const hero = document.querySelector('.feature .play-link');
-  const tools = document.querySelector('.nexus-game-actions, .partner-toolbar');
-  if (!hero && !tools) return;
-  const link = document.createElement('a');
-  link.href = 'https://araplhn.org/4/3658eebb52716bc6d4ec9a9966de9923';
-  link.target = '_blank';
-  link.rel = 'sponsored noopener noreferrer';
-  link.dataset.adsterraOffer = '';
-  link.textContent = 'Ver oferta patrocinada ↗';
-  if (hero) hero.after(link);
-  else tools.append(link);
+function installGameAdLaunch() {
+  const controller = new AbortController();
+  document.addEventListener('click',event=>{
+    if (!event.isTrusted || navigator.globalPrivacyControl === true ||
+        window.nexoConsent?.current()?.advertising !== true || event.defaultPrevented ||
+        event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest?.('a[href]');
+    if (!link?.matches('.feature .play-link, #games .tile > a, a.discovery-cover')) return;
+    const destination = new URL(link.href);
+    if (destination.origin !== location.origin || !/^\/(?:juegos|colaboradores)\/[^/]+\/?$/.test(destination.pathname)) return;
+    window.open('https://araplhn.org/4/3658eebb52716bc6d4ec9a9966de9923','_blank','noopener,noreferrer');
+  },{signal:controller.signal});
+  return ()=>controller.abort();
 }
 
 function renderAdsterra(units) {
@@ -224,6 +225,7 @@ async function init(){
     : null;
   let refreshId=0;
   let cleanupProvider=()=>{};
+  let cleanupGameAdLaunch=()=>{};
   let refreshCurrent=()=>{};
   document.addEventListener('nexo:consent-change',event=>{
     const advertising=event.detail?.advertising;
@@ -237,7 +239,8 @@ async function init(){
     const id=++refreshId;
     if(!container)return;
     cleanupProvider();
-    document.querySelector('[data-adsterra-offer]')?.remove();
+    cleanupGameAdLaunch();
+    cleanupGameAdLaunch=()=>{};
     cleanupProvider=()=>{};
     container.hidden=true;
     container.replaceChildren();
@@ -262,7 +265,7 @@ async function init(){
       report(eligible===false?'adfree-excluded':'account-check-error','adfree-check');
       return;
     }
-    if(isAdsterra)showSponsoredOffer();
+    if(isAdsterra)cleanupGameAdLaunch=installGameAdLaunch();
     cleanupProvider=isAdsterra?renderAdsterra(placement.units):render(placement);
   }
 

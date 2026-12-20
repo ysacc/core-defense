@@ -463,7 +463,7 @@
     banner.hidden = true;
     banner.innerHTML = `
       <h2 id="nexo-consent-title">Mejora tu experiencia</h2>
-      <p id="nexo-consent-description">Puedes activar cookies opcionales de analítica, publicidad y juegos de terceros. <a href="${homeOrigin}/privacidad/">Más información</a>.</p>
+      <p id="nexo-consent-description">Puedes activar cookies opcionales de analítica, publicidad y juegos de terceros.${location.origin === gamesOrigin ? ' La publicidad puede abrirse en otra pestaña al elegir un juego.' : ''} <a href="${homeOrigin}/privacidad/">Más información</a>.</p>
       <div class="nexo-consent-actions" data-consent-actions>
         <button type="button" data-consent-necessary>Solo necesarias</button>
         <button type="button" data-consent-accept>Aceptar opcionales</button>
