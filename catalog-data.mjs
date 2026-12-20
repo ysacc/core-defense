@@ -34,3 +34,5 @@ games.push({id:'umbral-de-sal',title:'Umbral de Sal',category:'Estrategia',
 export default games;
 
 export const featuredSlugs = ['chess-pro', 'partner-playgama-moto-x3m', 'space-survivor', 'partner-playgama-bubble-shooter-tap--pop', 'click-sprint', '2048'];
+
+export const catalogPageSize = 24;

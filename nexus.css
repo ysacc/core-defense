@@ -390,3 +390,10 @@ body.nexus::before {
 }
 .radio-volume-settings { font-size: .7rem; color: var(--muted); }
 .radio-volume-settings summary { cursor: pointer; padding: 4px 0 2px; }
+
+.catalog-pagination { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:10px; margin-block:18px; }
+.catalog-pagination[hidden] { display:none; }
+.catalog-pagination button { min-height:44px; padding:8px 12px; border:1px solid var(--border); border-radius:9px; background:var(--panel); color:var(--ink); }
+.catalog-pagination button:hover:not(:disabled) { border-color:var(--accent); }
+.catalog-pagination button:disabled { opacity:.55; cursor:default; }
+.catalog-pagination span { font-size:.85rem; color:var(--muted); }

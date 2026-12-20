@@ -3,7 +3,7 @@ import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
-import games, { featuredSlugs } from '../catalog-data.mjs';
+import games, { catalogPageSize, featuredSlugs } from '../catalog-data.mjs';
 import {categories,gameTips,categoryPath} from './game-discovery.mjs';
 import { ecosystemNavigation } from './ecosystem.mjs';
 import { partnerCatalog } from './partner-catalog.mjs';
@@ -385,7 +385,7 @@ const initialGames = [...games.map(game=>({
 })),...partnerTiles].sort((a,b)=>a.title.localeCompare(b.title,'es',{numeric:true}));
 const coverImage = game => game.cover
   ? `<img src="${escape(game.cover)}" alt="" width="512" height="320" loading="lazy" decoding="async">` : '';
-const initialTiles = initialGames.map(game=>`<article class="tile"><a href="${escape(game.url)}">
+const initialTiles = initialGames.slice(0,catalogPageSize).map(game=>`<article class="tile"><a href="${escape(game.url)}">
   <figure>${coverImage(game)}</figure><div class="tile-copy">
   <small>${escape(game.provider ? game.categoryName+' · '+game.provider : game.categoryName)}</small>
   <h3>${escape(game.title)}</h3></div></a></article>`);

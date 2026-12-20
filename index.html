@@ -98,9 +98,14 @@
         <div class="discovery-strip" id="popular-games"></div>
       </section>
       <nav class="chips" id="categories" aria-label="Categorías"><!-- initial-chips --></nav>
-      <div class="section-heading"><h2 id="list-title">Explora el catálogo</h2><span id="count" aria-live="polite"></span></div>
+      <div class="section-heading"><h2 id="list-title" tabindex="-1">Explora el catálogo</h2><span id="count" aria-live="polite"></span></div>
       <p id="catalog-status" role="status"></p>
       <div class="tiles" id="games" aria-busy="true"><!-- initial-catalog --></div>
+      <nav id="game-pages" class="catalog-pagination" aria-label="Páginas de juegos" hidden>
+        <button id="game-page-previous" type="button">Anterior</button>
+        <span id="game-page-number" aria-live="polite"></span>
+        <button id="game-page-next" type="button">Siguiente</button>
+      </nav>
       <!-- creator-tile -->
       <noscript><p>Los juegos necesitan JavaScript. Puedes consultar las fichas y sus instrucciones aquí.</p></noscript>
       <section id="partners" hidden><div class="section-heading"><h2>Recomendaciones externas</h2></div><ul></ul></section>

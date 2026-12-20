@@ -1,5 +1,5 @@
 import { showAvatar } from './avatars.mjs';
-import offlineCatalog, { featuredSlugs } from './catalog-data.mjs';
+import offlineCatalog, { catalogPageSize, featuredSlugs } from './catalog-data.mjs';
 
 const $ = id => document.getElementById(id);
 const local = {
@@ -24,6 +24,7 @@ const partnerFavorites = new Set(local.read('nexus-partner-favs', []));
 const isFavorite = game => (game.provider ? partnerFavorites : favorites).has(game.slug);
 let history = local.read('nexus-history', []), popularity = new Map(), api;
 let busy = new Set();
+let catalogPage = 1;
 
 function node(tag, text, className) {
   const el = document.createElement(tag);
@@ -242,9 +243,16 @@ function render() {
   renderDiscovery(discovery);
   $('list-title').textContent = query ? 'Resultados de búsqueda' : label[filter];
   $('count').textContent = result.length + (result.length === 1 ? ' juego' : ' juegos');
-  const tiles=result.map(card);
+  const totalPages = Math.max(1,Math.ceil(result.length/catalogPageSize));
+  catalogPage = Math.max(1,Math.min(catalogPage,totalPages));
+  const start = (catalogPage-1)*catalogPageSize;
+  const tiles = result.slice(start,start+catalogPageSize).map(card);
+  $('game-pages').hidden = totalPages === 1;
+  $('game-page-number').textContent = 'Página '+catalogPage+' de '+totalPages;
+  $('game-page-previous').disabled = catalogPage === 1;
+  $('game-page-next').disabled = catalogPage === totalPages;
   const creator=$('creator-tile');
-  if(discovery && tiles.length && creator)tiles.splice(5,0,creator.content.cloneNode(true));
+  if(discovery && catalogPage === 1 && tiles.length && creator)tiles.splice(5,0,creator.content.cloneNode(true));
   $('games').replaceChildren(...tiles);
   $('games').setAttribute('aria-busy','false');
   if (!result.length) $('games').append(node('p', {
@@ -265,6 +273,7 @@ function renderCategories() {
 }
 
 function setFilter(value) {
+  catalogPage = 1;
   filter = value;
   document.querySelectorAll('[data-filter]').forEach(button => {
     if (button.dataset.filter === value) button.setAttribute('aria-current','true');
@@ -283,7 +292,18 @@ $('menu').onclick = () => menu(!$('sidebar').classList.contains('open'));
 document.querySelectorAll('[data-filter]').forEach(button => button.onclick = () => { category = ''; setFilter(button.dataset.filter); menu(false); });
 $('browse-popular').onclick = () => { setFilter('popular'); $('list-title').focus(); };
 $('search-form').onsubmit = event => { event.preventDefault(); if (filter !== 'all') setFilter('all'); $('list-title').focus(); };
-$('search').oninput = () => { if(filter !== 'all') setFilter('all'); else render(); };
+function turnCatalogPage(step) {
+  catalogPage += step;
+  render();
+  $('list-title').focus();
+}
+$('game-page-previous').onclick = () => turnCatalogPage(-1);
+$('game-page-next').onclick = () => turnCatalogPage(1);
+$('search').oninput = () => {
+  catalogPage = 1;
+  if (filter !== 'all') setFilter('all');
+  else render();
+};
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && $('sidebar').classList.contains('open')) { menu(false); $('menu').focus(); }
   if (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.target.closest('input,textarea,[contenteditable]')) {

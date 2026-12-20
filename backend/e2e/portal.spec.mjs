@@ -33,18 +33,38 @@ test('catalog search, local favorite, recent history, keyboard and theme',async(
   await page.getByRole('button',{name:'Favorito: 2048 Evolution'}).click();
   await expect(page.getByRole('button',{name:'Favorito: 2048 Evolution'})).toHaveAttribute('aria-pressed','true');
   await page.getByRole('searchbox').clear();
+  await page.locator('summary').filter({hasText:'Tu biblioteca'}).click();
   await page.getByRole('button',{name:'Favoritos',exact:true}).click();
   await expect(page.locator('#games .tile')).toHaveCount(1);
   await page.locator('#games .tile a').click();
   await expect(page).toHaveURL(/\/juegos\/2048/);
   await expect(page.locator('.nexus-game-tools')).toBeVisible();
   await page.goto('/');
-  await page.getByRole('button',{name:'Historial',exact:true}).click();
-  await expect(page.locator('#games .tile')).toHaveCount(1);
+  await expect(page.locator('#continue-games a[href="/juegos/2048/"]')).toBeVisible();
   await page.getByRole('button',{name:'Cambiar tema'}).click();
   await expect(page.locator('body')).toHaveClass(/light/);
   await page.reload();
   await expect(page.locator('body')).toHaveClass(/light/);
+});
+
+test('catalog paginates results and resets the page for a search',async({page})=>{
+  const extras=Array.from({length:28},(_,index)=>({
+    slug:'pagination-'+index,title:'ZZ Paginación '+String(index).padStart(2,'0'),
+    description:'Juego de prueba',category:'arcade',url:'/juegos/pagination-'+index+'/',
+  }));
+  await page.route('**/api/games',route=>route.fulfill({json:[...fixtures,...extras]}));
+  await page.goto('/');
+  await expect(page.locator('#game-page-number')).toHaveText('Página 1 de 3');
+  await expect(page.locator('#games .tile')).toHaveCount(24);
+  await page.getByRole('button',{name:'Siguiente',exact:true}).click();
+  await expect(page.locator('#game-page-number')).toHaveText('Página 2 de 3');
+  await expect(page.locator('#list-title')).toBeFocused();
+  await page.getByRole('searchbox').fill('ZZ Paginación 27');
+  await expect(page.locator('#games .tile')).toHaveCount(1);
+  await expect(page.locator('#games .tile h3')).toHaveText('ZZ Paginación 27');
+  await expect(page.locator('#game-pages')).toBeHidden();
+  await page.getByRole('searchbox').clear();
+  await expect(page.locator('#game-page-number')).toHaveText('Página 1 de 3');
 });
 
 test('shared account script mounts login on a static page without a header',async({page,request})=>{
@@ -65,7 +85,7 @@ for(const viewport of [{width:390,height:844},{width:768,height:1024},{width:144
     if(viewport.width<=850){
       const menu=page.getByRole('button',{name:'Abrir navegación'});
       await menu.click();
-      await expect(page.getByRole('button',{name:'Historial',exact:true})).toBeVisible();
+      await expect(page.getByRole('button',{name:'Recientes',exact:true})).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(menu).toBeFocused();
     }
