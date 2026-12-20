@@ -191,3 +191,11 @@ body.district-admin {
   .admin-mobile-nav { gap: 2px; font-size: .82rem; }
   .admin-mobile-nav select { min-height: 36px; padding-block: 4px; }
 }
+.adsterra-report .metric-cards { grid-template-columns: repeat(auto-fit,minmax(110px,1fr)); }
+.adsterra-report .metric-cards div {
+  padding: 9px 12px;
+  background: linear-gradient(140deg,#242338,#191c2c);
+  border-color: #3b3953;
+}
+.adsterra-report .metric-cards dd { color: #d4ff90; font-variant-numeric: tabular-nums; }
+.adsterra-report .report-view-switch { flex-wrap: wrap; }

@@ -104,6 +104,8 @@ test('30-day advertising report fits the admin viewport and pages daily records'
   }));
   await page.route('**/api/admin/adsterra-report',route=>route.fulfill({json:{
     configured:true,from:'2026-11-01',to:'2026-11-30',rows,
+    domains:[{site:'Anime',impressions:3,clicks:0,revenue:.001}],
+    placements:[{site:'Anime',name:'Smartlink_1',placement:32830396,impressions:3,clicks:0,revenue:.001}],
   }}));
 
   await page.setViewportSize({width:1280,height:620});
@@ -111,7 +113,7 @@ test('30-day advertising report fits the admin viewport and pages daily records'
   await page.getByRole('button',{name:'Solo necesarias'}).click();
   await page.locator('#tabs summary').filter({hasText:'Publicidad e integraciones'}).click();
   await page.getByRole('button',{name:'Reportes de Adsterra',exact:true}).click();
-  const chart=page.getByRole('figure',{name:'Ingresos diarios de Adsterra'});
+  const chart=page.getByRole('figure',{name:'Impresiones diarias de Adsterra'});
   await expect(chart.getByRole('listitem')).toHaveCount(30);
   expect((await chart.boundingBox()).height).toBeLessThan(235);
   for (const [width,height] of [[1280,620],[1024,500],[390,640],[320,480]]) {
@@ -124,4 +126,8 @@ test('30-day advertising report fits the admin viewport and pages daily records'
   await expect(page.getByRole('row')).toHaveCount(9);
   await page.getByRole('button',{name:'Siguiente'}).click();
   await expect(page.getByRole('cell',{name:'2026-11-22'})).toBeVisible();
+  await page.getByRole('button',{name:'Sitios',exact:true}).click();
+  await expect(page.getByRole('cell',{name:'Anime'})).toBeVisible();
+  await page.getByRole('button',{name:'Bloques',exact:true}).click();
+  await expect(page.getByRole('cell',{name:'Smartlink_1'})).toBeVisible();
 });

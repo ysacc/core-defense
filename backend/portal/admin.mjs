@@ -384,57 +384,64 @@ function renderAdsterraReport(data) {
   if (data.error) return element('p',data.error === 'credentials'
     ? 'Adsterra rechazó la clave configurada.' : 'Adsterra no devolvió el reporte. Vuelve a intentarlo.');
   const view=element('div'), cards=element('dl');
+  view.className='adsterra-report';
   cards.className='metric-cards';
   const {rows,from,to}=data;
-  view.append(element('p','Datos de la cuenta de Adsterra · '+from+' a '+to+' · USD'));
-  if (!rows.length) {
-    view.append(element('p','Adsterra no reportó actividad en este período.'));
-    return view;
-  }
+  view.append(element('p','Últimos 30 días · '+from+' a '+to+' · Datos de Adsterra'));
   const count=new Intl.NumberFormat('es-PE').format;
+  const money=new Intl.NumberFormat('es-PE',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:5}).format;
   const total=key=>rows.reduce((sum,row)=>sum+row[key],0);
-  if (total('impressions') === 0) {
-    const message=element('p','Adsterra registra 0 impresiones en este período. La configuración del bloque y la entrega del anuncio se verifican por separado.');
-    const settings=element('button','Revisar bloques de publicidad');
-    settings.type='button';
-    settings.onclick=()=>load(sections.findIndex(section=>section.path==='/admin/ads'));
-    view.append(message,settings);
-  }
+  const impressions=total('impressions'), clicks=total('clicks'), revenue=total('revenue');
+  const percentage=value=>new Intl.NumberFormat('es-PE',{style:'percent',maximumFractionDigits:2}).format(value);
   for (const [label,value] of [
-    ['Ingresos',usd.format(total('revenue'))],['Impresiones',count(total('impressions'))],['Clics',count(total('clicks'))],
+    ['Ingresos',money(revenue)],['Impresiones',count(impressions)],['Clics',count(clicks)],
+    ['CTR',impressions ? percentage(clicks/impressions) : '—'],
+    ['CPM',impressions ? money(revenue*1000/impressions) : '—'],
   ]) {
     const card=element('div');
     card.append(element('dt',label),element('dd',value));
     cards.append(card);
   }
-  view.className='adsterra-report';
-  const controls=element('div'), chartButton=element('button','Gráfico'), tableButton=element('button','Datos diarios');
+  const controls=element('div'), detail=element('div');
   controls.className='report-view-switch';
   controls.setAttribute('role','group');
   controls.setAttribute('aria-label','Vista del reporte');
-  chartButton.type=tableButton.type='button';
-  controls.append(chartButton,tableButton);
-  const chart=barChart('Ingresos diarios de Adsterra',[...rows].reverse(),'revenue','date',usd.format);
+  const chart=barChart('Impresiones diarias de Adsterra',[...rows].reverse(),'impressions','date',count);
   chart.classList.add('adsterra-daily-chart');
-  const items=chart.querySelectorAll('li');
-  items.forEach(item=>{
+  chart.querySelectorAll('li').forEach(item=>{
     const track=item.querySelector('.chart-track span');
     track.style.height=track.style.width;
     track.style.removeProperty('width');
     item.title=item.firstElementChild.textContent+' · '+item.lastElementChild.textContent;
   });
-  const table=renderRecords({},rows.map(row=>({Fecha:row.date,Impresiones:count(row.impressions),
-    Clics:count(row.clicks),Ingresos:usd.format(row.revenue)})),8);
-  function showTable(show) {
-    chart.hidden=show;
-    table.hidden=!show;
-    chartButton.setAttribute('aria-pressed',String(!show));
-    tableButton.setAttribute('aria-pressed',String(show));
-  }
-  chartButton.onclick=()=>showTable(false);
-  tableButton.onclick=()=>showTable(true);
-  showTable(false);
-  view.append(cards,controls,chart,table);
+  const columns=row=>({
+    Impresiones:count(row.impressions), Clics:count(row.clicks),
+    CTR:row.impressions ? percentage(row.clicks/row.impressions) : '—',
+    CPM:row.impressions ? money(row.revenue*1000/row.impressions) : '—', Ingresos:money(row.revenue),
+  });
+  const ordered=items=>[...items].sort((a,b)=>b.impressions-a.impressions);
+  const table=(items,format)=>!items ? element('p','Este desglose no está disponible. Vuelve a cargar el reporte.')
+    : items.length ? renderRecords({},format(items),8) : element('p','Adsterra no reportó actividad para esta agrupación.');
+  const views=[
+    ['Gráfico',()=>rows.length ? chart : element('p','Adsterra no reportó actividad en este período.')],
+    ['Datos diarios',()=>table(rows,items=>items.map(row=>({Fecha:row.date,...columns(row)})))],
+    ['Sitios',()=>table(data.domains,items=>ordered(items).map(row=>({Sitio:row.site,...columns(row)})))],
+    ['Bloques',()=>table(data.placements,items=>ordered(items).map(row=>({
+      Sitio:row.site || '—', Bloque:row.name || 'Bloque '+row.placement, ID:row.placement,...columns(row),
+    })))],
+  ];
+  views.forEach(([label,render],index)=>{
+    const button=element('button',label);
+    button.type='button';
+    button.setAttribute('aria-pressed',String(index===0));
+    button.onclick=()=>{
+      for(const sibling of controls.children) sibling.setAttribute('aria-pressed',String(sibling===button));
+      detail.replaceChildren(render());
+    };
+    controls.append(button);
+  });
+  detail.append(views[0][1]());
+  view.append(cards,controls,detail);
   return view;
 }
 
