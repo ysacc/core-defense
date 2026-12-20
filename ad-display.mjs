@@ -57,7 +57,6 @@ function showSponsoredOffer() {
   link.textContent = 'Ver oferta patrocinada ↗';
   if (promotion) {
     promotion.append(link);
-    container.after(promotion);
   } else {
     container.after(link);
   }

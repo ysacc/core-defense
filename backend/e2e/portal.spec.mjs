@@ -183,7 +183,10 @@ for (const [path,slotName] of [['/','home-feed'],['/juegos/2048/','module-displa
     await expect(page.locator('#nexo-consent-banner')).toBeVisible();
     await page.getByRole('button',{name:'Solo necesarias'}).click();
     await expect(page.locator('[data-ad-slot="'+slotName+'"]')).toHaveAttribute('data-ad-state','consent-denied');
-    await expect(page.locator('.game-page-promotion')).toBeVisible();
+    const promotion=page.locator('.game-page-promotion');
+    await expect(promotion).toBeVisible();
+    await expect(promotion.locator('img')).toBeVisible();
+    expect((await promotion.boundingBox()).height).toBeLessThan(100);
     expect(providerRequests).toBe(0);
     expect(await page.evaluate(()=>{
       const cookie=document.cookie.split('; ').find(value=>value.startsWith('nexo_consent_v1='));

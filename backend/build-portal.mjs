@@ -425,7 +425,9 @@ async function installSharedUi(directory) {
       const hasSlot = /data-ad-slot="(?:home-feed|module-display)"/.test(html);
       const slot = hasSlot ? '' : '<section class="game-page-ad" data-ad-slot="module-display" aria-label="Publicidad" hidden></section>';
       const script = html.includes(displayScript) ? '' : `<script type="module" src="${displayScript}"></script>`;
-      const insert = slot + gamePagePromotion;
+      const promotion = gamePagePromotion(relativePath.startsWith('juegos/') ? 'manga' : 'anime');
+      const insert = hasSlot ? '' : slot + promotion;
+      if (hasSlot) html = html.replace(/(<section[^>]*data-ad-slot="(?:home-feed|module-display)"[^>]*><\/section>)/,'$1'+promotion);
       html = html.replace('</head>',`<link rel="stylesheet" href="${pageAdStyle}"></head>`);
       html = html.includes('</main>') ? html.replace('</main>',insert+'</main>') : html.replace('</body>',insert+'</body>');
       html = html.replace('</body>',script+'</body>');
