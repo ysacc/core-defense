@@ -112,7 +112,10 @@
     }
     .nexo-install-only{display:flex;justify-content:flex-end;padding:6px 12px}
     @media(max-width:520px){.nexo-install-link,.nexo-account .nexo-install-link{min-width:40px;padding:5px;justify-content:center}.nexo-install-label{display:none}}
-    .nexo-consent-banner{box-sizing:border-box;position:fixed;inset-inline-end:16px;inset-block-end:max(16px,env(safe-area-inset-bottom));z-index:10000;width:min(390px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:16px;border:1px solid #605378;border-radius:16px;background:linear-gradient(145deg,#242036,#171a2a);color:#f8f6ff;box-shadow:0 12px 36px #08071580;font:14px/1.45 system-ui,sans-serif}
+    .nexo-consent-banner{box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(390px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:20px;border:1px solid #605378;border-radius:16px;background:linear-gradient(145deg,#242036,#171a2a);color:#f8f6ff;box-shadow:0 12px 36px #08071580;font:14px/1.45 system-ui,sans-serif}
+    .nexo-consent-banner::backdrop{background:#09081685}
+    .nexo-consent-banner:not([open]),.nexo-consent-banner [hidden]{display:none!important}
+    .nexo-consent-banner .nexo-consent-note{font-size:.8rem;margin-bottom:14px}
     .district-network-promo{box-sizing:border-box;width:min(390px,100%);margin:20px auto}
     .district-network-promo a{box-sizing:border-box;display:grid;grid-template-columns:76px minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px 10px 6px 6px;border:1px solid #5b5170;border-radius:12px;background:linear-gradient(110deg,#242036,#192431);color:#f5f1ff;text-decoration:none;font:14px/1.3 system-ui,sans-serif}
     .district-network-promo a:hover{border-color:#bf9af6;color:#fff}
@@ -121,8 +124,6 @@
     .district-network-promo small,.district-network-promo strong{display:block}
     .district-network-promo small{color:#d5c1f2;font-size:.72rem}
     .district-network-arrow{color:#ccff75;font-size:1.15rem}
-    body:has(#nexo-consent-banner:not([hidden])) :is(.floatingchat-container,.floatingchat-container-wrap){visibility:hidden!important}
-    .nexo-consent-banner[hidden],[data-consent-actions][hidden]{display:none!important}
     .nexo-consent-banner h2{margin:0 0 5px;font-size:1.05rem;line-height:1.25;letter-spacing:0}
     .nexo-consent-banner p{margin:0 0 12px;color:#ded9eb}
     .nexo-consent-banner a{color:inherit;text-decoration:underline}
@@ -442,6 +443,7 @@
         stored.analytics === current.analytics && stored.advertising === current.advertising)) return;
     updateConsentState(stored);
     if (!stored) showSettings(false);
+    else if (banner?.open && banner.dataset.mode === 'initial') banner.close();
   }
 
   function recordDistrictView(value) {
@@ -480,15 +482,15 @@
   }
 
   function createBanner() {
-    const banner = document.createElement('section');
+    const banner = document.createElement('dialog');
     banner.className = 'nexo-consent-banner';
     banner.id = 'nexo-consent-banner';
     banner.setAttribute('aria-labelledby','nexo-consent-title');
     banner.setAttribute('aria-describedby','nexo-consent-description');
-    banner.hidden = true;
     banner.innerHTML = `
-      <h2 id="nexo-consent-title">Mejora tu experiencia</h2>
-      <p id="nexo-consent-description">Activa cookies opcionales para analítica, publicidad y juegos de terceros.${location.origin === gamesOrigin ? ' La publicidad puede abrirse en otra pestaña al elegir un juego.' : ''} <a href="${homeOrigin}/privacidad/">Más información</a>.</p>
+      <h2 id="nexo-consent-title" tabindex="-1">Tú eliges tus cookies</h2>
+      <p id="nexo-consent-description" data-consent-copy>La publicidad ayuda a mantener Nexus gratis. Con tu permiso activamos publicidad, analítica y juegos externos.</p>
+      <p class="nexo-consent-note">${location.origin === gamesOrigin ? '<span data-consent-game-note>Al elegir un juego, un anuncio puede abrirse en otra pestaña. </span>' : ''}<a href="${homeOrigin}/privacidad/">Más información</a></p>
       <div class="nexo-consent-actions" data-consent-actions>
         <button type="button" data-consent-necessary>Solo necesarias</button>
         <button type="button" data-consent-accept>Aceptar opcionales</button>
@@ -501,40 +503,62 @@
         <div class="nexo-consent-actions"><button type="button" data-consent-save>Guardar preferencias</button><button type="button" data-consent-cancel>Volver</button></div>
       </div>`;
     document.body.append(banner);
-    banner.querySelector('[data-consent-necessary]').addEventListener('click',()=>save({analytics:false,advertising:false}));
-    banner.querySelector('[data-consent-accept]').addEventListener('click',()=>save({analytics:true,advertising:true}));
+    const keepNecessary=()=>{
+      if (banner.dataset.mode === 'player') banner.close();
+      else save({analytics:false,advertising:false});
+    };
+    banner.querySelector('[data-consent-necessary]').addEventListener('click',keepNecessary);
+    banner.querySelector('[data-consent-accept]').addEventListener('click',()=>save({
+      analytics:banner.dataset.mode === 'player' ? window.nexoConsent.current()?.analytics === true : true,
+      advertising:true,
+    }));
+    banner.addEventListener('cancel',event=>{
+      event.preventDefault();
+      if (banner.dataset.mode === 'settings') banner.close();
+      else keepNecessary();
+    });
     banner.querySelector('[data-consent-save]').addEventListener('click',()=>{
       save({
         analytics:banner.querySelector('[data-consent-analytics]').checked,
         advertising:banner.querySelector('[data-consent-advertising]').checked,
       });
     });
-    banner.querySelector('[data-consent-cancel]').addEventListener('click',()=>showSettings(false));
+    banner.querySelector('[data-consent-cancel]').addEventListener('click',()=>banner.close());
     return banner;
   }
 
   let banner;
-  function showSettings(configure) {
+  function showSettings(configure, player = false) {
     if (!banner?.isConnected) banner = createBanner();
-    const settings = banner.querySelector('[data-consent-settings]');
-    const actions = banner.querySelector('[data-consent-actions]');
     const current = window.nexoConsent.current();
-    banner.hidden = false;
-    settings.hidden = !configure;
-    actions.hidden = configure;
+    const heading = banner.querySelector('#nexo-consent-title');
+    banner.dataset.mode = player ? 'player' : configure ? 'settings' : 'initial';
+    heading.textContent = player ? 'Cargar juego externo' : configure ? 'Preferencias de cookies' : 'Tú eliges tus cookies';
+    banner.querySelector('[data-consent-copy]').textContent = player
+      ? 'Este juego usa un reproductor externo que puede mostrar anuncios. Autoriza la publicidad para cargarlo.'
+      : configure ? 'Elige qué cookies opcionales quieres activar.'
+      : 'La publicidad ayuda a mantener Nexus gratis. Con tu permiso activamos publicidad, analítica y juegos externos.';
+    const gameNote = banner.querySelector('[data-consent-game-note]');
+    if (gameNote) gameNote.hidden = player || configure;
+    banner.querySelector('[data-consent-settings]').hidden = !configure;
+    banner.querySelector('[data-consent-actions]').hidden = configure;
+    banner.querySelector('[data-consent-necessary]').textContent = player ? 'Ahora no' : 'Solo necesarias';
+    banner.querySelector('[data-consent-accept]').textContent = player ? 'Cargar juego' : 'Aceptar opcionales';
     banner.querySelector('[data-consent-analytics]').checked = current?.analytics ?? false;
     banner.querySelector('[data-consent-advertising]').checked = current?.advertising ?? false;
-    if (configure) banner.querySelector('[data-consent-analytics]').focus();
+    if (!banner.open) banner.showModal();
+    heading.focus();
   }
 
   function save(value) {
     applyConsent({analytics:Boolean(value.analytics),advertising:Boolean(value.advertising)});
-    if (banner) banner.hidden = true;
+    if (banner?.open) banner.close();
   }
 
   window.nexoConsent = {
     current:()=>window.nexoConsent.currentValue,
     openSettings:()=>showSettings(true),
+    requestGameConsent:()=>showSettings(false,true),
     currentValue:readConsent(),
   };
   if (location.pathname.replace(/\/$/, '') === '/privacidad') {

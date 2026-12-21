@@ -102,7 +102,12 @@ for (const viewport of [{width:390,height:844},{width:1440,height:900}]) {
     await page.setViewportSize(viewport);
     const counts = await installSyntheticServices(page);
     await page.goto(homeOrigin+'/');
-    await expect(page.getByRole('button',{name:'Aceptar opcionales'})).toBeVisible();
+    const consentDialog=page.getByRole('dialog',{name:'Tú eliges tus cookies'});
+    await expect(consentDialog.getByRole('button',{name:'Aceptar opcionales'})).toBeVisible();
+    await expect(consentDialog.getByRole('checkbox')).toHaveCount(0);
+    await expect(consentDialog.getByRole('heading')).toBeFocused();
+    const box=await consentDialog.boundingBox();
+    expect(Math.abs(box.y+box.height/2-viewport.height/2)).toBeLessThan(3);
     expect(counts.gtm).toBe(0);
     expect(counts.districtViews).toBe(0);
 

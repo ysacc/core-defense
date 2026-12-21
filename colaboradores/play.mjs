@@ -58,7 +58,7 @@ function updateConsent() {
       attempt = undefined;
       loaded = false;
     }
-    status.textContent = 'Este juego se carga desde un proveedor externo. Activa “Publicidad y contenido de terceros” en tus preferencias para continuar.';
+    status.textContent = 'Este juego usa un reproductor externo que puede mostrar anuncios.';
     status.hidden = false;
     loadButton.hidden = false;
     return;
@@ -68,7 +68,7 @@ function updateConsent() {
   openGame();
 }
 
-loadButton.addEventListener('click',()=>window.nexoConsent?.openSettings());
+loadButton.addEventListener('click',()=>window.nexoConsent?.requestGameConsent());
 document.addEventListener('nexo:consent-change',updateConsent);
 window.addEventListener('load',updateConsent,{once:true});
 

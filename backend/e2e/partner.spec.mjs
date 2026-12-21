@@ -7,15 +7,18 @@ test('a partner card opens on the first tap and preserves attribution and fullsc
   const url='https://playgama.com/export/game/qa-playgama?clid=affiliate-fixture';
   await page.route(url,route=>route.fulfill({contentType:'text/html',body:`
     <button onclick="this.textContent='Toque recibido'">Jugar</button>`}));
+  await page.route('**/identity/get-session',route=>route.fulfill({status:401,json:{}}));
   await page.goto('/colaboradores/');
+  await page.getByRole('button',{name:'Solo necesarias'}).click();
   await page.locator('.partner-list').getByRole('link',{name:/Juego asociado QA/}).tap();
   await expect(page).toHaveURL(/\/colaboradores\/qa-playgama\//);
   await expect(page.locator('#partner-frame iframe')).toHaveCount(0);
-  await page.evaluate(()=>window.nexoConsent.openSettings());
-  await page.getByLabel('Publicidad y contenido de terceros').check();
-  await page.getByRole('button',{name:'Guardar preferencias'}).click();
+  await page.locator('#partner-load').click();
+  const consent=page.getByRole('dialog',{name:'Cargar juego externo'});
+  await consent.getByRole('button',{name:'Cargar juego'}).click();
+  expect(await page.evaluate(()=>window.nexoConsent.current())).toEqual({analytics:false,advertising:true});
   await expect(page.locator('.partner-site-header [data-nexo-account] a')).toBeVisible();
-  await expect(page.locator('.partner-site-header [data-nexo-cookie-settings]')).toBeVisible();
+  await expect(page.locator('.partner-site-header [data-nexo-cookie-settings]')).toBeHidden();
   await expect(page.locator('.partner-toolbar [data-nexo-account],.partner-toolbar [data-nexo-cookie-settings]')).toHaveCount(0);
   const iframe=page.locator('#partner-frame iframe');
   await expect(iframe).toHaveAttribute('src',url);

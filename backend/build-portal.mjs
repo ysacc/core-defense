@@ -326,8 +326,8 @@ ${contents}</main>${showKofi?'<script defer src="/kofi-widget.js"></script>':''}
   </header>
   <section class="partner-stage" aria-label="Reproductor de ${title}" data-provider="${item.provider}"
     data-game="${item.slug}" data-title="${title}" data-url="${escape(item.url)}">
-      <p id="partner-status" role="status">Para cargar este juego de terceros, elige tus preferencias de cookies.</p>
-      <button id="partner-load" type="button">Configurar preferencias para cargar</button>
+      <p id="partner-status" role="status">Este juego usa un reproductor externo que puede mostrar anuncios.</p>
+      <button id="partner-load" type="button">Cargar juego</button>
     <div id="partner-frame"></div>
     <noscript><p>El reproductor requiere JavaScript.</p></noscript>
   </section>
