@@ -475,7 +475,7 @@ function renderAdPlacements(section,rows,delivery) {
 function renderSection(section,data) {
   if (section.adsterraReport) return renderAdsterraReport(data);
   if (section.overview) return renderOverview(data);
-  if (section.summary) return renderMonetization(data);
+  if (section.summary) return renderMonetization();
   const chart = chartSections[section.path];
   if (!chart) return renderRecords(section,data);
   const [title,field,category,format] = chart;
@@ -488,7 +488,7 @@ function renderSection(section,data) {
   return view;
 }
 
-function renderMonetization(summary) {
+function renderMonetization() {
   const view=element('div'), controls=element('div'), detail=element('div');
   controls.className='report-view-switch monetization-sources';
   controls.setAttribute('role','group');
@@ -518,7 +518,7 @@ function renderMonetization(summary) {
       panel.append(manage);
       return panel;
     }],
-    ['Registros manuales',()=>renderSummary(summary)],
+    ['Registros manuales',async()=>renderSummary(await api('/admin/monetization'))],
   ];
   let request=0;
   const buttons=sources.map(([name],i)=>{
@@ -661,7 +661,7 @@ async function load(index,message){
     if(selected)node.closest('details').open=true;
   }
   try{
-    const data=await api(section.path);
+    const data=section.summary ? null : await api(section.path);
     const adConfiguration=section.path==='/admin/ads'
       ? await api('/ads/display',{authenticated:false}).catch(()=>null) : null;
     if(id!==loadGeneration)return;
