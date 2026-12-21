@@ -25,7 +25,7 @@ const assets = [
   'acerca','adsterra.mjs','admin','apoya','art','chat','chess-pro','cuenta','desafio','inicio','juegos','multiplayer','privacidad','rankings','tienda','terminos','zombie-siege',
   'avatars.mjs','sidebar-radio.mjs','creator-links.css','hub.css','ranking.mjs','ranking.css','controls.css','invite.html','ad-manager.mjs','ad-display.mjs','arena3d.js','catalog.js','catalog-data.mjs','classic.js','game.js','game-shell.mjs','game-shell.css',
   'game-arcade.mjs','kofi-widget.js','game-progress.mjs','save-2048.mjs','index.html','manifest.webmanifest','map.js','nexus.css','offline.html','overdrive.html',
-  'partners.json','pilot.mjs','pilot.css','page-ad.css','portal.css','privacy.mjs','pwa.mjs','style.css',
+  'partners.json','list-pagination.mjs','pilot.mjs','pilot.css','page-ad.css','portal.css','privacy.mjs','pwa.mjs','style.css',
 ];
 for (const asset of assets) await cp(new URL(asset,root),new URL(asset,destination),{recursive:true});
 await cp(new URL('portal/nexo-common.js',import.meta.url),new URL('nexo-common.js',destination));
@@ -228,6 +228,11 @@ const categoryFor = game => categories.find(category => category.name === game.c
 const gameList = entries => '<ul>' + entries.map(game =>
   '<li><a href="' + game.url + '">' + escape(game.title) + '</a> — ' + escape(game.desc) + '</li>'
 ).join('') + '</ul>';
+const listPaginationScript = await versionedAsset('/list-pagination.mjs');
+const paginateList = (markup, length, size, heading) => length <= size ? markup :
+  `<div data-list-page-size="${size}">${markup}<nav class="list-pagination" aria-labelledby="${heading}" hidden>
+    <button type="button">Anterior</button><span role="status"></span><button type="button">Siguiente</button>
+  </nav></div><script type="module" src="${listPaginationScript}"></script>`;
 const categoryLinks = categories.map(category =>
   '<li><a href="' + categoryPath(category) + '">' + escape(category.name) + '</a></li>'
 ).join('');
@@ -235,8 +240,8 @@ for (const game of games) {
   const category = categoryFor(game);
   const tips = gameTips[game.id];
   if (!category || !tips) throw new Error('Missing editorial content for ' + game.id);
-  const related = games.filter(candidate => candidate.id !== game.id && candidate.category === game.category).slice(0,3);
-  const more = related.length ? '<h2>Juegos relacionados</h2>' + gameList(related) : '';
+  const related = games.filter(candidate => candidate.id !== game.id && candidate.category === game.category);
+  const more = related.length ? '<h2 id="related-games-title" tabindex="-1">Juegos relacionados</h2>' + paginateList(gameList(related),related.length,3,'related-games-title') : '';
   const entry = new URL('juegos/'+game.id+'/index.html',destination);
   const html = await readFile(entry,'utf8');
   const section = '<section class="game-tips" aria-labelledby="game-tips"><h2 id="game-tips">Consejos para jugar</h2><ol>' +
@@ -254,7 +259,7 @@ for (const category of categories) {
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} | Arcade Nexus</title>
 <meta name="description" content="${escape(category.description)}"><link rel="stylesheet" href="/portal.css"></head>
 <body><main class="page"><nav aria-label="Ruta"><a href="/">Arcade Nexus</a> › ${escape(category.name)}</nav>
-<h1>${escape(title)}</h1><p>${escape(category.description)}</p>${gameList(entries)}
+<h1 id="category-games-title" tabindex="-1">${escape(title)}</h1><p>${escape(category.description)}</p>${paginateList(gameList(entries),entries.length,12,"category-games-title")}
 <nav aria-label="Otras categorías"><h2>Más categorías</h2><ul>${categoryLinks}</ul></nav></main><script defer src="/kofi-widget.js"></script></body></html>`);
   await metadata(file,path,title,category.description,'/art/'+entries[0].id+'.webp',{
     '@context':'https://schema.org','@type':'CollectionPage',name:title,url:origin+path,
@@ -297,7 +302,7 @@ ${contents}</main>${showKofi?'<script defer src="/kofi-widget.js"></script>':''}
   const title = 'Juegos asociados';
   const description = 'Descubre juegos de editores asociados en Arcade Nexus.';
   await writeFile(new URL('colaboradores/index.html',destination),layout(title,description,
-    `<a href="/">← Arcade Nexus</a><h1>${title}</h1><ul class="partner-list">${partnerCards()}</ul>`,'',true));
+    `<a href="/">← Arcade Nexus</a><h1 id="partner-games-title" tabindex="-1">${title}</h1>${paginateList(`<ul class="partner-list">${partnerCards()}</ul>`,externalGames.length,catalogPageSize,"partner-games-title")}`,'',true));
   await metadata('colaboradores/index.html','/colaboradores/',title,description,'/art/overdrive-hero.webp',
     {'@context':'https://schema.org','@type':'CollectionPage',name:title,url:origin+'/colaboradores/'});
   for (const item of externalGames) {
@@ -307,7 +312,7 @@ ${contents}</main>${showKofi?'<script defer src="/kofi-widget.js"></script>':''}
     const description = escape(item.description);
     const related = externalGames.filter(game=>game!==item && game.provider===item.provider && game.mode==='embed')
       .sort((a,b)=>Number(playgamaGenres[b.slug]===playgamaGenres[item.slug])-Number(playgamaGenres[a.slug]===playgamaGenres[item.slug]))
-      .slice(0,3);
+      .slice(0,12);
     const contents = embedded ? `<header class="partner-site-header">
   <a class="partner-site-brand" href="/" aria-label="Arcade Nexus">✦ <span>Arcade Nexus</span></a>
   <nav class="nexo-account" data-nexo-account aria-label="Cuenta"></nav>
@@ -329,7 +334,7 @@ ${contents}</main>${showKofi?'<script defer src="/kofi-widget.js"></script>':''}
 </section>
 <section class="game-tips partner-info" aria-label="Información del juego">
   <h2>Sobre el juego</h2><p class="partner-game-description">${description}</p><p class="partner-attribution">Juego integrado y atribuido a ${escape(item.name)}.</p>
-  ${related.length?`<h2>Juegos relacionados</h2><ul>${related.map(game=>`<li><a href="${partnerPath(game)}">${escape(game.title)}</a></li>`).join('')}</ul>`:''}
+  ${related.length?`<h2 id="partner-related-title" tabindex="-1">Juegos relacionados</h2>${paginateList(`<ul>${related.map(game=>`<li><a href="${partnerPath(game)}">${escape(game.title)}</a></li>`).join('')}</ul>`,related.length,3,"partner-related-title")}`:''}
 </section>
 <script type="module" src="${partnerPlayer}"></script>`
     : `<a href="/#games">← Catálogo de juegos</a><h1>${title}</h1><p>${description}</p>
@@ -499,7 +504,7 @@ await writeFile(districtWorker,districtTemplate.replace('__VERSION__',districtHa
 const offline = ['/',...(partnerStyle?[partnerStyle,...externalGames.map(partnerCover).filter(cover => cover?.startsWith('/'))]:[]),...categories.map(categoryPath), '/offline.html','/rankings/',rankingPage,'/desafio/','/desafio/missions.mjs','/controls.css','/overdrive.html','/chess-pro/','/zombie-siege/',commonPortalScript,
   '/chess-classic.mjs',roomClient,...Object.values(lobbyAssets),'/multiplayer/grid.css','/multiplayer/grid-rules.mjs','/chess-pro/rules.mjs',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),
   siegeArt,'/arena3d.js','/vendor/three.module.js',
-  catalog,catalogData,'/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',
+  catalog,catalogData,listPaginationScript,'/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',
   radioScript,creatorStyle,hubStyle,catalogStyle,pageAdStyle,displayScript,adsterraScript,avatarModule,controlsStyle,gameStyle,rankingStyle,installScript,'/privacy.mjs','/ad-manager.mjs','/style.css',gameShell,gameProgress,'/game-motion.mjs',rankingScript,'/juegos/click-sprint/sprint.css',arcadeScript,'/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',
   '/juegos/umbral-de-sal/style.css','/juegos/umbral-de-sal/play.mjs','/juegos/umbral-de-sal/engine.mjs',
   '/juegos/ruta-de-carga/style.css','/juegos/ruta-de-carga/play.mjs','/juegos/ruta-de-carga/maps.mjs',
