@@ -121,6 +121,7 @@
     .district-network-promo small,.district-network-promo strong{display:block}
     .district-network-promo small{color:#d5c1f2;font-size:.72rem}
     .district-network-arrow{color:#ccff75;font-size:1.15rem}
+    body:has(#nexo-consent-banner:not([hidden])) :is(.floatingchat-container,.floatingchat-container-wrap){visibility:hidden!important}
     .nexo-consent-banner[hidden],[data-consent-actions][hidden]{display:none!important}
     .nexo-consent-banner h2{margin:0 0 5px;font-size:1.05rem;line-height:1.25;letter-spacing:0}
     .nexo-consent-banner p{margin:0 0 12px;color:#ded9eb}
