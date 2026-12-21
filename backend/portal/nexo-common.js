@@ -112,9 +112,17 @@
     }
     .nexo-install-only{display:flex;justify-content:flex-end;padding:6px 12px}
     @media(max-width:520px){.nexo-install-link,.nexo-account .nexo-install-link{min-width:40px;padding:5px;justify-content:center}.nexo-install-label{display:none}}
-    .nexo-consent-banner{box-sizing:border-box;position:fixed;inset-inline-end:16px;inset-block-end:max(16px,env(safe-area-inset-bottom));z-index:10000;width:min(400px,calc(100% - 32px));padding:16px;border:1px solid #55516b;border-radius:16px;background:#191827;color:#f8f6ff;box-shadow:0 12px 36px #08071580;font:14px/1.45 system-ui,sans-serif}
+    .nexo-consent-banner{box-sizing:border-box;position:fixed;inset-inline-end:16px;inset-block-end:max(16px,env(safe-area-inset-bottom));z-index:10000;width:min(390px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:16px;border:1px solid #605378;border-radius:16px;background:linear-gradient(145deg,#242036,#171a2a);color:#f8f6ff;box-shadow:0 12px 36px #08071580;font:14px/1.45 system-ui,sans-serif}
+    .district-network-promo{box-sizing:border-box;width:min(390px,100%);margin:20px auto}
+    .district-network-promo a{box-sizing:border-box;display:grid;grid-template-columns:76px minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px 10px 6px 6px;border:1px solid #5b5170;border-radius:12px;background:linear-gradient(110deg,#242036,#192431);color:#f5f1ff;text-decoration:none;font:14px/1.3 system-ui,sans-serif}
+    .district-network-promo a:hover{border-color:#bf9af6;color:#fff}
+    .district-network-promo a:focus-visible{outline:2px solid #d4bfff;outline-offset:3px}
+    .district-network-promo img{display:block;width:76px;height:54px;object-fit:cover;border-radius:7px}
+    .district-network-promo small,.district-network-promo strong{display:block}
+    .district-network-promo small{color:#d5c1f2;font-size:.72rem}
+    .district-network-arrow{color:#ccff75;font-size:1.15rem}
     .nexo-consent-banner[hidden],[data-consent-actions][hidden]{display:none!important}
-    .nexo-consent-banner h2{margin:0 0 6px;font-size:1rem;letter-spacing:0}
+    .nexo-consent-banner h2{margin:0 0 5px;font-size:1.05rem;line-height:1.25;letter-spacing:0}
     .nexo-consent-banner p{margin:0 0 12px;color:#ded9eb}
     .nexo-consent-banner a{color:inherit;text-decoration:underline}
     .nexo-consent-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -454,6 +462,22 @@
     }).catch(error=>console.error('NexoDistrito: no se pudo registrar la visita consentida.',error));
   }
 
+  function installNetworkPromo() {
+    if (![homeOrigin,'https://news.nexodistrito.lat','https://wikigames.nexodistrito.lat'].includes(location.origin)) return;
+    if (/^\/(?:admin|cuenta|privacidad|terminos)(?:\/|$)/.test(location.pathname)) return;
+    const main = document.querySelector('main');
+    if (!main || main.querySelector('.district-network-promo')) return;
+    const section = document.createElement('section');
+    section.className = 'district-network-promo';
+    section.setAttribute('aria-label','Explora NexoDistrito');
+    section.innerHTML = `<a href="${gamesOrigin}/">
+      <img src="${gamesOrigin}/art/overdrive-hero-small.webp" width="76" height="54" alt="" loading="lazy" decoding="async">
+      <span><small>Arcade Nexus · NexoDistrito</small><strong>Descubre tu próximo juego</strong></span>
+      <span class="district-network-arrow" aria-hidden="true">→</span>
+    </a>`;
+    main.append(section);
+  }
+
   function createBanner() {
     const banner = document.createElement('section');
     banner.className = 'nexo-consent-banner';
@@ -463,7 +487,7 @@
     banner.hidden = true;
     banner.innerHTML = `
       <h2 id="nexo-consent-title">Mejora tu experiencia</h2>
-      <p id="nexo-consent-description">Puedes activar cookies opcionales de analítica, publicidad y juegos de terceros.${location.origin === gamesOrigin ? ' La publicidad puede abrirse en otra pestaña al elegir un juego.' : ''} <a href="${homeOrigin}/privacidad/">Más información</a>.</p>
+      <p id="nexo-consent-description">Activa cookies opcionales para analítica, publicidad y juegos de terceros.${location.origin === gamesOrigin ? ' La publicidad puede abrirse en otra pestaña al elegir un juego.' : ''} <a href="${homeOrigin}/privacidad/">Más información</a>.</p>
       <div class="nexo-consent-actions" data-consent-actions>
         <button type="button" data-consent-necessary>Solo necesarias</button>
         <button type="button" data-consent-accept>Aceptar opcionales</button>
@@ -520,6 +544,7 @@
   }
   applyTopbar();
   installAccess();
+  installNetworkPromo();
   clearLegacyConsent();
   if (mount) {
     renderAccount();
