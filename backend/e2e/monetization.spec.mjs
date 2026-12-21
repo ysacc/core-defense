@@ -27,6 +27,15 @@ test('admin sees the leading game and edits a daily report in dollars', async ({
       totals:{reported_days:0,catalog_views:12},
       games:[{title:'Snake',starts:26,closes:10,average_seconds:34}],
     }});
+    if(path==='/api/admin/adsterra-report')return route.fulfill({json:{
+      configured:true,from:'2026-12-01',to:'2026-12-30',
+      rows:[{date:'2026-12-20',impressions:9,clicks:0,revenue:.001}],
+    }});
+    if(path==='/api/admin/partner-traffic')return route.fulfill({json:[
+      {provider:'playgama',game_slug:'rocket-race',launch_requests:2,frames_loaded:1,exits_before_load:1},
+      {provider:'another',game_slug:'other-game',launch_requests:1,frames_loaded:1,exits_before_load:0},
+    ]});
+    if(path==='/api/admin/providers')return route.fulfill({json:[{name:'Otra red',approved:true}]});
     if(path==='/api/admin/district-traffic')return route.fulfill({json:[]});
     if(path==='/api/admin/monetization-reports')return route.fulfill({json:reports});
     if(path==='/api/ecosystem-admin/')return route.fulfill({json:{sites:[]}});
@@ -38,6 +47,15 @@ test('admin sees the leading game and edits a daily report in dollars', async ({
   await page.goto('/admin/');
   await page.getByRole('button',{name:'Solo necesarias'}).click();
   await page.locator('#tabs').getByRole('button',{name:'Monetización',exact:true}).click();
+  const sources=page.getByRole('group',{name:'Fuentes de monetización'});
+  await expect(page.getByRole('figure',{name:'Impresiones diarias de Adsterra'})).toBeVisible();
+  await sources.getByRole('button',{name:'Playgama',exact:true}).click();
+  await expect(page.getByRole('cell',{name:'rocket-race'})).toBeVisible();
+  await expect(page.getByRole('cell',{name:'other-game'})).toHaveCount(0);
+  await expect(page.getByText(/Ingresos de Playgama pendientes/)).toBeVisible();
+  await sources.getByRole('button',{name:'Otros proveedores'}).click();
+  await expect(page.getByRole('cell',{name:'Otra red'})).toBeVisible();
+  await sources.getByRole('button',{name:'Registros manuales'}).click();
   await expect(page.getByText('Snake encabeza', {exact:false})).toBeVisible();
   await expect(page.getByText('Revisa el tutorial', {exact:false})).toBeVisible();
   await page.getByRole('button',{name:'Registrar ingresos y costos'}).click();

@@ -475,7 +475,7 @@ function renderAdPlacements(section,rows,delivery) {
 function renderSection(section,data) {
   if (section.adsterraReport) return renderAdsterraReport(data);
   if (section.overview) return renderOverview(data);
-  if (section.summary) return renderSummary(data);
+  if (section.summary) return renderMonetization(data);
   const chart = chartSections[section.path];
   if (!chart) return renderRecords(section,data);
   const [title,field,category,format] = chart;
@@ -488,13 +488,75 @@ function renderSection(section,data) {
   return view;
 }
 
+function renderMonetization(summary) {
+  const view=element('div'), controls=element('div'), detail=element('div');
+  controls.className='report-view-switch monetization-sources';
+  controls.setAttribute('role','group');
+  controls.setAttribute('aria-label','Fuentes de monetización');
+  const sources=[
+    ['Adsterra',async()=>renderAdsterraReport(await api('/admin/adsterra-report'))],
+    ['Playgama',async()=>{
+      const rows=(await api('/admin/partner-traffic')).filter(row=>row.provider==='playgama');
+      const panel=element('div');
+      panel.append(element('h3','Actividad de Playgama'),
+        element('p','Últimos 30 días · Aperturas y cargas registradas por Nexus. Ingresos de Playgama pendientes de conexión.'));
+      if (rows.length) panel.append(renderRecords({},rows.map(({game_slug,launch_requests,frames_loaded,exits_before_load})=>
+        ({Juego:game_slug,launch_requests,frames_loaded,exits_before_load})),8));
+      else panel.append(element('p','Nexus todavía no registró actividad de Playgama en este período.'));
+      return panel;
+    }],
+    ['Otros proveedores',async()=>{
+      const panel=element('div');
+      const providers=(await api('/admin/providers')).filter(({name})=>!['adsterra','playgama'].includes(name.trim().toLowerCase()));
+      panel.append(element('p','Los proveedores registrados aparecen aquí. Cada uno necesita una conexión de reportes para mostrar ingresos.'));
+      if (providers.length) panel.append(renderRecords({},providers.map(({name,approved})=>({
+        Proveedor:name, Estado:approved?'Aprobado en Nexus':'Pendiente en Nexus', Reporte:'Sin conexión',
+      })),8));
+      const manage=element('button','Administrar proveedores');
+      manage.type='button';
+      manage.onclick=()=>load(sections.findIndex(section=>section.path==='/admin/providers'));
+      panel.append(manage);
+      return panel;
+    }],
+    ['Registros manuales',()=>renderSummary(summary)],
+  ];
+  let request=0;
+  const buttons=sources.map(([name],i)=>{
+    const button=element('button',name);
+    button.type='button';
+    button.onclick=()=>void show(i);
+    return button;
+  });
+  async function show(index) {
+    const id=++request;
+    buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+    const pending=element('p','Cargando reporte…');
+    pending.setAttribute('role','status');
+    detail.replaceChildren(pending);
+    try {
+      const panel=await sources[index][1]();
+      if (id===request) detail.replaceChildren(panel);
+    } catch {
+      if (id!==request) return;
+      const retry=element('button','Reintentar reporte');
+      retry.type='button';
+      retry.onclick=()=>void show(index);
+      detail.replaceChildren(element('p','No se pudo cargar esta fuente.'),retry);
+    }
+  }
+  controls.append(...buttons);
+  view.append(controls,detail);
+  void show(0);
+  return view;
+}
+
 function renderSummary({totals,games,display_ready:displayReady}){
   const view=element('div'),cards=element('dl');
   cards.className='metric-cards';
   const recorded=totals.reported_days>0;
   const revenue=Number(totals.revenue_cents),cost=Number(totals.cost_cents),impressions=Number(totals.ad_impressions);
   const metrics=[
-    ['Ingresos publicitarios reportados',recorded?usd.format(revenue/100):'Sin reportes'],
+    ['Ingresos registrados manualmente',recorded?usd.format(revenue/100):'Sin reportes'],
     ['Costos registrados',recorded?usd.format(cost/100):'Sin reportes'],
     ['Resultado estimado',recorded?usd.format((revenue-cost)/100):'Sin reportes'],
     ['Impresiones del proveedor',recorded?impressions:'Sin reportes'],

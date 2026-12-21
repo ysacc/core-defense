@@ -198,3 +198,6 @@ body.district-admin {
 }
 .adsterra-report .metric-cards dd { color: #d4ff90; font-variant-numeric: tabular-nums; }
 .adsterra-report .report-view-switch { flex-wrap: wrap; }
+
+.monetization-sources { margin-block: 0 12px; flex-wrap: wrap; }
+.monetization-sources button { min-height: 40px; }
