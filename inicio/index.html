@@ -6,7 +6,48 @@
 <link rel="manifest" href="https://nexodistrito.lat/inicio/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/art/icon-192.png">
 <link rel="icon" href="/art/icon-192.png">
-<link rel="stylesheet" href="/inicio/inicio.css"><script type="module" src="/inicio/install.mjs"></script><script defer src="/nexo-common.js?v=5"></script></head>
+<link rel="stylesheet" href="/inicio/inicio.css"><script type="module" src="/inicio/install.mjs"></script><script defer src="/nexo-common.js?v=5"></script>
+<script data-nexo-monetag-gate>
+(() => {
+  if (location.origin !== 'https://nexodistrito.lat' || location.pathname !== '/') return;
+  let adScript = null;
+  let reloading = false;
+
+  function syncMonetagConsent() {
+    const section = document.getElementById('district-sponsored');
+    const link = section?.querySelector('[data-sponsored-href]');
+    if (!section || !link || reloading) return;
+    const allowed = window.nexoConsent?.current?.()?.advertising === true;
+    if (!allowed) {
+      section.hidden = true;
+      link.removeAttribute('href');
+      if (adScript) {
+        // Removing the element does not undo third-party JavaScript already run.
+        // Reload with the saved denied preference instead.
+        reloading = true;
+        adScript.remove();
+        location.reload();
+      }
+      return;
+    }
+    link.href = link.dataset.sponsoredHref;
+    section.hidden = false;
+    if (adScript) return;
+
+    // Monetag In-Page Push, only after explicit advertising consent.
+    adScript = document.createElement('script');
+    adScript.dataset.zone = '12544401';
+    adScript.async = true;
+    adScript.src = 'https://nap5k.com/tag.min.js';
+    (document.body || document.documentElement).appendChild(adScript);
+  }
+
+  document.addEventListener('nexo:consent-change', syncMonetagConsent);
+  document.addEventListener('DOMContentLoaded', syncMonetagConsent, { once: true });
+  window.addEventListener('pageshow', syncMonetagConsent);
+})();
+</script>
+</head>
 <body class="district-home">
 <header class="district-header">
   <a class="district-brand" href="https://nexodistrito.lat/"><span aria-hidden="true">N</span>NexoDistrito</a>
@@ -58,6 +99,10 @@
       <div><h2>WikiGames</h2><p>Guías y estrategias de videojuegos.</p><strong>Ver guías <span aria-hidden="true">↗</span></strong></div>
     </a>
   </nav>
+  <aside id="district-sponsored" class="district-sponsored" aria-label="Publicidad" hidden>
+    <div><strong>Publicidad · Monetag</strong><p>Se abre una oferta de terceros en otra pestaña. No es un juego, descarga ni recompensa de NexoDistrito.</p></div>
+    <a data-sponsored-href="https://uplcm.com/4/12544402" target="_blank" rel="sponsored noopener noreferrer" referrerpolicy="no-referrer">Enlace patrocinado externo <span aria-hidden="true">↗</span></a>
+  </aside>
 </main>
 <footer class="district-footer">
   <nav aria-label="Información del sitio">
