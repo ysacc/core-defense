@@ -492,6 +492,16 @@ test('NexoDistrito home offers five destinations without mobile overflow',async(
   expect(await links.evaluateAll(items=>items.map(item=>item.hostname))).toEqual([
     'games.nexodistrito.lat','anime.nexodistrito.lat','manga.nexodistrito.lat','news.nexodistrito.lat','wikigames.nexodistrito.lat',
   ]);
+  const discovery=page.getByRole('region',{name:'Descubre algo para hoy'});
+  const editorial=discovery.getByRole('link').filter({has:page.locator('h3')});
+  await expect(editorial).toHaveCount(3);
+  expect(await editorial.evaluateAll(items=>items.map(item=>item.href))).toEqual([
+    'https://wikigames.nexodistrito.lat/wiki/gta-6/',
+    'https://games.nexodistrito.lat/desafio/',
+    'https://games.nexodistrito.lat/juegos/ajedrez-clasico/',
+  ]);
+  await expect(page.getByRole('link',{name:'Saltar al contenido'})).toHaveAttribute('href','#district-main');
+  await expect(discovery.getByRole('heading',{name:'Guías de GTA VI'})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 

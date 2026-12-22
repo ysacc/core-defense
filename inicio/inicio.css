@@ -184,3 +184,28 @@ button { cursor:pointer; }
 #district-sponsored .district-sponsor-action:hover{background:#e0ff97;color:#202815}
 #district-sponsored .district-sponsor-action:focus-visible{outline:2px solid white;outline-offset:2px}
 @media(max-width:400px){#district-sponsored{grid-template-columns:46px minmax(0,1fr) 38px;gap:7px;min-height:68px}#district-sponsored .district-sponsor-icon{width:46px;height:54px;font-size:29px}#district-sponsored .district-sponsor-action{width:38px;height:38px;min-height:38px}}
+
+
+/* Editorial discovery links are independent of account, advertising and JS. */
+.district-skip { position:absolute; z-index:40; top:6px; left:12px; transform:translateY(-150%); padding:10px 14px; background:#c9ff68; color:#162200; border-radius:8px; text-decoration:none; font-weight:750; }
+.district-skip:focus { transform:none; }
+.district-discover { margin:clamp(22px,4vw,40px) 0 24px; }
+.district-discover-heading { display:flex; align-items:end; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+.district-discover-heading p { color:#d1acef; margin:0 0 3px; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.12em; }
+.district-discover-heading h2 { margin:0; font-size:clamp(20px,2.4vw,30px); line-height:1.15; letter-spacing:-.035em; }
+.district-discover-heading>a { color:#e8dbfa; text-decoration:none; font-size:13px; font-weight:750; padding:9px 8px; min-height:40px; }
+.district-discover-heading>a:hover { text-decoration:underline; text-underline-offset:3px; }
+.district-discover-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.district-discover-card { --feature-accent:#d9bcff; --feature-bg:#302346; display:grid; grid-template-columns:48px minmax(0,1fr) auto; gap:12px; align-items:center; min-width:0; min-height:104px; padding:13px; border:1px solid #504362; border-radius:13px; background:linear-gradient(125deg,var(--feature-bg),#211c30 75%); text-decoration:none; }
+.district-discover-card:hover { border-color:var(--feature-accent); }
+.district-discover-card>div { min-width:0; }
+.district-discover-icon { width:48px; height:48px; display:grid; place-items:center; border-radius:11px; background:#141023; color:var(--feature-accent); font-size:26px; font-weight:900; }
+.district-discover-card small { display:block; color:var(--feature-accent); font-size:11px; font-weight:800; margin-bottom:2px; }
+.district-discover-card h3 { margin:0; font-size:16px; line-height:1.2; letter-spacing:-.02em; }
+.district-discover-card p { margin:4px 0 0; color:#ddd4ec; font-size:12px; line-height:1.4; }
+.district-discover-card>span:last-child { color:var(--feature-accent); font-size:20px; font-weight:800; }
+.district-discover-challenge { --feature-accent:#dbff8b; --feature-bg:#283824; }
+.district-discover-chess { --feature-accent:#ffd29d; --feature-bg:#3c2b39; }
+@media (max-width:860px) { .district-discover-grid { grid-template-columns:1fr; } .district-discover-card { min-height:78px; } }
+@media (max-width:360px) { .district-discover-card { grid-template-columns:38px minmax(0,1fr) auto; gap:8px; padding:10px; } .district-discover-icon { width:38px; height:38px; font-size:22px; } }
+@media (prefers-reduced-motion:no-preference) { .district-discover-card { transition:border-color .18s,transform .18s; } .district-discover-card:hover { transform:translateY(-2px); } }

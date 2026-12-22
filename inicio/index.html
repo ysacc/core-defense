@@ -38,6 +38,7 @@
 <script type="module" src="/sponsor-links.mjs"></script>
 </head>
 <body class="district-home">
+<a class="district-skip" href="#district-main">Saltar al contenido</a>
 <header class="district-header">
   <a class="district-brand" href="https://nexodistrito.lat/"><span aria-hidden="true">N</span>NexoDistrito</a>
   <nav aria-label="Ecosistema">
@@ -49,10 +50,10 @@
   </nav>
   <nav class="nexo-account" data-nexo-account aria-label="Cuenta"></nav>
 </header>
-<main>
+<main id="district-main" tabindex="-1">
   <section class="district-intro">
     <h1>NexoDistrito</h1>
-    <p>Juega, mira y lee en un solo lugar.</p>
+    <p>Juegos gratis, anime, manga, noticias y guías de videojuegos, en un solo lugar.</p>
   </section>
   <section class="district-install" id="instalar" aria-labelledby="district-install-title">
     <img src="/art/icon-192.png" alt="" width="52" height="52">
@@ -96,7 +97,22 @@
       <p>Enlace externo · Otra pestaña</p>
     </div>
     <a class="district-sponsor-action" data-sponsored-link aria-label="Ver oferta publicitaria en otra pestaña" target="_blank" rel="sponsored noopener noreferrer" referrerpolicy="no-referrer"><span aria-hidden="true">↗</span></a>
-  </section></main>
+  </section>
+  <section class="district-discover" aria-labelledby="district-discover-title">
+    <div class="district-discover-heading"><div><p>Explora más</p><h2 id="district-discover-title">Descubre algo para hoy</h2></div><a href="https://wikigames.nexodistrito.lat/">Más guías <span aria-hidden="true">→</span></a></div>
+    <div class="district-discover-grid">
+      <a class="district-discover-card district-discover-guide" href="https://wikigames.nexodistrito.lat/wiki/gta-6/">
+        <span class="district-discover-icon" aria-hidden="true">VI</span><div><small>Guía · WikiGames</small><h3>Guías de GTA VI</h3><p>Plataformas, instalación, mapa y primeros pasos.</p></div><span aria-hidden="true">→</span>
+      </a>
+      <a class="district-discover-card district-discover-challenge" href="https://games.nexodistrito.lat/desafio/">
+        <span class="district-discover-icon" aria-hidden="true">◎</span><div><small>Arcade Nexus</small><h3>Desafío diario</h3><p>Consulta las misiones de hoy y supera tus marcas.</p></div><span aria-hidden="true">→</span>
+      </a>
+      <a class="district-discover-card district-discover-chess" href="https://games.nexodistrito.lat/juegos/ajedrez-clasico/">
+        <span class="district-discover-icon" aria-hidden="true">♞</span><div><small>Juego de estrategia</small><h3>Ajedrez clásico</h3><p>Juega contra la IA o comparte el tablero.</p></div><span aria-hidden="true">→</span>
+      </a>
+    </div>
+  </section>
+</main>
 <footer class="district-footer">
   <nav aria-label="Información del sitio">
     <a class="district-support" href="/apoya/">Apoyar</a>
