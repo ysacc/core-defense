@@ -445,7 +445,39 @@ function renderAdsterraReport(data) {
   return view;
 }
 
-function renderAdPlacements(section,rows,delivery) {
+function renderDirectSelectionConfig(config) {
+  const form=element('form'), enabled=element('input'), monetag=element('input'), adsterra=element('input'), cooldown=element('input'), summary=element('p'), status=element('p');
+  form.className='direct-selection-config';
+  form.append(element('h3','Publicidad al seleccionar contenido'),element('p','Configura juegos, anime, manga, WikiGames y noticias. Solo se abre una oferta por selección válida con consentimiento. El proveedor puede aplicar sus propios límites.'));
+  if(!config){form.append(element('p','No se pudo consultar la configuración. Reintenta desde Publicidad.'));return form;}
+  enabled.type='checkbox';enabled.checked=config.enabled;
+  for(const [input,value,min,max] of [[monetag,config.monetagWeight,0,100],[adsterra,config.adsterraWeight,0,100],[cooldown,config.cooldownMinutes,0,1440]]){
+    input.type='number';input.value=String(value);input.min=String(min);input.max=String(max);input.step='1';input.required=true;
+  }
+  adsterra.readOnly=true;
+  for(const [text,input] of [['Activar publicidad por selección',enabled],['Monetag (%)',monetag],['Adsterra (%)',adsterra],['Frecuencia (minutos)',cooldown]]){
+    const label=element('label',text);label.append(input);form.append(label);
+  }
+  function preview(){
+    const weight=Number(monetag.value);
+    adsterra.value=Number.isInteger(weight)&&weight>=0&&weight<=100?String(100-weight):'';
+    summary.textContent=(enabled.checked?'Activado':'Desactivado')+' · Monetag '+monetag.value+'% · Adsterra '+adsterra.value+'% · '+(Number(cooldown.value)===0?'Cada selección válida': 'Máximo una vez cada '+cooldown.value+' minutos por navegador y sitio');
+  }
+  preview();form.addEventListener('input',preview);
+  status.setAttribute('role','status');
+  const save=element('button','Guardar rotación y frecuencia');save.type='submit';
+  form.append(summary,save,status);
+  form.onsubmit=async event=>{
+    event.preventDefault();if(!form.reportValidity())return;
+    save.disabled=true;status.textContent='Guardando…';
+    try{await api('/admin/direct-selection-config',{method:'PUT',body:{enabled:enabled.checked,monetagWeight:Number(monetag.value),adsterraWeight:Number(adsterra.value),cooldownMinutes:Number(cooldown.value)}});
+      status.textContent='Configuración guardada. Se aplica en nuevas cargas de las páginas.';
+    }catch(error){status.textContent=error.message;}finally{save.disabled=false;}
+  };
+  return form;
+}
+
+function renderAdPlacements(section,rows,delivery,directConfig) {
   const view=element('div');
   const current=rows.filter(row=>row.slug==='home-feed');
   const deliveryState=delivery?.placement;
@@ -453,7 +485,7 @@ function renderAdPlacements(section,rows,delivery) {
     deliveryState.units?.wide ? '468 × 60' : null,
     deliveryState.units?.compact ? '300 × 250' : null,
   ].filter(Boolean).join(' y ') : deliveryState ? 'AdSense adaptable' : '';
-  view.append(element('h3','Arcade Nexus'),
+  view.append(renderDirectSelectionConfig(directConfig),element('h3','Arcade Nexus'),
     element('p','El catálogo y los espacios dentro de Games comparten la configuración home-feed.'));
   if (formats) view.append(element('p','Formatos disponibles con consentimiento: '+formats+'.'));
   view.append(renderRows(section,current.map(row=>({...row,
@@ -664,8 +696,9 @@ async function load(index,message){
     const data=section.summary ? null : await api(section.path);
     const adConfiguration=section.path==='/admin/ads'
       ? await api('/ads/display',{authenticated:false}).catch(()=>null) : null;
+    const directConfig=section.path==='/admin/ads' ? await api('/admin/direct-selection-config').catch(()=>null) : null;
     if(id!==loadGeneration)return;
-    updateForm(section);$('records').replaceChildren(section.path==='/admin/ads' ? renderAdPlacements(section,data,adConfiguration)
+    updateForm(section);$('records').replaceChildren(section.path==='/admin/ads' ? renderAdPlacements(section,data,adConfiguration,directConfig)
       : section.shortener ? renderShortener(data) : renderSection(section,data));
     $('admin-status').textContent=message||'';
     if(section.overview){

@@ -420,3 +420,23 @@ body.nexus::before {
 .catalog-pagination button:hover:not(:disabled) { border-color:var(--accent); }
 .catalog-pagination button:disabled { opacity:.55; cursor:default; }
 .catalog-pagination span { font-size:.85rem; color:var(--muted); }
+
+/* Bounded sponsor card; unlike the navigation sidebar, never fills a viewport. */
+#games-sponsored {box-sizing:border-box;display:grid;grid-template-columns:66px minmax(0,1fr) 42px;align-items:center;align-self:center;flex:0 1 420px;width:min(420px,100%);max-width:420px;min-width:0;height:auto;min-height:74px;max-height:none;margin:12px auto;padding:5px 8px 5px 5px;gap:10px;overflow:visible;border:1px solid #7864a5;border-radius:12px;background:linear-gradient(115deg,#392a62,#171528 70%);color:#fff;box-shadow:0 5px 18px #0003}
+#games-sponsored[hidden]{display:none}
+#games-sponsored .nexus-sponsored-icon{height:62px;width:66px;border-radius:8px;background:radial-gradient(circle at 72% 22%,#fff8 0 3px,transparent 4px),linear-gradient(135deg,#f27ba9,#7140e0 41%,#192f67 66%,#40cfce);color:#f8e8ff;font-size:36px;text-shadow:0 3px 12px #241270;overflow:hidden}
+#games-sponsored .nexus-sponsored-copy{display:grid;min-width:0;gap:3px}
+#games-sponsored .nexus-sponsored-copy small{color:#dbcdfb;font-size:10px;line-height:1.15;letter-spacing:.035em;text-transform:uppercase;font-weight:800}
+#games-sponsored .nexus-sponsored-copy strong{color:#fff;font-size:clamp(.8rem,2.7vw,.96rem);line-height:1.2}
+#games-sponsored .nexus-sponsored-copy p,#games-sponsored .nexus-sponsored-copy>span:not(.nexus-sponsored-copy small){font-size:10px;line-height:1.2;margin:0;padding:0;color:#d0c8e1;letter-spacing:0;font-weight:400}
+#games-sponsored .nexus-sponsored-action{display:grid;place-items:center;width:42px;height:42px;min-height:42px;grid-column:auto;padding:0;color:#202815;background:#c8f965;border:0;border-radius:9px;text-decoration:none;font-size:22px;font-weight:900}
+#games-sponsored .nexus-sponsored-action:hover{background:#e0ff97;color:#202815}
+#games-sponsored .nexus-sponsored-action:focus-visible{outline:2px solid white;outline-offset:2px}
+@media(max-width:400px){#games-sponsored{grid-template-columns:46px minmax(0,1fr) 38px;gap:7px;min-height:68px}#games-sponsored .nexus-sponsored-icon{width:46px;height:54px;font-size:29px}#games-sponsored .nexus-sponsored-action{width:38px;height:38px;min-height:38px}}
+
+#game-ad-notice{font-size:.76rem;color:var(--muted);padding:6px 10px;margin:0 0 10px;border-inline-start:2px solid #c8f965}
+#game-ad-notice[hidden]{display:none}
+.nexus a[data-ad-supported]::before{content:"Puede abrir publicidad ↗";display:block;font-size:10px;font-weight:800;color:#f5ffe2;background:#212b1aeb;border-radius:5px;padding:3px 5px;line-height:1.2;z-index:1}
+.nexus .discovery-cover[data-ad-supported]::before,.nexus #games .tile>a[data-ad-supported]::before{position:absolute;top:5px;right:5px}
+.nexus #games .tile>a[data-ad-supported]{position:relative}
+.nexus .play-link[data-ad-supported]::before{display:inline-block;margin-inline-end:5px}
