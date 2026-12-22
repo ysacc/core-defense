@@ -63,6 +63,10 @@ export function createApp(pool, verify, { origin, adsensePublisher = null, adste
       reply.header('access-control-allow-methods', 'GET,POST,PATCH,PUT,DELETE,OPTIONS');
       reply.header('access-control-allow-headers', 'authorization,content-type');
     }
+    if (req.method==='GET' && req.url.split('?')[0].replace(/\/$/,'')==='/api/ads/direct-selection-config' &&
+        ['https://nexodistrito.lat','https://games.nexodistrito.lat','https://anime.nexodistrito.lat','https://manga.nexodistrito.lat','https://news.nexodistrito.lat','https://wikigames.nexodistrito.lat'].includes(req.headers.origin)) {
+      reply.header('access-control-allow-origin', req.headers.origin);
+    }
     if (req.method === 'OPTIONS') return reply.code(204).send();
   });
   app.options('/*', async (req, reply) => reply.code(204).send());

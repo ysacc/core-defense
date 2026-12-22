@@ -41,6 +41,7 @@ before(async () => {
   await db.exec(await readFile(new URL('../../db/022-shrinkme-resources.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/023-pilot-skins.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/024-arcade-costumes.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../../db/025-direct-selection-config.sql',import.meta.url),'utf8'));
   // PGlite has one underlying connection. Hold its transaction lock until release.
   const pool = {
     query: (...args) => db.query(...args),
@@ -636,4 +637,22 @@ test('pilot suits reuse the wallet, require ownership and persist separately fro
   assert.equal((await request('PUT','/api/me/pilot',user,{skin:'cadete'})).data.pilot_skin,'cadete');
   assert.equal((await request('POST','/api/shop/pilot-fontanero/purchase',user)).status,200);
   assert.equal((await request('PUT','/api/me/pilot',user,{skin:'fontanero'})).data.pilot_skin,'fontanero');
+});
+
+test('direct selection configuration is public read-only; validated updates are admin only',async()=>{
+ const publicUrl='/api/ads/direct-selection-config',adminUrl='/api/admin/direct-selection-config';
+ const initial={enabled:true,monetagWeight:50,adsterraWeight:50,cooldownMinutes:15};
+ const update={enabled:true,monetagWeight:85,adsterraWeight:15,cooldownMinutes:0};
+ assert.equal((await request('GET',adminUrl)).status,401);
+ assert.equal((await request('PUT',adminUrl,player,update)).status,403);
+ assert.equal((await request('PUT',adminUrl,admin,{...update,adsterraWeight:16})).status,400);
+ assert.equal((await request('PUT',adminUrl,admin,{...update,cooldownMinutes:-1})).status,400);
+ assert.equal((await request('GET',publicUrl)).status,200);
+ assert.equal((await request('PUT',adminUrl,admin,update)).status,200);
+ const allowed=await app.inject({method:'GET',url:publicUrl,headers:{origin:'https://anime.nexodistrito.lat'}});
+ assert.deepEqual(allowed.json(),update);
+ assert.equal(allowed.headers['access-control-allow-origin'],'https://anime.nexodistrito.lat');
+ const denied=await app.inject({method:'GET',url:publicUrl,headers:{origin:'https://example.com'}});
+ assert.equal(denied.headers['access-control-allow-origin'],undefined);
+ assert.equal((await request('PUT',adminUrl,admin,initial)).status,200);
 });

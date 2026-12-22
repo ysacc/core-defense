@@ -1,11 +1,47 @@
 import { adsterraFrame, validAdsterraKey } from './adsterra.mjs';
-import { createSponsorController, isGamesSponsor } from './sponsor-links.mjs';
+import { createSponsorController, isGamesSponsor, launchContentSponsor, SPONSOR_KEY, ADSTERRA_DIRECT, loadDirectConfig, sharedLastSponsorClick, rememberSharedSponsorClick } from './sponsor-links.mjs';
 
 const approvedHost='games.nexodistrito.lat';
 const moduleSlot=document.querySelector('[data-ad-slot="module-display"]');
 const container=moduleSlot ?? document.querySelector('[data-ad-slot="home-feed"]');
+let directConfig=null;
 const updateSponsor = createSponsorController(isGamesSponsor(location.origin,location.pathname)
-  ? document.querySelector('[data-nexo-sponsored]') : null);
+  ? document.querySelector('[data-nexo-sponsored]') : null,{config:()=>directConfig});
+// The per-link disclosure is visible before a click, including on dynamically rendered cards.
+const eligibleLinks='.feature .play-link, #games .tile > a, a.discovery-cover';
+let contentAdsAllowed=false, lastContentAd=0;
+const notice=document.getElementById('game-ad-notice');
+function lastSponsorClick(){
+  try{return Math.max(lastContentAd,sharedLastSponsorClick(),Number(localStorage.getItem(SPONSOR_KEY))||0);}catch{return Math.max(lastContentAd,sharedLastSponsorClick());}
+}
+function updateContentLinks(){
+  if(!notice)return;
+  notice.hidden=!contentAdsAllowed;
+  for(const link of document.querySelectorAll(eligibleLinks)){
+    const destination=link.getAttribute('href');
+    const allowed=contentAdsAllowed && !!destination && !link.target && !link.hasAttribute('download');
+    link.toggleAttribute('data-ad-supported',allowed);
+    if(allowed)link.setAttribute('aria-describedby','game-ad-notice');
+    else if(link.getAttribute('aria-describedby')==='game-ad-notice')link.removeAttribute('aria-describedby');
+  }
+}
+function allowContentAds(allowed){
+  contentAdsAllowed=allowed && directConfig?.enabled===true && isGamesSponsor(location.origin,location.pathname);
+  updateContentLinks();
+}
+if(notice){
+ new MutationObserver(updateContentLinks).observe(document.getElementById('main'),{childList:true,subtree:true});
+ document.addEventListener('click',event=>{
+   const link=event.target instanceof Element && event.target.closest(eligibleLinks);
+   if(!link || !link.hasAttribute('data-ad-supported') || link.target || link.hasAttribute('download'))return;
+   const launched=launchContentSponsor(event,{
+     eligible:contentAdsAllowed && window.nexoConsent?.current()?.advertising===true && navigator.globalPrivacyControl!==true,
+     last:lastSponsorClick(),config:directConfig,adsterra:ADSTERRA_DIRECT,open:(...args)=>window.open(...args),
+     remember(time){lastContentAd=time;rememberSharedSponsorClick(time);try{localStorage.setItem(SPONSOR_KEY,String(time));}catch{}}
+   });
+   if(launched){updateSponsor(true);}
+ });
+}
 function contentWidth(element) {
   const css=getComputedStyle(element);
   return element.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
@@ -227,6 +263,7 @@ async function init(){
     if(!container)return;
     cleanupProvider();
     updateSponsor(false);
+    allowContentAds(false);
     cleanupProvider=()=>{};
     container.hidden=true;
     container.replaceChildren();
@@ -251,7 +288,10 @@ async function init(){
       report(eligible===false?'adfree-excluded':'account-check-error','adfree-check');
       return;
     }
+    directConfig=await loadDirectConfig();
+    if(id!==refreshId)return;
     updateSponsor(true);
+    allowContentAds(isAdsterra);
     cleanupProvider=isAdsterra?renderAdsterra(placement.units):render(placement);
   }
 

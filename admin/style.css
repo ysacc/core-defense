@@ -201,3 +201,8 @@ body.district-admin {
 
 .monetization-sources { margin-block: 0 12px; flex-wrap: wrap; }
 .monetization-sources button { min-height: 40px; }
+
+.direct-selection-config{display:grid;gap:12px;padding:18px;border:1px solid #6c5b90;border-radius:14px;margin-bottom:24px;background:#211c36}
+.direct-selection-config label{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.direct-selection-config input[type=number]{width:100px;max-width:35%}
+.direct-selection-config p,.direct-selection-config h3{margin:0}

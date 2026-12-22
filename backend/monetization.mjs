@@ -34,6 +34,30 @@ export function installMonetization({pool,route,admin,audited,object,fail,publis
     if(row.provider==='adsterra')return {placement:adsterra ? {name:'home-feed',provider:'adsterra',units:adsterra} : null};
     return {placement:publisher ? {name:'home-feed',publisher,slot:row.external_id} : null};
   });
+  const configFields = 'enabled, monetag_weight AS "monetagWeight", adsterra_weight AS "adsterraWeight", cooldown_minutes AS "cooldownMinutes"';
+  const readConfig = db => one(db,`SELECT ${configFields} FROM direct_selection_config WHERE singleton`);
+  route('GET','/api/ads/direct-selection-config',null,null,null,async()=>{
+    const config=await readConfig(pool);
+    if(!config)fail(503,'configuration_unavailable');
+    // Never combine selection-linked ads with an active AdSense display placement.
+    const google=publisher && await one(pool,"SELECT 1 FROM ad_placements WHERE slug='home-feed' AND enabled AND provider='adsense'");
+    return {...config,enabled:config.enabled && !google};
+  });
+  route('GET','/api/admin/direct-selection-config',admin,null,null,async()=>{
+    const config=await readConfig(pool);
+    if(!config)fail(503,'configuration_unavailable');
+    return config;
+  });
+  const weight={type:'integer',minimum:0,maximum:100};
+  audited('PUT','/api/admin/direct-selection-config',null,object({
+    enabled:{type:'boolean'},monetagWeight:weight,adsterraWeight:weight,
+    cooldownMinutes:{type:'integer',minimum:0,maximum:1440},
+  }),'direct_selection.update',()=> 'global',async(db,req)=>{
+    const {enabled,monetagWeight,adsterraWeight,cooldownMinutes}=req.body;
+    if(monetagWeight+adsterraWeight!==100)fail(400,'weights_must_total_100');
+    return one(db,`UPDATE direct_selection_config SET enabled=$1,monetag_weight=$2,adsterra_weight=$3,cooldown_minutes=$4,updated_at=now()
+      WHERE singleton RETURNING ${configFields}`,[enabled,monetagWeight,adsterraWeight,cooldownMinutes]);
+  });
   const recent = "day >= (now() AT TIME ZONE 'UTC')::date - 29 AND day <= (now() AT TIME ZONE 'UTC')::date";
   route('GET','/api/admin/monetization',admin,null,null,async()=>{
     const [totals,games]=await Promise.all([
