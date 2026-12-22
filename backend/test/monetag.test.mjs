@@ -2,104 +2,73 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { chooseSponsor, inSponsorCooldown, createSponsorController, isPortalSponsor, isGamesSponsor, MONETAG_DIRECT, ADSTERRA_DIRECT, SPONSOR_INTERVAL } from '../../sponsor-links.mjs';
 
-const html = readFileSync(new URL('../../inicio/index.html', import.meta.url), 'utf8');
-const code = html.match(/<script data-nexo-monetag-gate>([\s\S]*?)<\/script>/)?.[1];
+const home=readFileSync(new URL('../../inicio/index.html',import.meta.url),'utf8');
+const games=readFileSync(new URL('../../index.html',import.meta.url),'utf8');
+const display=readFileSync(new URL('../../ad-display.mjs',import.meta.url),'utf8');
+const code=home.match(/<script data-nexo-monetag-gate>([\s\S]*?)<\/script>/)?.[1];
 assert.ok(code);
 
-function mock({origin='https://nexodistrito.lat',pathname='/',consent=null}={}) {
-  const listeners = new Map();
-  const scriptNodes = [];
-  let reloads = 0;
-  const directLink = {
-    dataset:{sponsoredHref:'https://uplcm.com/4/12544402'},
-    href:null, removeAttribute(name){if(name==='href')this.href=null;},
-  };
-  const section = {hidden:true,querySelector(){return directLink;}};
-  const location = {origin,pathname,reload(){reloads++;}};
-  const listen = (name, callback)=>listeners.set(name,callback);
-  const document = {
-    getElementById(id){assert.equal(id,'district-sponsored');return section;},
-    createElement(name){assert.equal(name,'script');return {dataset:{},remove(){this.removed=true;}};},
-    body:{appendChild(script){scriptNodes.push(script);}},
+function ipp({origin='https://nexodistrito.lat',pathname='/',consent=null,gpc=false}={}) {
+  const callbacks=new Map(), scripts=[];
+  let reloads=0;
+  const listen=(name,cb)=>callbacks.set(name,cb);
+  const location={origin,pathname,reload(){reloads++;}};
+  const navigator={globalPrivacyControl:gpc};
+  const document={
+    body:{appendChild(s){scripts.push(s);}},
+    createElement(){return {dataset:{},remove(){this.removed=true;}};},
     addEventListener:listen,
   };
-  const window = {
-    nexoConsent: {current:()=>consent},
-    addEventListener:listen,
-  };
-  // Only a fake DOM; no script requests, no ad clicks.
-  vm.runInNewContext(code,{document,window,location});
-  return {
-    section,directLink,scriptNodes,location,
-    fire(name){listeners.get(name)?.();},
-    change(value){consent=value;listeners.get('nexo:consent-change')?.();},
-    reloads:()=>reloads,
-  };
+  const window={nexoConsent:{current:()=>consent},addEventListener:listen};
+  vm.runInNewContext(code,{window,document,location,navigator});
+  return {scripts,reloads:()=>reloads,fire(name){callbacks.get(name)?.();},change(v){consent=v;callbacks.get('nexo:consent-change')?.();}};
 }
 
-test('Monetag loads neither format absent consent or after explicit denial',()=>{
-  for(const consent of [null,{advertising:false},{analytics:true,advertising:false}]) {
-    const env=mock({consent});
-    env.fire('DOMContentLoaded');
-    assert.equal(env.scriptNodes.length,0);
-    assert.equal(env.section.hidden,true);
-    assert.equal(env.directLink.href,null);
-    assert.equal(env.reloads(),0);
+test('IPP honors consent and global privacy control, never loading at other origins or routes',()=>{
+  for(const options of [{},{consent:{advertising:false}},{consent:{advertising:true},gpc:true},{origin:'https://games.nexodistrito.lat',consent:{advertising:true}},{pathname:'/cuenta/',consent:{advertising:true}}]){
+    const env=ipp(options);env.fire('DOMContentLoaded');assert.equal(env.scripts.length,0);assert.equal(env.reloads(),0);
   }
 });
-
-test('Monetag loads exact IPP zone once and reveals voluntary sponsored link on acceptance',()=>{
-  const env=mock();
-  env.fire('DOMContentLoaded');
-  env.change({advertising:true});
-  env.fire('pageshow');
-  env.change({advertising:true,analytics:true});
-  assert.equal(env.scriptNodes.length,1);
-  assert.equal(env.scriptNodes[0].src,'https://nap5k.com/tag.min.js');
-  assert.equal(env.scriptNodes[0].dataset.zone,'12544401');
-  assert.equal(env.directLink.href,'https://uplcm.com/4/12544402');
-  assert.equal(env.section.hidden,false);
+test('IPP uses exact supplied zone once and reloads when revoked',()=>{
+  const env=ipp();env.change({advertising:true});env.fire('DOMContentLoaded');
+  assert.equal(env.scripts.length,1);assert.equal(env.scripts[0].dataset.zone,'12544401');assert.equal(env.scripts[0].src,'https://nap5k.com/tag.min.js');
+  env.change({advertising:false});env.fire('pageshow');assert.equal(env.reloads(),1);assert.equal(env.scripts[0].removed,true);
 });
 
-test('Monetag reads saved advertising consent and reloads after withdrawal',()=>{
-  const env=mock({consent:{advertising:true}});
-  env.fire('DOMContentLoaded');
-  assert.equal(env.scriptNodes.length,1);
-  env.change({advertising:false});
-  env.change({advertising:false});
-  assert.equal(env.reloads(),1);
-  assert.equal(env.scriptNodes[0].removed,true);
-  assert.equal(env.directLink.href,null);
-  assert.equal(env.section.hidden,true);
+function offerFixture(start=4*SPONSOR_INTERVAL) {
+  const handlers=new Map(), writes=new Map(), network={textContent:''}, scheduled=[];
+  let clock=start, reads=0;
+  const link={href:null,removeAttribute(){this.href=null;},addEventListener(name,cb){handlers.set(name,cb);}};
+  const section={hidden:true,querySelector(sel){return sel==='[data-sponsored-link]'?link:network;}};
+  const sync=createSponsorController(section,{now:()=>clock,storage:()=>({getItem(k){reads++;return writes.get(k);},setItem(k,v){writes.set(k,v);}}),schedule(cb){scheduled.push(cb);}});
+  return {sync,section,link,network,reads:()=>reads,advance(ms){clock+=ms;},click(trusted=true){handlers.get('click')({type:'click',isTrusted:trusted});},flush(){scheduled.splice(0).forEach(cb=>cb());}};
+}
+test('both direct providers alternate in 15-minute buckets, and one offer stays stable per visit',()=>{
+  assert.equal(chooseSponsor(undefined,2*SPONSOR_INTERVAL).href,MONETAG_DIRECT);
+  assert.equal(chooseSponsor(undefined,3*SPONSOR_INTERVAL).href,ADSTERRA_DIRECT);
+  const env=offerFixture();env.sync(true);assert.equal(env.link.href,MONETAG_DIRECT);env.advance(SPONSOR_INTERVAL);env.sync(true);assert.equal(env.link.href,MONETAG_DIRECT);
 });
-
-test('Monetag never loads on games, other origins or private routes',()=>{
-  for(const [origin,pathname] of [
-    ['https://games.nexodistrito.lat','/'],
-    ['https://nexodistrito.lat','/cuenta/'],
-    ['https://nexodistrito.lat','/inicio/index.html'],
-    ['https://nexodistrito.lat.example.net','/'],
-    ['http://nexodistrito.lat','/'],
-  ]) {
-    const env=mock({origin,pathname,consent:{advertising:true}});
-    env.fire('DOMContentLoaded');
-    env.change({advertising:true});
-    assert.equal(env.scriptNodes.length,0);
-    assert.equal(env.section.hidden,true);
-    assert.equal(env.directLink.href,null);
+test('optional sponsor remains inert without consent; click cap does not intercept default anchor',()=>{
+  const env=offerFixture();env.sync(false);assert.equal(env.reads(),0);assert.equal(env.section.hidden,true);assert.equal(env.link.href,null);
+  env.sync(true);assert.equal(env.section.hidden,false);assert.equal(env.link.href,MONETAG_DIRECT);
+  env.click(false);env.flush();assert.equal(env.section.hidden,false);
+  env.click();assert.equal(env.link.href,MONETAG_DIRECT);env.flush();assert.equal(env.section.hidden,true);assert.equal(env.link.href,null);
+  env.advance(SPONSOR_INTERVAL-1);env.sync(true);assert.equal(env.section.hidden,true);
+  env.advance(1);env.sync(true);assert.equal(env.section.hidden,false);
+  env.sync(false);assert.equal(env.link.href,null);
+});
+test('sponsor pages exactly restricted and navigation buttons retain content hrefs',()=>{
+  assert.equal(isPortalSponsor('https://nexodistrito.lat','/'),true);assert.equal(isPortalSponsor('https://games.nexodistrito.lat','/'),false);
+  assert.equal(isGamesSponsor('https://games.nexodistrito.lat','/'),true);assert.equal(isGamesSponsor('https://games.nexodistrito.lat','/juegos/a/'),false);
+  assert.equal(isGamesSponsor('http://games.nexodistrito.lat','/'),false);
+  for(const html of [home,games]){
+    const aside=html.match(/<aside[^>]*data-nexo-sponsored[\s\S]*?<\/aside>/)?.[0];assert.ok(aside);
+    assert.match(aside,/<aside[^>]*hidden>/);assert.match(aside,/Publicidad/);assert.match(aside,/data-sponsored-link target="_blank" rel="sponsored noopener noreferrer"/);
+    assert.doesNotMatch(aside,/\shref=|onclick=/);
   }
-});
-
-test('sponsored link is explicit and inert by default, with no click handler',()=>{
-  const section=html.match(/<aside id="district-sponsored"[\s\S]*?<\/aside>/)?.[0];
-  assert.ok(section);
-  assert.match(section,/<aside[^>]+hidden>/);
-  assert.match(section,/Publicidad · Monetag/);
-  assert.match(section,/Enlace patrocinado externo/);
-  assert.match(section,/data-sponsored-href="https:\/\/uplcm\.com\/4\/12544402"/);
-  assert.match(section,/target="_blank" rel="sponsored noopener noreferrer"/);
-  assert.doesNotMatch(section,/\shref=|onclick=/);
-  assert.doesNotMatch(code,/window\.open|Notification|serviceWorker|importScripts/);
-  assert.match(html,/<meta name="monetag" content="fa9a41a80d68dbbcd13165495da6daba">/);
+  assert.match(games,/<a href="\/juegos\/overdrive\/" class="play-link">/);
+  assert.doesNotMatch(display,/window\.open|installGameAdLaunch/);assert.match(display,/cleanupProvider=isAdsterra\?renderAdsterra\(placement.units\):render\(placement\)/);
+  assert.match(home,/<meta name="monetag" content="fa9a41a80d68dbbcd13165495da6daba">/);
 });

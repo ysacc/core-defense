@@ -25,7 +25,7 @@ const assets = [
   'acerca','adsterra.mjs','admin','apoya','art','chat','chess-pro','cuenta','desafio','inicio','juegos','multiplayer','privacidad','rankings','tienda','terminos','zombie-siege',
   'avatars.mjs','sidebar-radio.mjs','creator-links.css','hub.css','ranking.mjs','ranking.css','controls.css','invite.html','ad-manager.mjs','ad-display.mjs','arena3d.js','catalog.js','catalog-data.mjs','classic.js','game.js','game-shell.mjs','game-shell.css',
   'game-arcade.mjs','kofi-widget.js','game-progress.mjs','save-2048.mjs','index.html','manifest.webmanifest','map.js','nexus.css','offline.html','overdrive.html',
-  'partners.json','list-pagination.mjs','pilot.mjs','pilot.css','page-ad.css','portal.css','privacy.mjs','pwa.mjs','style.css',
+  'partners.json','sponsor-links.mjs','list-pagination.mjs','pilot.mjs','pilot.css','page-ad.css','portal.css','privacy.mjs','pwa.mjs','style.css',
 ];
 for (const asset of assets) await cp(new URL(asset,root),new URL(asset,destination),{recursive:true});
 await cp(new URL('portal/nexo-common.js',import.meta.url),new URL('nexo-common.js',destination));
@@ -157,7 +157,8 @@ const installScript = await versionedAsset('/pwa.mjs');
 const radioScript = await versionedAsset('/sidebar-radio.mjs');
 const adsterraScript = await versionedAsset('/adsterra.mjs');
 const pageAdStyle = await versionedAsset('/page-ad.css');
-const displayScript = await versionedAsset('/ad-display.mjs',{'./adsterra.mjs':adsterraScript});
+const sponsorScript = await versionedAsset('/sponsor-links.mjs');
+const displayScript = await versionedAsset('/ad-display.mjs',{'./adsterra.mjs':adsterraScript,'./sponsor-links.mjs':sponsorScript});
 const controlsStyle = await versionedAsset('/controls.css');
 const accountStyle = await versionedAsset('/cuenta/account.css');
 const adminStyle = await versionedAsset('/admin/style.css');
@@ -489,8 +490,8 @@ const districtHome = new URL('inicio/index.html',destination);
 const districtStyle = await versionedAsset('/inicio/inicio.css');
 const districtInstall = await versionedAsset('/inicio/install.mjs');
 await writeFile(districtHome,(await readFile(districtHome,'utf8'))
-  .replace('/inicio/inicio.css',districtStyle).replace('/inicio/install.mjs',districtInstall));
-const districtPaths = ['/',districtStyle,districtInstall,'/inicio/manifest.webmanifest',
+  .replace('/inicio/inicio.css',districtStyle).replace('/inicio/install.mjs',districtInstall).replace('/sponsor-links.mjs',sponsorScript));
+const districtPaths = ['/',districtStyle,districtInstall,sponsorScript,'/inicio/manifest.webmanifest',
   '/art/icon-192.png','/art/icon-512.png','/inicio/anime.webp','/inicio/manga.webp',
   '/inicio/noticias.webp','/art/overdrive-hero.webp','/art/chess-pro.webp',commonPortalScript];
 const districtHash = createHash('sha256');
@@ -505,7 +506,7 @@ const offline = ['/',...(partnerStyle?[partnerStyle,...externalGames.map(partner
   '/chess-classic.mjs',roomClient,...Object.values(lobbyAssets),'/multiplayer/grid.css','/multiplayer/grid-rules.mjs','/chess-pro/rules.mjs',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),
   siegeArt,'/arena3d.js','/vendor/three.module.js',
   catalog,catalogData,listPaginationScript,'/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',
-  radioScript,creatorStyle,hubStyle,catalogStyle,pageAdStyle,displayScript,adsterraScript,avatarModule,controlsStyle,gameStyle,rankingStyle,installScript,'/privacy.mjs','/ad-manager.mjs','/style.css',gameShell,gameProgress,'/game-motion.mjs',rankingScript,'/juegos/click-sprint/sprint.css',arcadeScript,'/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',
+  radioScript,creatorStyle,hubStyle,catalogStyle,pageAdStyle,displayScript,adsterraScript,sponsorScript,avatarModule,controlsStyle,gameStyle,rankingStyle,installScript,'/privacy.mjs','/ad-manager.mjs','/style.css',gameShell,gameProgress,'/game-motion.mjs',rankingScript,'/juegos/click-sprint/sprint.css',arcadeScript,'/save-2048.mjs','/juegos/circuito-lunar/play.mjs','/juegos/circuito-lunar/engine.mjs',
   '/juegos/umbral-de-sal/style.css','/juegos/umbral-de-sal/play.mjs','/juegos/umbral-de-sal/engine.mjs',
   '/juegos/ruta-de-carga/style.css','/juegos/ruta-de-carga/play.mjs','/juegos/ruta-de-carga/maps.mjs',
   '/juegos/pulso-orbital/style.css','/juegos/pulso-orbital/play.mjs',...games.map(game=>game.url),...Object.values(covers),'/art/overdrive-hero-small.webp','/art/overdrive-hero.webp','/art/icon-192.png','/art/icon-512.png','/art/nexo-icon.png'];

@@ -155,14 +155,19 @@ button { cursor:pointer; }
   #district-install-button { margin-inline-start:auto; }
 }
 
-/* A separate, clearly labelled, optional third-party ad; never over site controls. */
+/* Compact sponsor recommendation, visually distinct from the content cards. */
 .district-sponsored {
-  display:flex; align-items:center; justify-content:space-between; gap:12px;
-  flex-wrap:wrap; margin:18px 0 10px; padding:12px 15px;
-  border:1px dashed #62527c; border-radius:10px; background:#19172a;
-  color:var(--muted); font-size:13px;
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:12px;
+  max-width:680px; margin:18px auto 10px; padding:14px;
+  border:1px solid #66558a; border-radius:14px;
+  background:linear-gradient(120deg,#312346,#1c192c 75%);
+  box-shadow:0 9px 30px #08070e45; color:var(--muted);
 }
-.district-sponsored strong { color:var(--text); }
-.district-sponsored p { margin:4px 0 0; }
-.district-sponsored a { color:#e5c4ff; text-underline-offset:3px; font-weight:650; }
-.district-sponsored a:hover { color:#fff; }
+.district-sponsor-icon {display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:#e5c4ff1a;color:#e5c4ff;font-size:26px}
+.district-sponsor-copy {min-width:0;display:grid;gap:2px}
+.district-sponsor-kicker {text-transform:uppercase;letter-spacing:.07em;font-size:10px;color:#dfc4fa;font-weight:800}
+.district-sponsor-copy strong {color:var(--text);font-size:15px;line-height:1.25}
+.district-sponsor-copy p {margin:0;font-size:12px;color:var(--muted)}
+.district-sponsor-action {display:inline-flex;align-items:center;gap:5px;justify-content:center;padding:10px 12px;min-height:42px;border:1px solid #967abe;border-radius:10px;color:#f4e5ff;text-decoration:none;font-size:12px;font-weight:750;background:#35284d}
+.district-sponsor-action:hover {background:#4c3868;color:#fff;border-color:#e5c4ff}
+@media(max-width:540px){.district-sponsored{grid-template-columns:auto minmax(0,1fr);gap:9px;margin-top:12px;padding:10px}.district-sponsor-icon{width:40px;height:40px}.district-sponsor-action{grid-column:1/-1;width:100%}}

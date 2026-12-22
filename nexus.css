@@ -167,11 +167,34 @@ html:has(body.nexus.light) { scrollbar-color: #8773a6 #efebf5; }
 .discovery-strip .discovery-cover { min-height: 0; aspect-ratio: 1.65; scroll-snap-align: start; }
 #continue-games {
   grid-auto-flow: row;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 164px), 205px));
+  grid-auto-columns: auto;
+  justify-content:start;
   overflow: visible;
   padding: 0;
   scroll-snap-type: none;
 }
+#continue-games .discovery-cover {
+  width:100%; max-width:205px; min-width:0; min-height:0;
+  aspect-ratio:16/9; max-height:128px; border-radius:12px;
+}
+#continue-games .discovery-cover img {object-fit:cover;object-position:center}
+#continue-games .discovery-cover span {padding:7px 9px;font-size:.8rem;line-height:1.15;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+@media(max-width:620px){
+  #continue-games {grid-template-columns:repeat(auto-fill,minmax(min(100%,136px),1fr))}
+  #continue-games .discovery-cover {max-width:205px}
+}
+.nexus-sponsored {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;max-width:710px;margin:14px 0 20px;padding:13px 15px;border:1px solid var(--border);border-radius:14px;background:linear-gradient(125deg,var(--raised),var(--panel));color:var(--ink)}
+.nexus-sponsored[hidden]{display:none}
+.nexus-sponsored-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;color:#e5c4ff;background:#7151a73d;font-size:25px}
+.nexus-sponsored-copy{min-width:0;display:grid;gap:2px}
+.nexus-sponsored-copy small{font-size:.67rem;color:var(--muted);font-weight:800;letter-spacing:.07em;text-transform:uppercase}
+.nexus-sponsored-copy strong{font-size:.95rem;line-height:1.25}
+.nexus-sponsored-copy p{margin:0;color:var(--muted);font-size:.76rem}
+.nexus-sponsored-action{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 12px;min-height:42px;border:1px solid var(--border);background:var(--raised);color:var(--ink);border-radius:9px;text-decoration:none;font-size:.79rem;font-weight:750}
+.nexus-sponsored-action:hover{border-color:var(--accent)}
+.nexus-sponsored-action:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:540px){.nexus-sponsored{grid-template-columns:auto minmax(0,1fr);gap:8px;padding:10px}.nexus-sponsored-action{grid-column:1/-1;width:100%}}
 .discovery-cover span { min-width: 0; overflow-wrap: anywhere; }
 .discovery-popular {
   margin-top: 16px;
