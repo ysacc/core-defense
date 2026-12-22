@@ -1,5 +1,6 @@
 import { pilotSkins } from '../pilot.mjs';
 import { avatarNames } from '../avatars.mjs';
+import playgamaCatalog from './playgama-catalog.json' with {type:'json'};
 import { partnerProviders } from '../partner-providers.mjs';
 import { one, rows, transaction } from './db.mjs';
 import { dailyQuestions } from '../desafio/questions.mjs';
@@ -169,6 +170,55 @@ export function installExperience({ pool, route, authenticate, admin, walletOper
         AND requested_at>=now()-interval '1 hour' RETURNING id`,[id,req.profile,provider,game,stage]);
     if(!updated)fail(404,'attempt_not_found');
     return {recorded:true};
+  });
+  // Anonymous first-party measurements, separate from account-linked gameplay.
+  const trafficTitles = new Map(playgamaCatalog.map(game=>[game.provider+':'+game.slug,game.title]));
+  route('POST','/api/activity/game-traffic',null,null,object({
+    id:uuid,provider:{enum:['nexo',...Object.keys(partnerProviders)]},game:{type:'string',pattern:'^[a-z0-9-]{1,80}$'},
+    stage:{enum:['view','frame-request','frame-load','load-click']},
+  }),async(req,reply)=>{
+    if(req.headers.origin!=='https://games.nexodistrito.lat' || req.headers['sec-fetch-site']!=='same-origin' || req.headers['sec-gpc']==='1')fail(403,'traffic_origin_denied');
+    const {id,provider,game,stage}=req.body;
+    if(provider==='nexo'){
+      if(stage!=='view')fail(400,'invalid_traffic_stage');
+      await activeGame(pool,game);
+    }else if(game.length>45)fail(400,'invalid_traffic_game');
+    if(stage==='view'){
+      await pool.query(`INSERT INTO game_traffic_events(id,provider,game_slug) VALUES($1,$2,$3) ON CONFLICT DO NOTHING`,[id,provider,game]);
+    }else{
+      const row=await one(pool,`UPDATE game_traffic_events SET
+        frame_requested_at=CASE WHEN $4='frame-request' THEN coalesce(frame_requested_at,now()) ELSE frame_requested_at END,
+        frame_loaded_at=CASE WHEN $4='frame-load' AND frame_requested_at IS NOT NULL THEN coalesce(frame_loaded_at,now()) ELSE frame_loaded_at END,
+        load_clicked_at=CASE WHEN $4='load-click' THEN coalesce(load_clicked_at,now()) ELSE load_clicked_at END
+        WHERE id=$1 AND provider=$2 AND game_slug=$3 AND viewed_at>=now()-interval '4 hours' RETURNING id`,[id,provider,game,stage]);
+      if(!row)fail(404,'traffic_view_not_found');
+    }
+    return reply.code(204).send();
+  });
+  route('GET','/api/admin/game-traffic',admin,null,null,async()=>{
+    const [observed,own,legacy,first]=await Promise.all([
+      rows(pool,`SELECT provider,game_slug,count(*)::int AS page_views,count(frame_requested_at)::int AS frame_requests,
+        count(frame_loaded_at)::int AS frames_loaded,count(load_clicked_at)::int AS load_clicks
+        FROM game_traffic_events WHERE viewed_at>=now()-interval '30 days' GROUP BY provider,game_slug`),
+      rows(pool,`SELECT g.slug AS game_slug,g.title,count(s.id)::int AS starts,count(s.ended_at)::int AS closes
+        FROM games g LEFT JOIN game_sessions s ON s.game_slug=g.slug AND s.started_at>=now()-interval '30 days'
+        WHERE g.published OR s.id IS NOT NULL GROUP BY g.slug,g.title`),
+      rows(pool,`SELECT provider,game_slug,count(*)::int AS legacy_requests,count(loaded_at)::int AS legacy_frames
+        FROM partner_game_attempts WHERE requested_at>=now()-interval '30 days' GROUP BY provider,game_slug`),
+      one(pool,`SELECT min(viewed_at)::text AS first_observed_at FROM game_traffic_events`),
+    ]);
+    const list=new Map();
+    function get(provider,game,title){
+      const key=provider+':'+game;
+      if(!list.has(key))list.set(key,{provider,game_slug:game,title:title??trafficTitles.get(key)??game,page_views:0,frame_requests:provider==='nexo'?null:0,
+        frames_loaded:provider==='nexo'?null:0,load_clicks:provider==='nexo'?null:0,starts:provider==='nexo'?0:null,closes:provider==='nexo'?0:null,
+        legacy_requests:provider==='nexo'?null:0,legacy_frames:provider==='nexo'?null:0});
+      return list.get(key);
+    }
+    for(const row of own)Object.assign(get('nexo',row.game_slug,row.title),row,{provider:'nexo'});
+    for(const row of observed)Object.assign(get(row.provider,row.game_slug),row);
+    for(const row of legacy)Object.assign(get(row.provider,row.game_slug),row);
+    return {first_observed_at:first.first_observed_at,games:[...list.values()].sort((a,b)=>b.page_views-a.page_views || b.frame_requests-a.frame_requests || b.starts-a.starts || a.title.localeCompare(b.title,'es'))};
   });
   route('GET','/api/admin/partner-traffic',admin,null,null,()=>rows(pool,`
     SELECT provider,game_slug,count(*)::int AS launch_requests,count(loaded_at)::int AS frames_loaded,

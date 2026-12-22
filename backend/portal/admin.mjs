@@ -33,7 +33,7 @@ const sections = [
     values:row=>({...row,day:row.day ?? new Date().toISOString().slice(0,10),
       revenue_cents:(row.revenue_cents ?? 0)/100,cost_cents:(row.cost_cents ?? 0)/100}) },
   { title:'Estadísticas', path:'/admin/statistics' },
-  { title:'Juegos asociados · últimos 30 días', path:'/admin/partner-traffic' },
+  { title:'Juegos asociados · historial anterior (cuentas)', path:'/admin/partner-traffic' },
   { title:'NexoDistrito · cargas diarias (hora de Lima)', path:'/admin/district-traffic' },
   { title:'Vistas del catálogo con consentimiento', path:'/admin/catalog-traffic' },
   { title:'Retención D1/D7', path:'/admin/retention' },
@@ -131,7 +131,7 @@ const usd=new Intl.NumberFormat('es',{style:'currency',currency:'USD'});
 const labels={
   slug:'Ubicación',provider:'Proveedor',
   district_views:'Cargas de la portada',
-  launch_requests:'Aperturas solicitadas', frames_loaded:'Marcos cargados', exits_before_load:'Cierres antes de cargar',day:'Fecha',revenue_cents:'Ingresos reportados (USD)',cost_cents:'Costos (USD)',
+  page_views:'Visitas de página',frame_requests:'Solicitudes del iframe',load_clicks:'Clics Cargar juego',legacy_requests:'Solicitudes antiguas (cuentas)',legacy_frames:'Cargas antiguas (cuentas)',launch_requests:'Aperturas solicitadas', frames_loaded:'Marcos cargados', exits_before_load:'Cierres antes de cargar',day:'Fecha',revenue_cents:'Ingresos reportados (USD)',cost_cents:'Costos (USD)',
   ad_impressions:'Impresiones reportadas',title:'Juego',starts:'Partidas iniciadas',closes:'Cierres válidos',
   average_seconds:'Duración media (s)',external_id:'ID del bloque',enabled:'Activa'};
 const chartSections = {
@@ -504,6 +504,39 @@ function renderAdPlacements(section,rows,delivery,directConfig) {
   return view;
 }
 
+function renderGameTraffic(base,traffic) {
+  const view=element('div');
+  view.append(element('h3','Actividad por juego y proveedor · últimos 30 días'),
+    element('p','Las visitas se cuentan para todos los navegadores que aceptan Analítica. Las cargas de un iframe no representan partidas reales. Las partidas propias requieren cuenta; las partidas reales de Playgama se consultan en su panel.'));
+  if(traffic){
+    const source=traffic.games??[];
+    const metrics=element('dl');metrics.className='metric-cards';
+    const partners=source.filter(row=>row.provider!=='nexo');
+    const sum=(list,key)=>list.reduce((n,row)=>n+Number(row[key]??0),0);
+    for(const [label,value] of [['Visitas a juegos propios',sum(source.filter(r=>r.provider==='nexo'),'page_views')],
+      ['Visitas a juegos asociados',sum(partners,'page_views')],['Reproductores solicitados',sum(partners,'frame_requests')],['Reproductores cargados',sum(partners,'frames_loaded')],['Partidas propias con cuenta',sum(source,'starts')]]){
+      const card=element('div');card.append(element('dt',label),element('dd',value));metrics.append(card);
+    }
+    const select=element('select'), filter=element('label','Proveedor '), table=element('div');
+    const providers=['all',...new Set(['nexo','playgama',...source.map(row=>row.provider)])];
+    for(const provider of providers){
+      const option=element('option',provider==='all'?'Todos':provider==='nexo'?'Propios (Nexo)':provider==='playgama'?'Playgama':provider);
+      option.value=provider;select.append(option);
+    }
+    filter.append(select);
+    function show(){
+      const filtered=source.filter(row=>select.value==='all'||row.provider===select.value);
+      table.replaceChildren(renderRecords({},filtered.map(row=>({title:row.title,provider:row.provider,page_views:row.page_views,frame_requests:row.frame_requests,
+        frames_loaded:row.frames_loaded,load_clicks:row.load_clicks,starts:row.starts,closes:row.closes,legacy_requests:row.legacy_requests,legacy_frames:row.legacy_frames}))));
+    }
+    select.onchange=show;show();
+    view.append(metrics,element('p',traffic.first_observed_at?'Nueva medición desde '+new Date(traffic.first_observed_at).toLocaleString('es-PE')+'. Los registros antiguos de asociados (solo cuentas) se muestran aparte; no se suman ni reconstruyen.':'Nueva medición instalada. Todavía no hay observaciones; no se han inventado datos históricos.'),filter,table);
+  }else view.append(element('p','La consulta de visitas por juego no está disponible. Las estadísticas anteriores siguen debajo.'));
+  const details=element('details');details.append(element('summary','Estadísticas anteriores de cuenta y partidas propias'),renderRecords({},base));
+  view.append(details);
+  return view;
+}
+
 function renderSection(section,data) {
   if (section.adsterraReport) return renderAdsterraReport(data);
   if (section.overview) return renderOverview(data);
@@ -530,8 +563,9 @@ function renderMonetization() {
     ['Playgama',async()=>{
       const rows=(await api('/admin/partner-traffic')).filter(row=>row.provider==='playgama');
       const panel=element('div');
-      panel.append(element('h3','Actividad de Playgama'),
-        element('p','Últimos 30 días · Aperturas y cargas registradas por Nexus. Ingresos de Playgama pendientes de conexión.'));
+      panel.append(element('h3','Actividad histórica de Playgama'),
+        element('p','Registros anteriores (solo cuentas). Consulta Estadísticas para visitas y reproductores de todos los navegadores con consentimiento. Las partidas reales e ingresos de Playgama están pendientes de conectar.'));
+      const stats=element('button','Ver estadísticas por proveedor');stats.type='button';stats.onclick=()=>load(2);panel.append(stats);
       if (rows.length) panel.append(renderRecords({},rows.map(({game_slug,launch_requests,frames_loaded,exits_before_load})=>
         ({Juego:game_slug,launch_requests,frames_loaded,exits_before_load})),8));
       else panel.append(element('p','Nexus todavía no registró actividad de Playgama en este período.'));
@@ -697,8 +731,9 @@ async function load(index,message){
     const adConfiguration=section.path==='/admin/ads'
       ? await api('/ads/display',{authenticated:false}).catch(()=>null) : null;
     const directConfig=section.path==='/admin/ads' ? await api('/admin/direct-selection-config').catch(()=>null) : null;
+    const gameTraffic=section.path==='/admin/statistics' ? await api('/admin/game-traffic').catch(()=>null) : null;
     if(id!==loadGeneration)return;
-    updateForm(section);$('records').replaceChildren(section.path==='/admin/ads' ? renderAdPlacements(section,data,adConfiguration,directConfig)
+    updateForm(section);$('records').replaceChildren(section.path==='/admin/statistics' ? renderGameTraffic(data,gameTraffic) : section.path==='/admin/ads' ? renderAdPlacements(section,data,adConfiguration,directConfig)
       : section.shortener ? renderShortener(data) : renderSection(section,data));
     $('admin-status').textContent=message||'';
     if(section.overview){

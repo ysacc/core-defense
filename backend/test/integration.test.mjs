@@ -42,6 +42,7 @@ before(async () => {
   await db.exec(await readFile(new URL('../../db/023-pilot-skins.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/024-arcade-costumes.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/025-direct-selection-config.sql',import.meta.url),'utf8'));
+  await db.exec(await readFile(new URL('../../db/026-game-traffic.sql',import.meta.url),'utf8'));
   // PGlite has one underlying connection. Hold its transaction lock until release.
   const pool = {
     query: (...args) => db.query(...args),
@@ -655,4 +656,32 @@ test('direct selection configuration is public read-only; validated updates are 
  const denied=await app.inject({method:'GET',url:publicUrl,headers:{origin:'https://example.com'}});
  assert.equal(denied.headers['access-control-allow-origin'],undefined);
  assert.equal((await request('PUT',adminUrl,admin,initial)).status,200);
+});
+
+test('anonymous game traffic deduplicates page and frame stages and protects admin aggregation',async()=>{
+ const url='/api/activity/game-traffic', report='/api/admin/game-traffic';
+ const body={id:'ddccbb00-1234-1234-1234-123456789012',provider:'playgama',game:'fixture',stage:'view'};
+ const headers={origin:'https://games.nexodistrito.lat','sec-fetch-site':'same-origin'};
+ const send=(payload,h=headers)=>app.inject({method:'POST',url,payload,headers:h});
+ assert.equal((await send(body,{})).statusCode,403);
+ assert.equal((await send(body,{...headers,'sec-gpc':'1'})).statusCode,403);
+ assert.equal((await send({...body,stage:'frame-request'})).statusCode,404);
+ assert.equal((await send(body)).statusCode,204);
+ assert.equal((await send(body)).statusCode,204);
+ assert.equal((await send({...body,stage:'frame-load'})).statusCode,204);
+ assert.equal((await send({...body,stage:'frame-request'})).statusCode,204);
+ assert.equal((await send({...body,stage:'frame-request'})).statusCode,204);
+ assert.equal((await send({...body,stage:'frame-load'})).statusCode,204);
+ assert.equal((await send({...body,stage:'frame-load'})).statusCode,204);
+ assert.equal((await send({...body,stage:'load-click'})).statusCode,204);
+ assert.equal((await send({...body,stage:'load-click'})).statusCode,204);
+ assert.equal((await request('GET',report)).status,401);
+ assert.equal((await request('GET',report,player)).status,403);
+ const actual=(await request('GET',report,admin));
+ assert.equal(actual.status,200);
+ const game=actual.data.games.find(r=>r.provider==='playgama'&&r.game_slug==='fixture');
+ assert.deepEqual([game.page_views,game.frame_requests,game.frames_loaded,game.load_clicks,game.starts],[1,1,1,1,null]);
+ assert.ok(actual.data.games.some(r=>r.provider==='nexo'));
+ assert.ok(actual.data.first_observed_at);
+ assert.equal((await send({...body,provider:'nexo',game:'overdrive',stage:'frame-load'})).statusCode,400);
 });

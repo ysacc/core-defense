@@ -404,6 +404,43 @@
     }
   }
 
+  // Anonymous first-party game page and iframe observations. No identity, no ad data.
+  let trafficPageId, trafficPending=Promise.resolve();
+  const trafficStages=new Set();
+  function gameTrafficContext(){
+    if(location.origin!==gamesOrigin)return null;
+    const partner=document.querySelector('.partner-stage[data-provider][data-game],.partner-panel[data-provider][data-game]');
+    if(partner && /^\/colaboradores\/[a-z0-9-]+\/?$/.test(location.pathname))return {provider:partner.dataset.provider,game:partner.dataset.game};
+    const own=location.pathname.match(/^\/juegos\/([a-z0-9-]+)\/?$/);
+    return own ? {provider:'nexo',game:own[1]} : null;
+  }
+  function gameTrafficPermitted(){
+    return window.nexoConsent?.current()?.analytics===true && navigator.globalPrivacyControl!==true &&
+      document.visibilityState==='visible' && !document.prerendering;
+  }
+  function recordGameStage(stage){
+    const context=gameTrafficContext();
+    if(!context || !gameTrafficPermitted() || trafficStages.has(stage))return;
+    if(context.provider==='nexo' && stage!=='view')return;
+    if(stage==='frame-load' && !trafficStages.has('frame-request'))return;
+    if(stage!=='view' && !trafficStages.has('view'))recordGameStage('view');
+    if(stage!=='view' && !trafficStages.has('view'))return;
+    trafficPageId??=crypto.randomUUID?.();
+    if(!trafficPageId)return;
+    trafficStages.add(stage);
+    // GTM can route these custom events to GA4; never pass the dedupe ID.
+    window.dataLayer.push({event:'nexo_game_'+stage.replaceAll('-','_'),game_provider:context.provider,game_slug:context.game});
+    trafficPending=trafficPending.then(async()=>{
+      if(!gameTrafficPermitted())return;
+      const response=await fetch('/api/activity/game-traffic',{method:'POST',credentials:'omit',keepalive:true,referrerPolicy:'no-referrer',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({id:trafficPageId,...context,stage})});
+      if(!response.ok)throw Error('Game traffic '+response.status);
+    }).catch(()=>{});
+  }
+  window.nexoGameAnalytics={record:recordGameStage};
+  document.addEventListener('visibilitychange',()=>recordGameStage('view'));
+  window.addEventListener('pageshow',()=>recordGameStage('view'));
+
   function updateConsentState(value) {
     window.nexoConsent.currentValue = value;
     window.gtag('consent','update',{
@@ -427,6 +464,7 @@
     const effectiveValue = value ?? {analytics:false,advertising:false};
     document.dispatchEvent(new CustomEvent('nexo:consent-change',{detail:effectiveValue}));
     if (value) recordDistrictView(value);
+    if(value?.analytics)recordGameStage('view');
   }
 
   function applyConsent(value) {
