@@ -154,3 +154,15 @@ button { cursor:pointer; }
   .district-install-copy { display:none; }
   #district-install-button { margin-inline-start:auto; }
 }
+
+/* A separate, clearly labelled, optional third-party ad; never over site controls. */
+.district-sponsored {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  flex-wrap:wrap; margin:18px 0 10px; padding:12px 15px;
+  border:1px dashed #62527c; border-radius:10px; background:#19172a;
+  color:var(--muted); font-size:13px;
+}
+.district-sponsored strong { color:var(--text); }
+.district-sponsored p { margin:4px 0 0; }
+.district-sponsored a { color:#e5c4ff; text-underline-offset:3px; font-weight:650; }
+.district-sponsored a:hover { color:#fff; }
