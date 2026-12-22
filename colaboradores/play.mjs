@@ -6,27 +6,15 @@ const loadButton = document.querySelector('#partner-load');
 const fullscreen = document.querySelector('#partner-fullscreen');
 const nativeFullscreen = document.fullscreenEnabled && Boolean(workspace.requestFullscreen);
 const {provider,game,title,url} = stage.dataset;
-let attempt, frame, loaded;
-let pending = Promise.resolve();
-
-function measure(id, state) {
-  if (!id) return;
-  pending = pending.then(async () => {
-    if (window.nexoConsent?.current()?.analytics !== true) return;
-    const {session,api} = await import('/nexus-auth.mjs');
-    if (!await session()) return;
-    await api('/activity/partner-game',{method:'POST',keepalive:true,body:{
-      id,provider,game,stage:state,
-    }});
-  }).catch(error=>console.error('Arcade Nexus: no se pudo registrar la actividad asociada.',error));
+let frame, loaded;
+function measure(state) {
+  window.nexoGameAnalytics?.record(state);
 }
 
 function openGame() {
   if (frame) return;
-  attempt = crypto.randomUUID?.();
   loaded = false;
-  const id = attempt;
-  measure(id,'request');
+  measure('frame-request');
   try {
     const stored = JSON.parse(localStorage.getItem('nexus-history') || '[]');
     const history = Array.isArray(stored) ? stored : [];
@@ -41,7 +29,7 @@ function openGame() {
     if (frame!==player) return;
     loaded = true;
     status.hidden = true;
-    measure(id,'frame-load');
+    measure('frame-load');
   },{once:true});
   player.src = url;
   status.hidden = false;
@@ -55,7 +43,6 @@ function updateConsent() {
     if (frame) {
       frame.remove();
       frame = undefined;
-      attempt = undefined;
       loaded = false;
     }
     status.textContent = 'Este juego usa un reproductor externo que puede mostrar anuncios.';
@@ -68,7 +55,10 @@ function updateConsent() {
   openGame();
 }
 
-loadButton.addEventListener('click',()=>window.nexoConsent?.requestGameConsent());
+loadButton.addEventListener('click',event=>{
+  if(event.isTrusted)measure('load-click');
+  window.nexoConsent?.requestGameConsent();
+});
 document.addEventListener('nexo:consent-change',updateConsent);
 window.addEventListener('load',updateConsent,{once:true});
 
@@ -90,7 +80,6 @@ fullscreen.onclick = async () => {
 };
 document.addEventListener('fullscreenchange',updateFullscreen);
 window.addEventListener('pagehide',()=>{
-  if (!loaded) measure(attempt,'early-exit');
   frame?.remove();
   frame = undefined;
 });

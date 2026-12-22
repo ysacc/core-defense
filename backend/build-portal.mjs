@@ -339,7 +339,7 @@ ${contents}</main>${showKofi?'<script defer src="/kofi-widget.js"></script>':''}
 </section>
 <script type="module" src="${partnerPlayer}"></script>`
     : `<a href="/#games">← Catálogo de juegos</a><h1>${title}</h1><p>${description}</p>
-<section class="partner-panel" aria-label="${item.name}">
+<section class="partner-panel" data-provider="${item.provider}" data-game="${item.slug}" aria-label="${item.name}">
 <p>Este juego no está disponible dentro de Arcade Nexus.</p>
 <p class="partner-attribution">Ficha atribuida a ${escape(item.name)}.</p></section>`;
     await mkdir(new URL(path.slice(1),destination),{recursive:true});
