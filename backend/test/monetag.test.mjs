@@ -69,7 +69,7 @@ test('sponsor pages exactly restricted and navigation buttons retain content hre
     assert.doesNotMatch(aside,/\shref=|onclick=/);
   }
   assert.match(games,/<a href="\/juegos\/overdrive\/" class="play-link">/);
-  assert.match(display,/allowContentAds\(isAdsterra\)/);assert.match(display,/window\.nexoConsent\?\.current\(\)\?\.advertising===true/);assert.match(display,/cleanupProvider=isAdsterra\?renderAdsterra\(placement.units\):render\(placement\)/);
+  assert.match(display,/popunder\.sync/);assert.match(display,/window\.nexoConsent\?\.current\?\.\(\)\?\.advertising===true/);assert.match(display,/cleanupProvider=isAdsterra\?renderAdsterra\(placement.units\):render\(placement\)/);
   assert.match(home,/<meta name="monetag" content="fa9a41a80d68dbbcd13165495da6daba">/);
 });
 
@@ -91,7 +91,9 @@ test('sponsor is bounded independently of generic sidebar sizing',()=>{
  const css=readFileSync(new URL('../../nexus.css',import.meta.url),'utf8');
  assert.match(css,/#games-sponsored \{[^}]*max-width:420px;[^}]*height:auto;min-height:74px/);
  assert.match(games,/<section id="games-sponsored"/);
- assert.match(games,/id="game-ad-notice"/);
+ assert.doesNotMatch(games,/id="game-ad-notice"/);
+ assert.doesNotMatch(css,/data-ad-supported/);
+ assert.doesNotMatch(display,/launchContentSponsor|window\.open|data-ad-supported/);
 });
 
 test('admin weights and frequency govern attempts: zero allows each gesture, invalid settings fail closed',()=>{

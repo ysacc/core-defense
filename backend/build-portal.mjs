@@ -25,7 +25,7 @@ const assets = [
   'acerca','adsterra.mjs','admin','apoya','art','chat','chess-pro','cuenta','desafio','inicio','juegos','multiplayer','privacidad','rankings','tienda','terminos','zombie-siege',
   'avatars.mjs','sidebar-radio.mjs','creator-links.css','hub.css','ranking.mjs','ranking.css','controls.css','invite.html','ad-manager.mjs','ad-display.mjs','arena3d.js','catalog.js','catalog-data.mjs','classic.js','game.js','game-shell.mjs','game-shell.css',
   'game-arcade.mjs','kofi-widget.js','game-progress.mjs','save-2048.mjs','index.html','manifest.webmanifest','map.js','nexus.css','offline.html','overdrive.html',
-  'partners.json','sponsor-links.mjs','list-pagination.mjs','pilot.mjs','pilot.css','page-ad.css','portal.css','privacy.mjs','pwa.mjs','style.css',
+  'partners.json','sponsor-links.mjs','popunder.mjs','list-pagination.mjs','pilot.mjs','pilot.css','page-ad.css','portal.css','privacy.mjs','pwa.mjs','style.css',
 ];
 for (const asset of assets) await cp(new URL(asset,root),new URL(asset,destination),{recursive:true});
 await cp(new URL('portal/nexo-common.js',import.meta.url),new URL('nexo-common.js',destination));
@@ -158,7 +158,8 @@ const radioScript = await versionedAsset('/sidebar-radio.mjs');
 const adsterraScript = await versionedAsset('/adsterra.mjs');
 const pageAdStyle = await versionedAsset('/page-ad.css');
 const sponsorScript = await versionedAsset('/sponsor-links.mjs');
-const displayScript = await versionedAsset('/ad-display.mjs',{'./adsterra.mjs':adsterraScript,'./sponsor-links.mjs':sponsorScript});
+const popunderScript = await versionedAsset('/popunder.mjs');
+const displayScript = await versionedAsset('/ad-display.mjs',{'./adsterra.mjs':adsterraScript,'./sponsor-links.mjs':sponsorScript,'./popunder.mjs':popunderScript});
 const controlsStyle = await versionedAsset('/controls.css');
 const accountStyle = await versionedAsset('/cuenta/account.css');
 const adminStyle = await versionedAsset('/admin/style.css');
