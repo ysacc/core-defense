@@ -3,6 +3,32 @@ import { test, expect } from '@playwright/test';
 test.use({ viewport:{width:390,height:844}, hasTouch:true });
 test.skip(process.env.NEXUS_PARTNER_FIXTURE!=='1','Requires a build with the synthetic Playgama catalog.');
 
+test('catalog cards display the genre only, without provider badges',async({page})=>{
+  // No requests to actual advertising or game providers during the check.
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.hostname!=='127.0.0.1' && url.hostname!=='localhost')return route.abort();
+    return route.continue();
+  });
+  await page.route('**/identity/get-session',route=>route.fulfill({status:401,json:{}}));
+  await page.goto('/');
+  await page.getByRole('button',{name:'Solo necesarias'}).click();
+  const search=page.getByRole('searchbox');
+  for(const [title,genre] of [['Blocky Run','Arcade'],['Mahjong Classic','Lógica']]){
+    await search.fill(title);
+    const card=page.locator('#games .tile').filter({has:page.getByRole('heading',{name:title,exact:true})});
+    await expect(card.locator('.tile-copy small')).toHaveText(genre);
+    await expect(card.locator('a')).toHaveAttribute('href',/\/colaboradores\//);
+    await expect(card.getByRole('button',{name:'Favorito: '+title})).toBeVisible();
+  }
+  await page.goto('/colaboradores/');
+  const badges=page.locator('.partner-card-copy > span:first-child');
+  await expect(badges.first()).toBeVisible();
+  expect(await badges.allTextContents()).not.toContain('Playgama');
+  expect(await badges.allTextContents()).not.toContain('GameMonetize');
+  expect(await badges.allTextContents()).toContain('Arcade');
+});
+
 test('a partner card opens on the first tap and preserves attribution and fullscreen',async({page})=>{
   const url='https://playgama.com/export/game/qa-playgama?clid=affiliate-fixture';
   await page.route(url,route=>route.fulfill({contentType:'text/html',body:`

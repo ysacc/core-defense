@@ -54,7 +54,7 @@ function card(game) {
   }else placeholder();
   const copy = node('div', '', 'tile-copy');
   const genre = genres.get(game.category) ?? 'Arcade';
-  copy.append(node('small',game.provider ? genre+' · '+game.provider : genre),node('h3',game.title));
+  copy.append(node('small',genre),node('h3',game.title));
   link.append(figure, copy);
   const button = node('button', isFavorite(game) ? '♥' : '♡', 'favorite-toggle');
   button.type = 'button';
