@@ -26,7 +26,7 @@ export function partnerCatalog(env, imported = []) {
   const slugs = new Set();
   const records = [...input, ...imported.filter(game => !input.some(current => current?.slug === game.slug))];
   return records.filter(record => !removedHorrorGames.has(record?.slug)).map(record => {
-    const {provider, slug, title, description, mode, url, sponsored=false, cover} = record;
+    const {provider, slug, title, description, mode, url, sponsored=false, cover,genre} = record;
     if (!Object.hasOwn(partnerProviders,provider) || !/^[a-z0-9-]{1,45}$/.test(slug) ||
         slugs.has(slug) || typeof title!=='string' || !title.trim() || title.length>80 ||
         typeof description!=='string' || !description.trim() || description.length>230 ||
@@ -47,8 +47,13 @@ export function partnerCatalog(env, imported = []) {
     }
     slugs.add(slug);
     const image = typeof cover==='string' ? new URL(cover) : null;
-    if (image && (image.origin!=='https://static.playgama.com' || image.username || image.password ||
-      !image.pathname.startsWith('/p-img/pg/'))) throw new Error('Usa una portada oficial de Playgama.');
-    return {provider,slug,title:title.trim(),description:description.trim(),mode,sponsored,url:target.href,name:vendor.name,...(image ? {cover:image.href} : {})};
+    const coverAllowed = image && !image.username && !image.password && !image.port &&
+      (provider==='playgama' && image.origin==='https://static.playgama.com' && image.pathname.startsWith('/p-img/pg/') ||
+      provider==='gamemonetize' && image.origin==='https://img.gamemonetize.com' &&
+       image.pathname===target.pathname.replace(/\/$/,'')+'/512x384.jpg' && !image.search && !image.hash);
+    if(image && !coverAllowed)throw new Error('Usa una portada oficial del proveedor.');
+    if(genre!==undefined && !['Arcade','Lógica','Estrategia','Supervivencia','Deportes','Carreras','Simulación','Acción','Música'].includes(genre))
+      throw new Error('Categoría de juego asociada inválida.');
+    return {provider,slug,title:title.trim(),description:description.trim(),mode,sponsored,url:target.href,name:vendor.name,...(image ? {cover:image.href} : {}),...(genre ? {genre} : {})};
   });
 }

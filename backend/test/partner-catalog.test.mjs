@@ -36,3 +36,15 @@ test('an imported catalog can exceed the manual limit and preserves configured e
   assert.equal(result[0].title, configured.title);
   assert.equal(result[75].url, imports[75].url);
 });
+
+test('GameMonetize only permits the exact official embed and matching official thumbnail',()=>{
+  const hash='2idun1kvzxosrkp6thtlnn04nox37s0k';
+  const game={provider:'gamemonetize',slug:'gm-fixture',title:'Example',description:'Puzzle.',mode:'embed',genre:'Lógica',url:'https://html5.gamemonetize.co/'+hash+'/',cover:'https://img.gamemonetize.com/'+hash+'/512x384.jpg'};
+  const result=partnerCatalog(config('',[game]))[0];
+  assert.equal(result.url,game.url);assert.equal(result.cover,game.cover);assert.equal(result.genre,'Lógica');
+  for(const url of ['https://html5.gamemonetize.co.attacker.invalid/'+hash+'/', 'https://html5.gamemonetize.co/elsewhere','https://user@html5.gamemonetize.co/'+hash+'/']){
+    assert.throws(()=>partnerCatalog(config('',[{...game,url}])),/oficial/);
+  }
+  assert.throws(()=>partnerCatalog(config('',[{...game,cover:'https://img.gamemonetize.com/wrong/512x384.jpg'}])),/portada/);
+  assert.throws(()=>partnerCatalog(config('',[{...game,cover:'https://img.gamemonetize.com.attacker.invalid/'+hash+'/512x384.jpg'}])),/portada/);
+});

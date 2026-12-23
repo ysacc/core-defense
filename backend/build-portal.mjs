@@ -7,7 +7,7 @@ import games, { catalogPageSize, featuredSlugs } from '../catalog-data.mjs';
 import {categories,gameTips,categoryPath} from './game-discovery.mjs';
 import { ecosystemNavigation } from './ecosystem.mjs';
 import { partnerCatalog } from './partner-catalog.mjs';
-import { adsenseVerification } from './adsense.mjs';
+import { adsenseVerification, publisherAdsTxt } from './adsense.mjs';
 
 const root = new URL('../', import.meta.url);
 const destination = new URL('public/', root);
@@ -18,7 +18,8 @@ const origin = url.origin;
 const ecosystem = ecosystemNavigation(process.env, origin);
 const adVerification = adsenseVerification(process.env, origin);
 const importedPlaygamaGames = JSON.parse(await readFile(new URL('./playgama-catalog.json', import.meta.url), 'utf8'));
-const externalGames = partnerCatalog(process.env, importedPlaygamaGames);
+const importedGameMonetizeGames = JSON.parse(await readFile(new URL('./gamemonetize-catalog.json', import.meta.url), 'utf8'));
+const externalGames = partnerCatalog(process.env, [...importedPlaygamaGames,...importedGameMonetizeGames]);
 await rm(destination,{recursive:true,force:true});
 await mkdir(destination,{recursive:true});
 const assets = [
@@ -140,7 +141,7 @@ const playgamaGenres = {
 };
 const partnerTiles = externalGames.map(item=>({
   slug:'partner-'+item.provider+'-'+item.slug, title:item.title, description:item.description,
-  categoryName:item.provider==='playgama' ? playgamaGenres[item.slug] ?? 'Arcade' : 'Arcade',
+  categoryName:item.genre ?? (item.provider==='playgama' ? playgamaGenres[item.slug] ?? 'Arcade' : 'Arcade'),
   url:partnerPath(item), cover:partnerCover(item), provider:item.name,
 }));
 const avatarModule = await versionedAsset('/avatars.mjs');
@@ -215,7 +216,8 @@ const arcadeTitle = 'Juegos gratis online sin descargar | Arcade Nexus';
 const arcadeDescription = 'Juega gratis desde tu navegador. Explora juegos de arcade, lógica, estrategia, supervivencia y multijugador en Arcade Nexus.';
 await metadata('index.html','/',arcadeTitle,arcadeDescription,'/art/overdrive-hero.webp',
   {'@context':'https://schema.org','@type':'WebSite',name:'Arcade Nexus',url:origin+'/',inLanguage:'es'},adVerification?.meta);
-if (adVerification) await writeFile(new URL('ads.txt',destination),adVerification.adsTxt);
+const sellerRecords = publisherAdsTxt(adVerification,origin);
+if (sellerRecords) await writeFile(new URL('ads.txt',destination),sellerRecords);
 for (const game of games) {
   const media = '/art/'+game.id+'.webp';
   await metadata('juegos/'+game.id+'/index.html',game.url,game.title+' | Arcade Nexus',game.desc,media,
@@ -274,7 +276,7 @@ function partnerCards() {
   return externalGames.map(item => {
     const cover = partnerCover(item);
     return `<li><a class="partner-card" href="${partnerPath(item)}">
-      ${cover?`<img src="${cover}" width="640" height="360" alt="" loading="lazy" decoding="async">`:''}
+      ${cover?`<img src="${escape(cover)}" width="640" height="360" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}
       <div class="partner-card-copy"><span>${item.name}</span><strong>${escape(item.title)}</strong>
       <span class="partner-card-action">${item.mode==='embed'?'Jugar':'Ver juego'} <span aria-hidden="true">→</span></span></div>
     </a></li>`;
@@ -391,7 +393,7 @@ const initialGames = [...games.map(game=>({
   slug:game.id, title:game.title, url:game.url, categoryName:game.category, cover:covers[game.id],
 })),...partnerTiles].sort((a,b)=>a.title.localeCompare(b.title,'es',{numeric:true}));
 const coverImage = game => game.cover
-  ? `<img src="${escape(game.cover)}" alt="" width="512" height="320" loading="lazy" decoding="async">` : '';
+  ? `<img src="${escape(game.cover)}" alt="" width="512" height="320" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : '';
 const initialTiles = initialGames.slice(0,catalogPageSize).map(game=>`<article class="tile"><a href="${escape(game.url)}">
   <figure>${coverImage(game)}</figure><div class="tile-copy">
   <small>${escape(game.provider ? game.categoryName+' · '+game.provider : game.categoryName)}</small>

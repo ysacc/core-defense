@@ -536,7 +536,7 @@
       <div data-consent-settings hidden>
         <div class="nexo-consent-options">
           <div class="nexo-consent-option"><label><input type="checkbox" data-consent-analytics> Analítica</label><small>Medición opcional del uso del sitio.</small></div>
-          <div class="nexo-consent-option"><label><input type="checkbox" data-consent-advertising> Publicidad y contenido de terceros</label><small>Permite cargar proveedores publicitarios configurados y juegos externos como Playgama.</small></div>
+          <div class="nexo-consent-option"><label><input type="checkbox" data-consent-advertising> Publicidad y contenido de terceros</label><small>Permite cargar proveedores publicitarios configurados y juegos externos como Playgama y GameMonetize.</small></div>
         </div>
         <div class="nexo-consent-actions"><button type="button" data-consent-save>Guardar preferencias</button><button type="button" data-consent-cancel>Volver</button></div>
       </div>`;

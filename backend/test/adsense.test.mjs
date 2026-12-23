@@ -21,3 +21,13 @@ test('rejects partial, malformed and mismatched config including Vercel aliases'
   const vercel='arcade.vercel.app';
   assert.throws(()=>adsenseVerification({...config,PUBLIC_ADSENSE_SITE_HOST:vercel},'https://'+vercel));
 });
+
+import {publisherAdsTxt} from '../adsense.mjs';
+test('approved site preserves existing AdSense seller entry and appends exact GameMonetize entries',()=>{
+ const own=adsenseVerification(config,origin);
+ const txt=publisherAdsTxt(own,'https://games.nexodistrito.lat');
+ assert.match(txt,/pub-1234567890123456/);assert.match(txt,/pub-5519830896693885, DIRECT, f08c47fec0942fa0/);assert.match(txt,/pub-4764333688337558, DIRECT, f08c47fec0942fa0/);
+ assert.equal(publisherAdsTxt(own,'https://news.nexodistrito.lat'),own.adsTxt);
+ assert.equal(publisherAdsTxt(null,'https://elsewhere.example'), '');
+ assert.match(publisherAdsTxt(null,'https://nexodistrito.lat'),/pub-5519830896693885/);
+});

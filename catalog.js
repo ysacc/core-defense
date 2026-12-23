@@ -47,7 +47,7 @@ function card(game) {
   }
   if(cover){
     const image = node('img');
-    image.alt = ''; image.loading = 'lazy'; image.decoding = 'async'; image.width = 512; image.height = 320;
+    image.referrerPolicy = 'no-referrer'; image.alt = ''; image.loading = 'lazy'; image.decoding = 'async'; image.width = 512; image.height = 320;
     image.addEventListener('error',placeholder,{once:true});
     image.src = cover;
     figure.append(image);
@@ -112,6 +112,7 @@ function discoveryCard(game) {
   const cover = game.provider ? game.cover : coverUrl(game.slug);
   if (cover) {
     const image = node('img');
+    image.referrerPolicy = 'no-referrer';
     image.src = cover;
     image.alt = '';
     image.width = 320;
