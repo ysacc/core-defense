@@ -139,9 +139,10 @@ const playgamaGenres = {
   '1-black-slime-evolution':'Acción', 'build-an-aquapark':'Simulación', 'bubble-blast':'Lógica',
   'city-bus-simulator-driving-games':'Simulación', 'snake-2048-64be-1':'Arcade',
 };
+const partnerCategory = item => item.genre ?? (item.provider==='playgama' ? playgamaGenres[item.slug] ?? 'Arcade' : 'Arcade');
 const partnerTiles = externalGames.map(item=>({
   slug:'partner-'+item.provider+'-'+item.slug, title:item.title, description:item.description,
-  categoryName:item.genre ?? (item.provider==='playgama' ? playgamaGenres[item.slug] ?? 'Arcade' : 'Arcade'),
+  categoryName:partnerCategory(item),
   url:partnerPath(item), cover:partnerCover(item), provider:item.name,
 }));
 const avatarModule = await versionedAsset('/avatars.mjs');
@@ -277,7 +278,7 @@ function partnerCards() {
     const cover = partnerCover(item);
     return `<li><a class="partner-card" href="${partnerPath(item)}">
       ${cover?`<img src="${escape(cover)}" width="640" height="360" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}
-      <div class="partner-card-copy"><span>${item.name}</span><strong>${escape(item.title)}</strong>
+      <div class="partner-card-copy"><span>${escape(partnerCategory(item))}</span><strong>${escape(item.title)}</strong>
       <span class="partner-card-action">${item.mode==='embed'?'Jugar':'Ver juego'} <span aria-hidden="true">→</span></span></div>
     </a></li>`;
   }).join('');
@@ -396,7 +397,7 @@ const coverImage = game => game.cover
   ? `<img src="${escape(game.cover)}" alt="" width="512" height="320" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : '';
 const initialTiles = initialGames.slice(0,catalogPageSize).map(game=>`<article class="tile"><a href="${escape(game.url)}">
   <figure>${coverImage(game)}</figure><div class="tile-copy">
-  <small>${escape(game.provider ? game.categoryName+' · '+game.provider : game.categoryName)}</small>
+  <small>${escape(game.categoryName)}</small>
   <h3>${escape(game.title)}</h3></div></a></article>`);
 initialTiles.splice(5,0,creatorCard);
 const initialSpotlight = featuredSlugs.map(slug=>initialGames.find(game=>game.slug===slug)).filter(Boolean).slice(0,4)
