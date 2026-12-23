@@ -518,9 +518,9 @@ function renderGameTraffic(base,traffic) {
       const card=element('div');card.append(element('dt',label),element('dd',value));metrics.append(card);
     }
     const select=element('select'), filter=element('label','Proveedor '), table=element('div');
-    const providers=['all',...new Set(['nexo','playgama',...source.map(row=>row.provider)])];
+    const providers=['all',...new Set(['nexo','playgama','gamemonetize',...source.map(row=>row.provider)])];
     for(const provider of providers){
-      const option=element('option',provider==='all'?'Todos':provider==='nexo'?'Propios (Nexo)':provider==='playgama'?'Playgama':provider);
+      const option=element('option',provider==='all'?'Todos':provider==='nexo'?'Propios (Nexo)':provider==='playgama'?'Playgama':provider==='gamemonetize'?'GameMonetize':provider);
       option.value=provider;select.append(option);
     }
     filter.append(select);

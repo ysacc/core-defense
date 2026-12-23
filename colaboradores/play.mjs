@@ -38,7 +38,7 @@ function openGame() {
 }
 
 function updateConsent() {
-  const allowed = window.nexoConsent?.current()?.advertising === true;
+  const allowed = window.nexoConsent?.current()?.advertising === true && navigator.globalPrivacyControl!==true;
   if (!allowed) {
     if (frame) {
       frame.remove();
