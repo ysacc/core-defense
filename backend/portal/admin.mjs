@@ -448,20 +448,20 @@ function renderAdsterraReport(data) {
 function renderDirectSelectionConfig(config) {
   const form=element('form'), enabled=element('input'), monetag=element('input'), adsterra=element('input'), cooldown=element('input'), summary=element('p'), status=element('p');
   form.className='direct-selection-config';
-  form.append(element('h3','Publicidad al seleccionar contenido'),element('p','Configura juegos, anime, manga, WikiGames y noticias. Solo se abre una oferta por selección válida con consentimiento. El proveedor puede aplicar sus propios límites.'));
+  form.append(element('h3','Publicidad al seleccionar contenido'),element('p','Configura juegos, anime, manga, WikiGames y noticias con consentimiento. En el catálogo de juegos, el porcentaje Adsterra habilita Popunder oficial para esa proporción de visitas elegibles; su frecuencia depende de Adsterra. Monetag conserva los enlaces patrocinados hasta disponer de una zona OnClick oficial. El intervalo de abajo controla los enlaces patrocinados, no el Popunder.'));
   if(!config){form.append(element('p','No se pudo consultar la configuración. Reintenta desde Publicidad.'));return form;}
   enabled.type='checkbox';enabled.checked=config.enabled;
   for(const [input,value,min,max] of [[monetag,config.monetagWeight,0,100],[adsterra,config.adsterraWeight,0,100],[cooldown,config.cooldownMinutes,0,1440]]){
     input.type='number';input.value=String(value);input.min=String(min);input.max=String(max);input.step='1';input.required=true;
   }
   adsterra.readOnly=true;
-  for(const [text,input] of [['Activar publicidad por selección',enabled],['Monetag (%)',monetag],['Adsterra (%)',adsterra],['Frecuencia (minutos)',cooldown]]){
+  for(const [text,input] of [['Activar publicidad por selección',enabled],['Monetag (%)',monetag],['Adsterra (%)',adsterra],['Frecuencia de enlaces patrocinados (minutos)',cooldown]]){
     const label=element('label',text);label.append(input);form.append(label);
   }
   function preview(){
     const weight=Number(monetag.value);
     adsterra.value=Number.isInteger(weight)&&weight>=0&&weight<=100?String(100-weight):'';
-    summary.textContent=(enabled.checked?'Activado':'Desactivado')+' · Monetag '+monetag.value+'% · Adsterra '+adsterra.value+'% · '+(Number(cooldown.value)===0?'Cada selección válida': 'Máximo una vez cada '+cooldown.value+' minutos por navegador y sitio');
+    summary.textContent=(enabled.checked?'Activado':'Desactivado')+' · Monetag '+monetag.value+'% · Adsterra '+adsterra.value+'% · '+(Number(cooldown.value)===0?'Enlaces: cada selección válida': 'Enlaces: máximo una vez cada '+cooldown.value+' minutos por navegador y sitio');
   }
   preview();form.addEventListener('input',preview);
   status.setAttribute('role','status');

@@ -528,7 +528,7 @@
     banner.innerHTML = `
       <h2 id="nexo-consent-title" tabindex="-1">Tú eliges tus cookies</h2>
       <p id="nexo-consent-description" data-consent-copy>La publicidad ayuda a mantener Nexus gratis. Con tu permiso activamos publicidad, analítica y juegos externos.</p>
-      <p class="nexo-consent-note">${location.origin === gamesOrigin ? '<span data-consent-game-note>Al seleccionar contenido puede abrirse una oferta publicitaria en otra pestaña; los juegos externos pueden mostrar su propia publicidad. </span>' : ''}<a href="${homeOrigin}/privacidad/">Más información</a></p>
+      <p class="nexo-consent-note">${location.origin === gamesOrigin ? '<span data-consent-game-note>Adsterra Popunder puede abrir publicidad en otra pestaña al interactuar con el catálogo; los juegos externos pueden mostrar su propia publicidad. </span>' : ''}<a href="${homeOrigin}/privacidad/">Más información</a></p>
       <div class="nexo-consent-actions" data-consent-actions>
         <button type="button" data-consent-necessary>Solo necesarias</button>
         <button type="button" data-consent-accept>Aceptar opcionales</button>

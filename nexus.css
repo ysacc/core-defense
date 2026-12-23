@@ -433,10 +433,3 @@ body.nexus::before {
 #games-sponsored .nexus-sponsored-action:hover{background:#e0ff97;color:#202815}
 #games-sponsored .nexus-sponsored-action:focus-visible{outline:2px solid white;outline-offset:2px}
 @media(max-width:400px){#games-sponsored{grid-template-columns:46px minmax(0,1fr) 38px;gap:7px;min-height:68px}#games-sponsored .nexus-sponsored-icon{width:46px;height:54px;font-size:29px}#games-sponsored .nexus-sponsored-action{width:38px;height:38px;min-height:38px}}
-
-#game-ad-notice{font-size:.76rem;color:var(--muted);padding:6px 10px;margin:0 0 10px;border-inline-start:2px solid #c8f965}
-#game-ad-notice[hidden]{display:none}
-.nexus a[data-ad-supported]::before{content:"Puede abrir publicidad ↗";display:block;font-size:10px;font-weight:800;color:#f5ffe2;background:#212b1aeb;border-radius:5px;padding:3px 5px;line-height:1.2;z-index:1}
-.nexus .discovery-cover[data-ad-supported]::before,.nexus #games .tile>a[data-ad-supported]::before{position:absolute;top:5px;right:5px}
-.nexus #games .tile>a[data-ad-supported]{position:relative}
-.nexus .play-link[data-ad-supported]::before{display:inline-block;margin-inline-end:5px}
