@@ -448,7 +448,7 @@ function renderAdsterraReport(data) {
 function renderDirectSelectionConfig(config) {
   const form=element('form'), enabled=element('input'), monetag=element('input'), adsterra=element('input'), cooldown=element('input'), summary=element('p'), status=element('p');
   form.className='direct-selection-config';
-  form.append(element('h3','Publicidad al seleccionar contenido'),element('p','Configura juegos, anime, manga, WikiGames y noticias con consentimiento. En el catálogo de juegos, el porcentaje Adsterra habilita Popunder oficial para esa proporción de visitas elegibles; su frecuencia depende de Adsterra. Monetag conserva los enlaces patrocinados hasta disponer de una zona OnClick oficial. El intervalo de abajo controla los enlaces patrocinados, no el Popunder.'));
+  form.append(element('h3','Publicidad al seleccionar contenido'),element('p','Configura juegos, anime, manga, WikiGames y noticias con consentimiento. Juegos, Anime y Manga pueden rotar los formatos oficiales Monetag OnClick y Adsterra Popunder, un proveedor por visita elegible. Noticias y WikiGames solo tienen código OnClick oficial de Monetag por ahora. La frecuencia real de cada Popunder la controla su proveedor. El intervalo de abajo controla únicamente los enlaces patrocinados.'));
   if(!config){form.append(element('p','No se pudo consultar la configuración. Reintenta desde Publicidad.'));return form;}
   enabled.type='checkbox';enabled.checked=config.enabled;
   for(const [input,value,min,max] of [[monetag,config.monetagWeight,0,100],[adsterra,config.adsterraWeight,0,100],[cooldown,config.cooldownMinutes,0,1440]]){

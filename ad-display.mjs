@@ -22,7 +22,7 @@ async function refreshPopunder(){
     return;
   }
   const [settings,guest,providerConsent]=await Promise.all([
-    loadDirectConfig(),checkGuestEligibility(),consent('adsterra').catch(()=>false)
+    loadDirectConfig(),checkGuestEligibility(),consent('popunder').catch(()=>false)
   ]);
   if(id!==popunderRefresh)return;
   const active=popunder.sync({permitted:permitted() && providerConsent,guest,settings});
@@ -48,7 +48,7 @@ function report(state,reason) {
 function consent(provider) {
   return new Promise(resolve=>{
     if(navigator.globalPrivacyControl===true){resolve(false);return;}
-    if(typeof window.__tcfapi!=='function'){resolve(provider==='adsterra');return;}
+    if(typeof window.__tcfapi!=='function'){resolve(provider==='adsterra'||provider==='popunder');return;}
     let done=false;
     let listener;
     const timeout=setTimeout(()=>finish(false),2000);
@@ -68,7 +68,7 @@ function consent(provider) {
       if(!success || !['tcloaded','useractioncomplete'].includes(tc?.eventStatus))return;
       if(tc.gdprApplies===false){finish(true);return;}
       if(tc.gdprApplies===true){
-        if(provider==='adsterra'){finish(false);return;}
+        if(provider==='adsterra'||provider==='popunder'){finish(false);return;}
         finish(Boolean(tc.vendor?.consents?.[755] && tc.purpose?.consents?.[1]));
       }
     });
