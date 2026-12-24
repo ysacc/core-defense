@@ -281,6 +281,19 @@ export function createApp(pool, verify, { origin, adsensePublisher = null, adste
       return result;
     }));
   }
+  const tvFields = 'slug,title,platform,video_id,published,featured,position,created_at,updated_at';
+  route('GET', '/api/tv/videos', null, null, null, () =>
+    rows(pool, 'SELECT '+tvFields+' FROM nexotv_videos WHERE published ORDER BY featured DESC,position,created_at DESC LIMIT 200'));
+  route('GET', '/api/admin/tv/videos', admin, null, null, () =>
+    rows(pool, 'SELECT '+tvFields+' FROM nexotv_videos ORDER BY featured DESC,position,created_at DESC LIMIT 500'));
+  audited('PUT', '/api/admin/tv/videos/:slug', {slug}, object({
+    title:text(150),platform:{type:'string',enum:['youtube','tiktok']},
+    video_id:text(25),published:boolean,featured:boolean,position:integer(0,1000000)
+  }), 'tv.video.upsert', async (req,db)=>{
+    const b=req.body;
+    if (!(b.platform==='youtube'?/^[A-Za-z0-9_-]{11}$/:/^[0-9]{10,25}$/).test(b.video_id)) fail(400,'invalid_video_id');
+    return one(db, 'INSERT INTO nexotv_videos(slug,title,platform,video_id,published,featured,position) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(slug) DO UPDATE SET title=EXCLUDED.title,platform=EXCLUDED.platform,video_id=EXCLUDED.video_id,published=EXCLUDED.published,featured=EXCLUDED.featured,position=EXCLUDED.position,updated_at=now() RETURNING '+tvFields,[req.params.slug,b.title.trim(),b.platform,b.video_id,b.published,b.featured,b.position]);
+  });
   route('GET', '/api/admin/games', admin, null, null,
     () => rows(pool, `SELECT ${games} FROM games ORDER BY slug`));
   audited('PUT', '/api/admin/games/:game', game, object({
