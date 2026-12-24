@@ -64,10 +64,11 @@ const sections = [
   { title:'ShrinkMe', path:'/admin/shrinkme', shortener:true },
   { title:'Estado del ecosistema', path:'/ecosystem-admin/', overview:true },
   { title:'Reportes de Adsterra', path:'/admin/adsterra-report', adsterraReport:true },
+  { title:'NexoTV · Videos', path:'/admin/tv/videos', key:'slug', url:key=>'/admin/tv/videos/'+key, fields:{slug:'Identificador',title:'Título',platform:'Plataforma (youtube o tiktok)',video_id:'ID del video',position:['Orden','number'],published:['Publicado','checkbox'],featured:['Destacado','checkbox']} },
 ];
 const navigation = [
   {label:'Resumen', icon:'overview', sections:[21,0,2,4,5,6]},
-  {label:'Catálogo y comunidad', icon:'catalog', sections:[7,8,9,10,11,12]},
+  {label:'Catálogo y comunidad', icon:'catalog', sections:[7,8,9,10,11,12,23]},
   {label:'Publicidad e integraciones', icon:'ads', sections:[22,15,3,13,14,1,20]},
   {label:'Operación', icon:'operations', sections:[16,17,18,19]},
 ];
