@@ -27,7 +27,7 @@ const nextConfig = {
       })),
       { source: '/invite/', destination: '/invite.html' },
       { source: '/overdrive/', destination: '/overdrive.html' },
-      { source: '/:section((?!api(?:/|$)|identity(?:/|$))[^/]+?)/:segments*/', destination: '/:section/:segments*/index.html' },
+      { source: '/:section((?!api(?:/|$)|identity(?:/|$)|tv(?:/|$))[^/]+?)/:segments*/', destination: '/:section/:segments*/index.html' },
     ];
     const backend = process.env.NODE_ENV === 'development' ? 'http://localhost:3000' : serviceOrigin;
     const afterFiles = [
