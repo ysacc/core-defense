@@ -22,7 +22,7 @@ test('maps legacy directory pages and special static HTML routes', async () => {
     },
     { source: '/invite/', destination: '/invite.html' },
     { source: '/overdrive/', destination: '/overdrive.html' },
-    { source: '/:section((?!api(?:/|$)|identity(?:/|$))[^/]+?)/:segments*/', destination: '/:section/:segments*/index.html' },
+    { source: '/:section((?!api(?:/|$)|identity(?:/|$)|tv(?:/|$))[^/]+?)/:segments*/', destination: '/:section/:segments*/index.html' },
   ]);
 });
 
