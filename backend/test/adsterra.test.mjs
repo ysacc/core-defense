@@ -44,7 +44,7 @@ test('a single sandboxed frame is sized for the available space', () => {
     const mobile = adsterraFrame({ compact, wide }, 320);
     const desktop = adsterraFrame({ compact, wide }, 800);
     assert.deepEqual([mobile.width, mobile.height, desktop.width, desktop.height], [300, 250, 468, 60]);
-    assert.equal(desktop.sandbox, 'allow-scripts');
+    assert.equal(desktop.sandbox, 'allow-scripts allow-popups');
     assert.match(mobile.srcdoc, new RegExp('https://bauval.org/22/' + compact));
     assert.match(desktop.srcdoc, new RegExp('https://bauval.org/22/' + wide));
   } finally {
