@@ -1,4 +1,4 @@
-import { gamePagePromotion } from '../game-page-promotion.mjs';
+import { gamePagePromotion } from '../../game-page-promotion.mjs';
 
 export default function NotFound() {
   return <main style={{maxWidth:'44rem', margin:'4rem auto', padding:'0 1rem'}}>
