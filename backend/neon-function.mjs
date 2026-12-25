@@ -1,4 +1,6 @@
 import pg from 'pg';
+import { parseTriggerDelivery } from '@neon/functions/triggers';
+import { syncNexoTv } from './nexotv-sync.mjs';
 import {identityProxy} from './identity-proxy.mjs';
 import { createApp } from './app.mjs';
 import {adsterraConfig,displayConfig} from './monetization.mjs';
@@ -21,6 +23,19 @@ const forwardIdentity=identityProxy(authUrl,process.env.APP_ORIGIN || 'https://g
 export default {
   async fetch(request) {
     const url = new URL(request.url);
+    if (url.pathname === '/internal/nexotv/sync' && request.method === 'POST') {
+      const delivery = await parseTriggerDelivery(request);
+      if (!delivery.ok || delivery.invocation.trigger.type !== 'schedule' ||
+          delivery.invocation.trigger.name !== 'nexotv-youtube-sync') {
+        return Response.json({ error: 'invalid_trigger' }, { status: 401 });
+      }
+      try {
+        return Response.json(await syncNexoTv(pool));
+      } catch {
+        console.error('NexoTV YouTube synchronization failed');
+        return Response.json({ error: 'sync_failed' }, { status: 502 });
+      }
+    }
     const headers = Object.fromEntries(request.headers);
     delete headers['transfer-encoding'];
     delete headers['content-length'];
