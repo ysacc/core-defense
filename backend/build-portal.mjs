@@ -350,7 +350,7 @@ ${contents}</main>${showKofi?'<script defer src="/kofi-widget.js"></script>':''}
     const file = path.slice(1)+'index.html';
     await writeFile(new URL(file,destination),layout(item.title,item.description,contents,embedded?new URL(item.url).origin:''));
     const image = partnerCover(item) ?? '/art/overdrive-hero.webp';
-    await metadata(file,path,item.title+' | Arcade Nexus',item.description,image,
+    await metadata(file,path,item.title+(embedded?' - Juega online | NexoDistrito':' - Información del juego | NexoDistrito'),item.description,image,
       {'@context':'https://schema.org','@type':'VideoGame',name:item.title,description:item.description,
        url:origin+path,image:new URL(image,origin).href,gamePlatform:'Web browser'});
   }
