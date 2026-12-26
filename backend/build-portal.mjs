@@ -475,7 +475,7 @@ const pilotNoIndex = process.env.PUBLIC_ROBOTS_NOINDEX==='1';
 async function writeCrawlFiles(directory, siteOrigin, paths) {
   const xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
     [...new Set(paths)].map(path=>'<url><loc>'+escape(new URL(path,siteOrigin).href)+'</loc></url>').join('')+'</urlset>';
-  const robots = 'User-agent: *\nAllow: /api/v1/anime/\nAllow: /api/games\nAllow: /api/categories\nDisallow: /api/\nDisallow: /identity/\nDisallow: /admin/\nDisallow: /cuenta/\n'+
+  const robots = 'User-agent: *\nAllow: /api/v1/anime/\nAllow: /api/games\nAllow: /api/categories\nAllow: /api/activity/popular\nDisallow: /api/\nDisallow: /identity/\nDisallow: /admin/\nDisallow: /cuenta/\n'+
     (pilotNoIndex?'':'Sitemap: '+siteOrigin+'/sitemap.xml\n');
   await writeFile(new URL(directory+'sitemap.xml',destination),xml);
   await writeFile(new URL(directory+'robots.txt',destination),robots);
