@@ -333,6 +333,14 @@ async function get(path) {
   if (!response.ok) throw new Error('request_failed');
   return response.json();
 }
+let catalogRenderFrame = 0;
+function scheduleCatalogRender() {
+  if (catalogRenderFrame) return;
+  catalogRenderFrame = requestAnimationFrame(() => {
+    catalogRenderFrame = 0;
+    render();
+  });
+}
 get('/api/games').then(items => {
   if (!Array.isArray(items)) throw new Error('invalid_catalog');
   const urls=new Set(), slugs=new Set();
@@ -342,10 +350,10 @@ get('/api/games').then(items => {
     slugs.add(game.slug);
     return true;
   }));
-  render();
-}).catch(render);
+  scheduleCatalogRender();
+}).catch(()=>{});
 get('/api/categories').then(items => { for (const {slug,name} of items) genres.set(slug,name); renderCategories(); }).catch(() => {});
-get('/api/activity/popular').then(items => { popularity = new Map(items.map(row => [row.game_slug, Number(row.plays)])); if (filter === 'popular' || filter === 'all') render(); }).catch(() => {});
+get('/api/activity/popular').then(items => { popularity = new Map(items.map(row => [row.game_slug, Number(row.plays)])); if (filter === 'popular' || filter === 'all') scheduleCatalogRender(); }).catch(() => {});
 import('/nexus-auth.mjs').then(async client => {
   if (!await client.session()) return;
   const [synced,profile]=await Promise.all([client.api('/me/favorites').catch(()=>[]),client.api('/me').catch(()=>null)]);
