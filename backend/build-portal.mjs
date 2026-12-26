@@ -238,7 +238,14 @@ const paginateList = (markup, length, size, heading) => length <= size ? markup 
   `<div data-list-page-size="${size}">${markup}<nav class="list-pagination" aria-labelledby="${heading}" hidden>
     <button type="button">Anterior</button><span role="status"></span><button type="button">Siguiente</button>
   </nav></div><script type="module" src="${listPaginationScript}"></script>`;
-const categoryLinks = categories.map(category =>
+const partnerDiscoveryCategories = [
+  {slug:'carreras',name:'Carreras',description:'Explora juegos de carreras online: supera obstáculos, controla la velocidad y mejora tus tiempos desde el navegador.'},
+  {slug:'accion',name:'Acción',description:'Descubre juegos de acción online y pon a prueba tus reflejos en desafíos de combate y habilidad.'},
+  {slug:'simulacion',name:'Simulación',description:'Explora juegos de simulación online, desde conducir vehículos hasta gestionar mundos virtuales.'},
+  {slug:'deportes',name:'Deportes',description:'Encuentra juegos de deportes online y practica tus habilidades en desafíos deportivos desde el navegador.'},
+].filter(category => externalGames.some(item => item.mode==='embed' && partnerCategory(item)===category.name));
+const discoveryCategories = [...categories,...partnerDiscoveryCategories];
+const categoryLinks = discoveryCategories.map(category =>
   '<li><a href="' + categoryPath(category) + '">' + escape(category.name) + '</a></li>'
 ).join('');
 for (const game of games) {
@@ -254,9 +261,11 @@ for (const game of games) {
     categoryPath(category) + '">Explorar juegos de ' + escape(category.name.toLowerCase()) + '</a></p>' + more + '</section>';
   await writeFile(entry,html.replace('</main>',section+'</main>'));
 }
-for (const category of categories) {
+for (const category of discoveryCategories) {
   const path = categoryPath(category);
-  const entries = games.filter(game => game.category === category.name);
+  const ownEntries = games.filter(game => game.category === category.name);
+  const partnerEntries = externalGames.filter(item => item.mode==='embed' && partnerCategory(item)===category.name);
+  const entries = [...ownEntries,...partnerEntries.map(item=>({url:partnerPath(item),title:item.title,desc:item.description}))];
   const title = 'Juegos de ' + category.name.toLowerCase() + ' gratis';
   const file = path.slice(1)+'index.html';
   await mkdir(new URL(path.slice(1),destination),{recursive:true});
@@ -266,7 +275,7 @@ for (const category of categories) {
 <body><main class="page"><nav aria-label="Ruta"><a href="/">Arcade Nexus</a> › ${escape(category.name)}</nav>
 <h1 id="category-games-title" tabindex="-1">${escape(title)}</h1><p>${escape(category.description)}</p>${paginateList(gameList(entries),entries.length,12,"category-games-title")}
 <nav aria-label="Otras categorías"><h2>Más categorías</h2><ul>${categoryLinks}</ul></nav></main><script defer src="/kofi-widget.js"></script></body></html>`);
-  await metadata(file,path,title+' online | NexoDistrito',category.description,'/art/'+entries[0].id+'.webp',{
+  await metadata(file,path,title+' online | NexoDistrito',category.description,(ownEntries.length?'/art/'+ownEntries[0].id+'.webp':partnerCover(partnerEntries[0])??'/art/overdrive-hero.webp'),{
     '@context':'https://schema.org','@type':'CollectionPage',name:title,url:origin+path,
   });
 }
@@ -406,7 +415,7 @@ const initialChips = ['Todos los juegos',...new Set([...games.map(game=>game.cat
   .map((title,i)=>`<button type="button" aria-pressed="${i===0}">${escape(title)}</button>`).join('');
 const gamingPages = ['index.html','multiplayer/index.html','rankings/index.html','desafio/index.html','tienda/index.html',
   ...games.map(game=>'juegos/'+game.id+'/index.html'),
-  ...categories.map(category=>categoryPath(category).slice(1)+'index.html'),
+  ...discoveryCategories.map(category=>categoryPath(category).slice(1)+'index.html'),
   ...(externalGames.length ? ['colaboradores/index.html'] : [])];
 for (const path of gamingPages) {
   const file = new URL(path,destination);
@@ -470,7 +479,7 @@ async function installSharedUi(directory) {
   }
 }
 await installSharedUi(destination);
-const urls = ['/',...(externalGames.length?['/colaboradores/',...externalGames.map(x=>'/colaboradores/'+x.slug+'/')]:[]),...categories.map(categoryPath),...games.map(game=>game.url),'/acerca/','/desafio/','/rankings/','/tienda/','/multiplayer/','/chat/','/privacidad/','/terminos/'];
+const urls = ['/',...(externalGames.length?['/colaboradores/',...externalGames.map(x=>'/colaboradores/'+x.slug+'/')]:[]),...discoveryCategories.map(categoryPath),...games.map(game=>game.url),'/acerca/','/desafio/','/rankings/','/tienda/','/multiplayer/','/chat/','/privacidad/','/terminos/'];
 const pilotNoIndex = process.env.PUBLIC_ROBOTS_NOINDEX==='1';
 async function writeCrawlFiles(directory, siteOrigin, paths) {
   const xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
@@ -506,7 +515,7 @@ districtHash.update(districtTemplate);
 await writeFile(districtWorker,districtTemplate.replace('__VERSION__',districtHash.digest('hex').slice(0,16))
   .replace('__PUBLIC_PATHS__',JSON.stringify(districtPaths)));
 
-const offline = ['/',...(partnerStyle?[partnerStyle,...externalGames.map(partnerCover).filter(cover => cover?.startsWith('/'))]:[]),...categories.map(categoryPath), '/offline.html','/rankings/',rankingPage,'/desafio/','/desafio/missions.mjs','/controls.css','/overdrive.html','/chess-pro/','/zombie-siege/',commonPortalScript,
+const offline = ['/',...(partnerStyle?[partnerStyle,...externalGames.map(partnerCover).filter(cover => cover?.startsWith('/'))]:[]),...discoveryCategories.map(categoryPath), '/offline.html','/rankings/',rankingPage,'/desafio/','/desafio/missions.mjs','/controls.css','/overdrive.html','/chess-pro/','/zombie-siege/',commonPortalScript,
   '/chess-classic.mjs',roomClient,...Object.values(lobbyAssets),'/multiplayer/grid.css','/multiplayer/grid-rules.mjs','/chess-pro/rules.mjs',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),
   siegeArt,'/arena3d.js','/vendor/three.module.js',
   catalog,catalogData,listPaginationScript,'/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',
