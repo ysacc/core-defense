@@ -421,15 +421,15 @@ const creatorTile = `<template id="creator-tile">${creatorCard}</template>`;
 const initialGames = [...games.map(game=>({
   slug:game.id, title:game.title, url:game.url, categoryName:game.category, cover:covers[game.id],
 })),...partnerTiles].sort((a,b)=>a.title.localeCompare(b.title,'es',{numeric:true}));
-const coverImage = game => game.cover
-  ? `<img src="${escape(game.cover)}" alt="" width="512" height="320" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : '';
+const coverImage = (game, priority = false) => game.cover
+  ? `<img src="${escape(game.cover)}" alt="" width="512" height="320" ${priority ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async" referrerpolicy="no-referrer">` : '';
 const initialTiles = initialGames.slice(0,catalogPageSize).map(game=>`<article class="tile"><a href="${escape(game.url)}">
   <figure>${coverImage(game)}</figure><div class="tile-copy">
   <small>${escape(game.categoryName)}</small>
   <h3>${escape(game.title)}</h3></div></a></article>`);
 initialTiles.splice(5,0,creatorCard);
 const initialSpotlight = featuredSlugs.map(slug=>initialGames.find(game=>game.slug===slug)).filter(Boolean).slice(0,4)
-  .map(game=>`<a class="discovery-cover" href="${escape(game.url)}">${coverImage(game)}<span>${escape(game.title)}</span></a>`).join('');
+  .map((game,index)=>`<a class="discovery-cover" href="${escape(game.url)}">${coverImage(game,index===0)}<span>${escape(game.title)}</span></a>`).join('');
 const initialChips = ['Todos los juegos',...new Set([...games.map(game=>game.category),...partnerTiles.map(game=>game.categoryName)])]
   .map((title,i)=>`<button type="button" aria-pressed="${i===0}">${escape(title)}</button>`).join('');
 const gamingPages = ['index.html','multiplayer/index.html','rankings/index.html','desafio/index.html','tienda/index.html',
