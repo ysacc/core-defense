@@ -613,9 +613,10 @@
     renderAccount();
     void refreshSession();
   }
-  window.addEventListener('pageshow',()=>{
+  window.addEventListener('pageshow',event=>{
     syncConsent();
-    void refreshSession();
+    // Initial navigation already checks the session above. Refresh on BFCache restore.
+    if (event.persisted) void refreshSession();
   });
   window.addEventListener('focus',syncConsent);
   document.addEventListener('visibilitychange',()=>{
