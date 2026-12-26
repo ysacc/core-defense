@@ -322,10 +322,12 @@ ${contents}</main>${showKofi?'<script defer src="/kofi-widget.js"></script>':''}
   for (const item of externalGames) {
     const path = partnerPath(item);
     const embedded = item.mode==='embed';
+    const discoveryCategory = discoveryCategories.find(category => category.name===partnerCategory(item));
+    const categoryLink = discoveryCategory ? `<p><a href="${categoryPath(discoveryCategory)}">Más juegos de ${escape(discoveryCategory.name.toLowerCase())} online</a></p>` : '';
     const title = escape(item.title);
     const description = escape(item.description);
     const related = externalGames.filter(game=>game!==item && game.provider===item.provider && game.mode==='embed')
-      .sort((a,b)=>Number(playgamaGenres[b.slug]===playgamaGenres[item.slug])-Number(playgamaGenres[a.slug]===playgamaGenres[item.slug]))
+      .sort((a,b)=>Number(partnerCategory(b)===partnerCategory(item))-Number(partnerCategory(a)===partnerCategory(item)))
       .slice(0,12);
     const contents = embedded ? `<header class="partner-site-header">
   <a class="partner-site-brand" href="/" aria-label="Arcade Nexus">✦ <span>Arcade Nexus</span></a>
@@ -347,7 +349,7 @@ ${contents}</main>${showKofi?'<script defer src="/kofi-widget.js"></script>':''}
   </section>
 </section>
 <section class="game-tips partner-info" aria-label="Información del juego">
-  <h2>Sobre el juego</h2><p class="partner-game-description">${description}</p><p class="partner-attribution">Juego integrado y atribuido a ${escape(item.name)}.</p>
+  <h2>Sobre el juego</h2><p class="partner-game-description">${description}</p>${categoryLink}<p class="partner-attribution">Juego integrado y atribuido a ${escape(item.name)}.</p>
   ${related.length?`<h2 id="partner-related-title" tabindex="-1">Juegos relacionados</h2>${paginateList(`<ul>${related.map(game=>`<li><a href="${partnerPath(game)}">${escape(game.title)}</a></li>`).join('')}</ul>`,related.length,3,"partner-related-title")}`:''}
 </section>
 <script type="module" src="${partnerPlayer}"></script>`
