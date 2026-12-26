@@ -277,6 +277,14 @@ for (const category of discoveryCategories) {
 <nav aria-label="Otras categorías"><h2>Más categorías</h2><ul>${categoryLinks}</ul></nav></main><script defer src="/kofi-widget.js"></script></body></html>`);
   await metadata(file,path,title+' online | NexoDistrito',category.description,(ownEntries.length?'/art/'+ownEntries[0].id+'.webp':partnerCover(partnerEntries[0])??'/art/overdrive-hero.webp'),{
     '@context':'https://schema.org','@type':'CollectionPage',name:title,url:origin+path,
+    description:category.description,
+    breadcrumb:{'@type':'BreadcrumbList',itemListElement:[
+      {'@type':'ListItem',position:1,name:'Arcade Nexus',item:origin+'/'},
+      {'@type':'ListItem',position:2,name:category.name,item:origin+path},
+    ]},
+    mainEntity:{'@type':'ItemList',numberOfItems:entries.length,itemListElement:entries.map((game,index)=>({
+      '@type':'ListItem',position:index+1,name:game.title,url:new URL(game.url,origin).href,
+    }))},
   });
 }
 
