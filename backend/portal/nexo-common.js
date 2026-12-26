@@ -16,6 +16,27 @@
     'https://news.nexodistrito.lat',
     'https://wikigames.nexodistrito.lat',
   ]);
+  // Preserve card dimensions when a third-party Playgama cover fails.
+  if (location.origin === gamesOrigin) {
+    const recoverCover = image => {
+      if (!(image instanceof HTMLImageElement)) return;
+      const source = image.currentSrc || image.src;
+      if (!source.startsWith('https://static.playgama.com/')) return;
+      image.removeAttribute('srcset');
+      image.src = '/art/nexo-icon.png';
+    };
+    document.addEventListener('error', event => recoverCover(event.target), true);
+    const recoverLoadedCovers = () => {
+      document.querySelectorAll('img').forEach(image => {
+        if (image.complete && image.naturalWidth === 0) recoverCover(image);
+      });
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', recoverLoadedCovers, {once:true});
+    } else {
+      recoverLoadedCovers();
+    }
+  }
   const style = document.createElement('style');
   style.textContent = `
     .nexo-account{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
