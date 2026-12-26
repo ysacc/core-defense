@@ -219,10 +219,18 @@ await metadata('index.html','/',arcadeTitle,arcadeDescription,'/art/overdrive-he
   {'@context':'https://schema.org','@type':'WebSite',name:'NexoDistrito Games',alternateName:'Arcade Nexus',url:origin+'/',inLanguage:'es'},adVerification?.meta);
 const sellerRecords = publisherAdsTxt(adVerification,origin);
 if (sellerRecords) await writeFile(new URL('ads.txt',destination),sellerRecords);
+const gameSearchDescriptions = {
+  sudoku:'Juega Sudoku online gratis desde tu navegador. Completa filas, columnas y bloques de 3 × 3 sin repetir números y practica tu razonamiento lógico.',
+  buscaminas:'Juega Buscaminas online gratis sin descargar. Descubre las casillas seguras, interpreta las pistas numéricas y marca las minas del tablero.',
+  '2048':'Juega 2048 online gratis. Desliza y combina fichas del mismo valor para alcanzar 2048 y continúa tu tablero desde el mismo navegador.',
+  'ajedrez-clasico':'Juega ajedrez clásico online gratis desde el navegador. Desarrolla tus piezas, protege al rey y busca el jaque mate.',
+  snake:'Juega Snake online gratis sin descargar. Recoge frutas, evita los bordes y tu propia cola, y practica en distintas velocidades.',
+};
 for (const game of games) {
   const media = '/art/'+game.id+'.webp';
-  await metadata('juegos/'+game.id+'/index.html',game.url,game.title+' - Juega online gratis | NexoDistrito',game.desc,media,
-    {'@context':'https://schema.org','@type':'VideoGame',name:game.title,description:game.desc,
+  const searchDescription = gameSearchDescriptions[game.id] ?? game.desc;
+  await metadata('juegos/'+game.id+'/index.html',game.url,game.title+' - Juega online gratis | NexoDistrito',searchDescription,media,
+    {'@context':'https://schema.org','@type':'VideoGame',name:game.title,description:searchDescription,
       url:origin+game.url,image:origin+media,genre:game.category,gamePlatform:'Web browser',isAccessibleForFree:true},
     `<link rel="stylesheet" href="${gameStyle}"><link rel="stylesheet" href="${controlsStyle}"><link rel="stylesheet" href="${rankingStyle}"><meta name="theme-color" content="#11111b">`);
   const location = new URL('juegos/'+game.id+'/index.html',destination);
