@@ -314,10 +314,10 @@ ${frameOrigin?`<link rel="stylesheet" href="${gameStyle}">`:''}<link rel="styles
 ${frameOrigin?`<meta http-equiv="Content-Security-Policy" content="frame-src ${frameOrigin}; object-src 'none'; base-uri 'none'">`:''}</head><body${frameOrigin?' class="partner-play"':''}><main class="${frameOrigin?'page nexus-play-page partner-workspace':'page partner-page'}">
 ${contents}</main>${showKofi?'<script defer src="/kofi-widget.js"></script>':''}</body></html>`;
   const title = 'Juegos asociados';
-  const description = 'Descubre juegos de editores asociados en Arcade Nexus.';
+  const description = 'Descubre juegos online de editores asociados en NexoDistrito. Explora carreras, acción, estrategia y otros géneros disponibles en el catálogo.';
   await writeFile(new URL('colaboradores/index.html',destination),layout(title,description,
-    `<a href="/">← Arcade Nexus</a><h1 id="partner-games-title" tabindex="-1">${title}</h1>${paginateList(`<ul class="partner-list">${partnerCards()}</ul>`,externalGames.length,catalogPageSize,"partner-games-title")}`,'',true));
-  await metadata('colaboradores/index.html','/colaboradores/',title,description,'/art/overdrive-hero.webp',
+    `<a href="/">← Arcade Nexus</a><h1 id="partner-games-title" tabindex="-1">${title}</h1>${paginateList(`<ul class="partner-list">${partnerCards()}</ul>`,externalGames.length,catalogPageSize,"partner-games-title")}<nav aria-label="Categorías de juegos"><h2>Explorar por categoría</h2><ul>${categoryLinks}</ul></nav>`,'',true));
+  await metadata('colaboradores/index.html','/colaboradores/','Juegos Online de Editores Asociados | NexoDistrito',description,'/art/overdrive-hero.webp',
     {'@context':'https://schema.org','@type':'CollectionPage',name:title,url:origin+'/colaboradores/'});
   for (const item of externalGames) {
     const path = partnerPath(item);
