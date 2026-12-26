@@ -1,8 +1,8 @@
 export const categories = [
-  { slug:'arcade', name:'Arcade', description:'Pon a prueba tus reflejos. En Snake anticipas las curvas y en Space Survivor esquivas asteroides mientras aumenta la velocidad.' },
-  { slug:'logica', name:'Lógica', description:'Combina fichas, descifra pistas o completa un tablero a tu ritmo. Elige entre rompecabezas de números, memoria, palabras y cartas.' },
-  { slug:'estrategia', name:'Estrategia', description:'Planifica antes de actuar. Defiende un reactor, juega contra la IA o decide qué inversión hacer crecer en Idle Business.' },
-  { slug:'supervivencia', name:'Supervivencia', description:'Organiza tu defensa en Zombie Siege y resiste oleadas de zombis. Elige bien cuándo gastar tus monedas entre carriles.' },
+  { slug:'arcade', name:'Arcade', description:'Juega gratis a juegos arcade online sin descargar. Pon a prueba tus reflejos con Snake, donde anticipas las curvas, o Space Survivor, donde esquivas asteroides mientras aumenta la velocidad.' },
+  { slug:'logica', name:'Lógica', description:'Descubre juegos de lógica y rompecabezas gratis online: Sudoku, 2048, Buscaminas, memoria y cartas. Combina fichas, descifra pistas o completa un tablero a tu ritmo desde el navegador.' },
+  { slug:'estrategia', name:'Estrategia', description:'Explora juegos de estrategia gratis online. Planifica tus movimientos en el ajedrez, construye defensas para proteger un reactor en Overdrive o administra tus inversiones en Idle Business.' },
+  { slug:'supervivencia', name:'Supervivencia', description:'Juega a juegos de supervivencia online gratis. Organiza tu defensa en Zombie Siege, resiste oleadas de zombis y decide cuándo gastar tus monedas entre carriles para mantener tus defensas activas.' },
 ];
 
 export const gameTips = {
