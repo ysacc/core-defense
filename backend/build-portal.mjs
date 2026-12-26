@@ -213,15 +213,15 @@ const districtTitle = 'NexoDistrito | Juegos gratis, anime, manga y noticias';
 const districtDescription = 'Juega gratis en Arcade Nexus, descubre anime, explora manga y manhwa, y consulta noticias y guías de videojuegos.';
 await metadata('inicio/index.html','/',districtTitle,districtDescription,'/art/overdrive-hero.webp',
   {'@context':'https://schema.org','@type':'WebSite',name:'NexoDistrito',url:districtOrigin+'/',inLanguage:'es'},'',districtOrigin);
-const arcadeTitle = 'Juegos gratis online sin descargar | Arcade Nexus';
-const arcadeDescription = 'Juega gratis desde tu navegador. Explora juegos de arcade, lógica, estrategia, supervivencia y multijugador en Arcade Nexus.';
+const arcadeTitle = 'Juegos Online Gratis sin Descargar | NexoDistrito';
+const arcadeDescription = 'Juega online gratis y sin descargar en NexoDistrito. Descubre juegos de arcade, lógica, estrategia, supervivencia y multijugador desde tu navegador.';
 await metadata('index.html','/',arcadeTitle,arcadeDescription,'/art/overdrive-hero.webp',
-  {'@context':'https://schema.org','@type':'WebSite',name:'Arcade Nexus',url:origin+'/',inLanguage:'es'},adVerification?.meta);
+  {'@context':'https://schema.org','@type':'WebSite',name:'NexoDistrito Games',alternateName:'Arcade Nexus',url:origin+'/',inLanguage:'es'},adVerification?.meta);
 const sellerRecords = publisherAdsTxt(adVerification,origin);
 if (sellerRecords) await writeFile(new URL('ads.txt',destination),sellerRecords);
 for (const game of games) {
   const media = '/art/'+game.id+'.webp';
-  await metadata('juegos/'+game.id+'/index.html',game.url,game.title+' | Arcade Nexus',game.desc,media,
+  await metadata('juegos/'+game.id+'/index.html',game.url,game.title+' - Juega online gratis | NexoDistrito',game.desc,media,
     {'@context':'https://schema.org','@type':'VideoGame',name:game.title,description:game.desc,
       url:origin+game.url,image:origin+media,genre:game.category,gamePlatform:'Web browser',isAccessibleForFree:true},
     `<link rel="stylesheet" href="${gameStyle}"><link rel="stylesheet" href="${controlsStyle}"><link rel="stylesheet" href="${rankingStyle}"><meta name="theme-color" content="#11111b">`);
@@ -266,7 +266,7 @@ for (const category of categories) {
 <body><main class="page"><nav aria-label="Ruta"><a href="/">Arcade Nexus</a> › ${escape(category.name)}</nav>
 <h1 id="category-games-title" tabindex="-1">${escape(title)}</h1><p>${escape(category.description)}</p>${paginateList(gameList(entries),entries.length,12,"category-games-title")}
 <nav aria-label="Otras categorías"><h2>Más categorías</h2><ul>${categoryLinks}</ul></nav></main><script defer src="/kofi-widget.js"></script></body></html>`);
-  await metadata(file,path,title,category.description,'/art/'+entries[0].id+'.webp',{
+  await metadata(file,path,title+' online | NexoDistrito',category.description,'/art/'+entries[0].id+'.webp',{
     '@context':'https://schema.org','@type':'CollectionPage',name:title,url:origin+path,
   });
 }
