@@ -245,6 +245,7 @@ const partnerDiscoveryCategories = [
   {slug:'deportes',name:'Deportes',description:'Encuentra juegos de deportes online y practica tus habilidades en desafíos deportivos desde el navegador.'},
 ].filter(category => externalGames.some(item => item.mode==='embed' && partnerCategory(item)===category.name));
 const discoveryCategories = [...categories,...partnerDiscoveryCategories];
+const editorialLinks = '<nav aria-label="Recursos de videojuegos"><h2>Guías y noticias</h2><ul><li><a href="https://wikigames.nexodistrito.lat/">Guías de videojuegos en WikiGames</a></li><li><a href="https://news.nexodistrito.lat/">Noticias de NexoDistrito</a></li></ul></nav>';
 const categoryLinks = discoveryCategories.map(category =>
   '<li><a href="' + categoryPath(category) + '">' + escape(category.name) + '</a></li>'
 ).join('');
@@ -258,7 +259,7 @@ for (const game of games) {
   const html = await readFile(entry,'utf8');
   const section = '<section class="game-tips" aria-labelledby="game-tips"><h2 id="game-tips">Consejos para jugar</h2><ol>' +
     tips.map(tip => '<li>'+escape(tip)+'</li>').join('') + '</ol><p><a href="' +
-    categoryPath(category) + '">Explorar juegos de ' + escape(category.name.toLowerCase()) + '</a></p>' + more + '</section>';
+    categoryPath(category) + '">Explorar juegos de ' + escape(category.name.toLowerCase()) + '</a></p>' + more + editorialLinks + '</section>';
   await writeFile(entry,html.replace('</main>',section+'</main>'));
 }
 for (const category of discoveryCategories) {
