@@ -213,8 +213,8 @@ const districtTitle = 'NexoDistrito | Juegos gratis, anime, manga y noticias';
 const districtDescription = 'Juega gratis en Arcade Nexus, descubre anime, explora manga y manhwa, y consulta noticias y guías de videojuegos.';
 await metadata('inicio/index.html','/',districtTitle,districtDescription,'/art/overdrive-hero.webp',
   {'@context':'https://schema.org','@type':'WebSite',name:'NexoDistrito',url:districtOrigin+'/',inLanguage:'es'},'',districtOrigin);
-const arcadeTitle = 'Juegos Online Gratis sin Descargar | NexoDistrito';
-const arcadeDescription = 'Juega online gratis y sin descargar en NexoDistrito. Descubre juegos de arcade, lógica, estrategia, supervivencia y multijugador desde tu navegador.';
+const arcadeTitle = 'Juegos en Línea Gratis sin Descargar | NexoDistrito';
+const arcadeDescription = 'Juega en línea gratis y sin descargar en NexoDistrito. Explora minijuegos, juegos de lógica, estrategia, arcade y supervivencia directamente desde tu navegador.';
 await metadata('index.html','/',arcadeTitle,arcadeDescription,'/art/overdrive-hero.webp',
   {'@context':'https://schema.org','@type':'WebSite',name:'NexoDistrito Games',alternateName:'Arcade Nexus',url:origin+'/',inLanguage:'es'},adVerification?.meta);
 const sellerRecords = publisherAdsTxt(adVerification,origin);
