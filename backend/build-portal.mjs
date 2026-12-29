@@ -517,6 +517,26 @@ async function writeCrawlFiles(directory, siteOrigin, paths) {
   await writeFile(new URL(directory+'robots.txt',destination),robots);
 }
 await writeCrawlFiles('',origin,urls);
+// Keep the existing submitted sitemap intact; supplemental disjoint maps
+// let Search Console report discovery separately for each catalog segment.
+const ownGamePaths = games.map(game=>game.url);
+const partnerGamePaths = externalGames.map(item=>partnerPath(item));
+const segmented = [
+  ['sitemap-juegos-propios.xml',ownGamePaths],
+  ['sitemap-colaboradores.xml',partnerGamePaths],
+  ['sitemap-categorias.xml',discoveryCategories.map(categoryPath)],
+];
+for (const [filename,paths] of segmented) {
+  if (!paths.length) continue;
+  const xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
+    [...new Set(paths)].map(path=>'<url><loc>'+escape(new URL(path,origin).href)+'</loc></url>').join('')+'</urlset>';
+  await writeFile(new URL(filename,destination),xml);
+}
+if (!pilotNoIndex) {
+  const robotsFile = new URL('robots.txt',destination);
+  const robots = await readFile(robotsFile,'utf8');
+  await writeFile(robotsFile,robots+segmented.filter(([,paths])=>paths.length).map(([filename])=>'Sitemap: '+origin+'/'+filename+'\n').join(''));
+}
 await writeCrawlFiles('inicio/',districtOrigin,['/']);
 if(pilotNoIndex){
   for(const file of [...new Set([...urls.map(path=>path.slice(1)+'index.html'),...gamingPages,'inicio/index.html','apoya/index.html','admin/index.html','cuenta/index.html','invite.html','overdrive.html','chess-pro/index.html','zombie-siege/index.html'])]){
