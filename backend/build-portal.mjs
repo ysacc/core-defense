@@ -252,7 +252,13 @@ const partnerDiscoveryCategories = [
   {slug:'simulacion',name:'Simulación',description:'Explora juegos de simulación online, desde conducir vehículos hasta gestionar mundos virtuales.'},
   {slug:'deportes',name:'Deportes',description:'Encuentra juegos de deportes online y practica tus habilidades en desafíos deportivos desde el navegador.'},
 ].filter(category => externalGames.some(item => item.mode==='embed' && partnerCategory(item)===category.name));
-const discoveryCategories = [...categories,...partnerDiscoveryCategories];
+const defenseCategory = {
+  slug:'defensa-de-torres',name:'Defensa de torres',
+  description:'Juega a juegos de defensa de torres online gratis. En Core Defense Overdrive construye y fusiona torres para detener oleadas; en Zombie Siege combina barricadas y armas a distancia para defender tu carril.',
+  gameIds:['overdrive','zombie-siege'],
+  guide:'Empieza por proteger los puntos donde los enemigos permanecen más tiempo al alcance de tus defensas. Reserva recursos para reforzar los tramos débiles entre oleadas. En Overdrive puedes fusionar torres del mismo tipo y nivel; en Zombie Siege debes equilibrar las barricadas con las armas laterales.',
+};
+const discoveryCategories = [...categories,...partnerDiscoveryCategories,...(defenseCategory.gameIds.every(id=>games.some(game=>game.id===id))?[defenseCategory]:[])];
 const editorialLinks = '<nav aria-label="Recursos de videojuegos"><h2>Guías y noticias</h2><ul><li><a href="https://wikigames.nexodistrito.lat/">Guías de videojuegos en WikiGames</a></li><li><a href="https://news.nexodistrito.lat/">Noticias de NexoDistrito</a></li></ul></nav>';
 const categoryLinks = discoveryCategories.map(category =>
   '<li><a href="' + categoryPath(category) + '">' + escape(category.name) + '</a></li>'
@@ -272,7 +278,7 @@ for (const game of games) {
 }
 for (const category of discoveryCategories) {
   const path = categoryPath(category);
-  const ownEntries = games.filter(game => game.category === category.name);
+  const ownEntries = games.filter(game => category.gameIds ? category.gameIds.includes(game.id) : game.category === category.name);
   const partnerEntries = externalGames.filter(item => item.mode==='embed' && partnerCategory(item)===category.name);
   const entries = [...ownEntries,...partnerEntries.map(item=>({url:partnerPath(item),title:item.title,desc:item.description}))];
   const title = 'Juegos de ' + category.name.toLowerCase() + ' gratis';
@@ -283,6 +289,7 @@ for (const category of discoveryCategories) {
 <meta name="description" content="${escape(category.description)}"><link rel="stylesheet" href="/portal.css"></head>
 <body><main class="page"><nav aria-label="Ruta"><a href="/">Arcade Nexus</a> › ${escape(category.name)}</nav>
 <h1 id="category-games-title" tabindex="-1">${escape(title)}</h1><p>${escape(category.description)}</p>${paginateList(gameList(entries),entries.length,12,"category-games-title")}
+${category.guide?`<section><h2>Cómo jugar a juegos de ${escape(category.name.toLowerCase())}</h2><p>${escape(category.guide)}</p></section>`:""}
 <nav aria-label="Otras categorías"><h2>Más categorías</h2><ul>${categoryLinks}</ul></nav></main><script defer src="/kofi-widget.js"></script></body></html>`);
   await metadata(file,path,title+' online | NexoDistrito',category.description,(ownEntries.length?'/art/'+ownEntries[0].id+'.webp':partnerCover(partnerEntries[0])??'/art/overdrive-hero.webp'),{
     '@context':'https://schema.org','@type':'CollectionPage',name:title,url:origin+path,
