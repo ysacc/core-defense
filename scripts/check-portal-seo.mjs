@@ -35,3 +35,34 @@ for (const path of pages) {
   console.log('SEO OK:', path);
 }
 console.log('SEO regression checks passed for '+pages.length+' pages.');
+
+const pageSet = new Set(pages);
+const graph = new Map();
+for (const path of pages) {
+  const html = await read(path.slice(1)+'index.html');
+  const links = new Set();
+  for (const match of html.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"']+)["']/gi)) {
+    let target;
+    try { target = new URL(match[1],origin+path); } catch { continue; }
+    if (target.origin !== origin) continue;
+    const route = target.pathname;
+    if (pageSet.has(route)) links.add(route);
+    else if (/^\/(juegos|categorias|colaboradores)\/[^.]*\/$/.test(route)) {
+      try { await read(route.slice(1)+'index.html'); }
+      catch { assert.fail('Broken catalog link: '+path+' -> '+route); }
+    }
+  }
+  graph.set(path,links);
+}
+const visited = new Set(['/']);
+const queue = ['/'];
+for (let i=0;i<queue.length;i++) {
+  for (const target of graph.get(queue[i])??[]) {
+    if (!visited.has(target)) { visited.add(target); queue.push(target); }
+  }
+}
+const unreachable = pages.filter(path=>!visited.has(path));
+assert.deepEqual(unreachable,[], 'Catalog pages unreachable through static HTML links');
+const originals = pages.filter(path=>path.startsWith('/juegos/'));
+for (const path of originals) assert.ok(graph.get('/').has(path),'Missing direct homepage link: '+path);
+console.log('Static link audit passed: '+visited.size+' reachable catalog pages.');
