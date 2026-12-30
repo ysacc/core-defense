@@ -18,12 +18,11 @@ for(const width of [390,1366]){
     await expect(page.locator('.tile:visible')).toHaveCount(2);
     await page.goto('/roblox/rivals-arena/',{waitUntil:'domcontentloaded'});
     await expect(page.locator('#roblox-play')).toBeHidden();
-    await page.locator('#roblox-age').check();
+    await page.locator('#roblox-age').click();
     await expect(page.locator('#roblox-play')).toHaveAttribute('href',robloxGames[0].playUrl);
     await expect(page.locator('#roblox-play')).toBeVisible();
-    await page.locator('#roblox-age').uncheck();
-    await expect(page.locator('#roblox-play')).toBeHidden();
-    await expect(page.locator('[data-stat="playing"]')).toHaveText('0');
+    await expect(page.locator('#roblox-age')).toBeHidden();
+    await expect(page.getByRole('heading',{name:'Estadísticas públicas'})).toHaveCount(0);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href','https://games.nexodistrito.lat/roblox/rivals-arena/');
     expect(await page.locator('script[type="application/ld+json"]').first().textContent()).toContain('VideoGame');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
