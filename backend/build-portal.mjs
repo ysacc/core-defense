@@ -1,4 +1,6 @@
 import { gamePagePromotion } from '../game-page-promotion.mjs';
+import { buildRoblox } from './build-roblox.mjs';
+import { catalogTiles, robloxGames } from '../roblox/catalog.mjs';
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -23,7 +25,7 @@ const externalGames = partnerCatalog(process.env, [...importedPlaygamaGames,...i
 await rm(destination,{recursive:true,force:true});
 await mkdir(destination,{recursive:true});
 const assets = [
-  'acerca','adsterra.mjs','admin','apoya','art','chat','chess-pro','cuenta','desafio','inicio','juegos','multiplayer','privacidad','rankings','tienda','terminos','zombie-siege',
+  'roblox','acerca','adsterra.mjs','admin','apoya','art','chat','chess-pro','cuenta','desafio','inicio','juegos','multiplayer','privacidad','rankings','tienda','terminos','zombie-siege',
   'avatars.mjs','sidebar-radio.mjs','creator-links.css','hub.css','ranking.mjs','ranking.css','controls.css','invite.html','ad-manager.mjs','ad-display.mjs','arena3d.js','catalog.js','catalog-data.mjs','classic.js','game.js','game-shell.mjs','game-shell.css',
   'game-arcade.mjs','kofi-widget.js','game-progress.mjs','save-2048.mjs','index.html','manifest.webmanifest','map.js','nexus.css','offline.html','overdrive.html',
   'partners.json','sponsor-links.mjs','popunder.mjs','list-pagination.mjs','pilot.mjs','pilot.css','page-ad.css','portal.css','privacy.mjs','pwa.mjs','style.css',
@@ -170,7 +172,7 @@ const arcadeScript = await versionedAsset('/game-arcade.mjs');
 const gameProgress = await versionedAsset('/game-progress.mjs');
 const gameShell = await versionedAsset('/game-shell.mjs',{'./catalog-data.mjs':catalogData,'./ranking.mjs':rankingScript,'./game-arcade.mjs':arcadeScript,'./game-progress.mjs':gameProgress});
 const home = new URL('index.html',destination);
-await writeFile(home,(await readFile(home,'utf8')).replace('/catalog.js',catalog).replace('/sidebar-radio.mjs',radioScript).replace('/nexus.css',catalogStyle).replace('/pwa.mjs',installScript).replace('/ad-display.mjs',displayScript).replace('</head>',`<link rel="stylesheet" href="${controlsStyle}"></head>`));
+await writeFile(home,(await readFile(home,'utf8')).replace('/catalog.js',catalog).replace('/sidebar-radio.mjs',radioScript).replace('/nexus.css',catalogStyle).replace('/pwa.mjs',installScript).replace('/ad-display.mjs',displayScript).replace('</head>',`<link rel="stylesheet" href="${controlsStyle}"><link rel="stylesheet" href="/roblox/style.css"></head>`));
 const privacyPage = new URL('privacidad/index.html', destination);
 await writeFile(privacyPage,(await readFile(privacyPage,'utf8')).replace('/ad-display.mjs',displayScript));
 const hubStyle = await versionedAsset('/hub.css');
@@ -213,6 +215,7 @@ const districtTitle = 'NexoDistrito | Juegos gratis, anime, manga y noticias';
 const districtDescription = 'Juega gratis en Arcade Nexus, descubre anime, explora manga y manhwa, y consulta noticias y guías de videojuegos.';
 await metadata('inicio/index.html','/',districtTitle,districtDescription,'/art/overdrive-hero.webp',
   {'@context':'https://schema.org','@type':'WebSite',name:'NexoDistrito',url:districtOrigin+'/',inLanguage:'es'},'',districtOrigin);
+await buildRoblox({destination,origin,metadata});
 const arcadeTitle = 'Juegos en Línea Gratis sin Descargar | NexoDistrito';
 const arcadeDescription = 'Juega en línea gratis y sin descargar en NexoDistrito. Explora minijuegos, juegos de lógica, estrategia, arcade y supervivencia directamente desde tu navegador.';
 await metadata('index.html','/',arcadeTitle,arcadeDescription,'/art/overdrive-hero.webp',
@@ -427,7 +430,7 @@ const creatorCard = `<article class="creator-tile" aria-label="Shami Gameplays">
 const creatorTile = `<template id="creator-tile">${creatorCard}</template>`;
 const initialGames = [...games.map(game=>({
   slug:game.id, title:game.title, url:game.url, categoryName:game.category, cover:covers[game.id],
-})),...partnerTiles].sort((a,b)=>a.title.localeCompare(b.title,'es',{numeric:true}));
+})),...partnerTiles,...catalogTiles()].sort((a,b)=>a.title.localeCompare(b.title,'es',{numeric:true}));
 const coverImage = (game, priority = false) => game.cover
   ? `<img src="${escape(game.cover)}" alt="" width="512" height="320" ${priority ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async" referrerpolicy="no-referrer">` : '';
 const initialTiles = initialGames.slice(0,catalogPageSize).map(game=>`<article class="tile"><a href="${escape(game.url)}">
@@ -435,7 +438,7 @@ const initialTiles = initialGames.slice(0,catalogPageSize).map(game=>`<article c
   <small>${escape(game.categoryName)}</small>
   <h3>${escape(game.title)}</h3></div></a></article>`);
 initialTiles.splice(5,0,creatorCard);
-const initialSpotlight = featuredSlugs.map(slug=>initialGames.find(game=>game.slug===slug)).filter(Boolean).slice(0,4)
+const initialSpotlight = [...robloxGames.map(game=>game.slug),...featuredSlugs].map(slug=>initialGames.find(game=>game.slug===slug)).filter(Boolean).slice(0,4)
   .map((game,index)=>`<a class="discovery-cover" href="${escape(game.url)}">${coverImage(game,index===0)}<span>${escape(game.title)}</span></a>`).join('');
 const initialChips = ['Todos los juegos',...new Set([...games.map(game=>game.category),...partnerTiles.map(game=>game.categoryName)])]
   .map((title,i)=>`<button type="button" aria-pressed="${i===0}">${escape(title)}</button>`).join('');
@@ -449,7 +452,7 @@ for (const path of gamingPages) {
   let updated = html.replace('<!-- creator-tile -->',creatorTile)
     .replace('<!-- initial-spotlight -->',initialSpotlight).replace('<!-- initial-chips -->',initialChips)
     .replace('<!-- initial-catalog -->',initialTiles.join(''))
-    .replace('<!-- catalog-editorial -->',`<section aria-labelledby="catalog-editorial-title"><h2 id="catalog-editorial-title">Descubre juegos en línea sin descargar</h2><p>Elige un juego del catálogo y abre su ficha para empezar. En NexoDistrito encontrarás clásicos como Sudoku y Buscaminas, además de juegos originales como Core Defense Overdrive.</p><details><summary>Explorar juegos por género</summary><ul>${categoryLinks}</ul></details><details><summary>Todos los juegos propios de NexoDistrito</summary><ul>${games.map(game=>`<li><a href="${escape(game.url)}">${escape(game.title)}</a></li>`).join("")}</ul></details><details><summary>¿Necesito instalar los juegos?</summary><p>Los juegos propios del catálogo se ejecutan en el navegador. Algunas fichas de colaboradores enlazan a sitios externos; consulta las condiciones de cada juego.</p></details><details><summary>¿Dónde encuentro instrucciones para jugar?</summary><p>Las fichas de nuestros juegos incluyen consejos y enlaces a otros títulos relacionados.</p></details></section>`)
+    .replace('<!-- catalog-editorial -->',`<section aria-labelledby="catalog-editorial-title"><h2 id="catalog-editorial-title">Descubre juegos en línea sin descargar</h2><p>Elige un juego del catálogo y abre su ficha para empezar. En NexoDistrito encontrarás clásicos como Sudoku y Buscaminas, además de juegos originales como Core Defense Overdrive.</p><details><summary>Explorar juegos por género</summary><ul>${categoryLinks}</ul></details><details><summary>Todos los juegos propios de NexoDistrito</summary><ul>${games.map(game=>`<li><a href="${escape(game.url)}">${escape(game.title)}</a></li>`).join("")}</ul></details><details><summary>Juegos oficiales de Roblox · 16+</summary><a href="/roblox/">Catálogo de Roblox</a><ul>${robloxGames.map(game=>`<li><a href="${game.url}">${escape(game.title)}</a></li>`).join('')}</ul></details><details><summary>¿Necesito instalar los juegos?</summary><p>Los juegos de navegador se ejecutan aquí. Las experiencias de Roblox requieren su aplicación y una cuenta apta.</p></details><details><summary>¿Dónde encuentro instrucciones para jugar?</summary><p>Las fichas de nuestros juegos incluyen consejos y enlaces a otros títulos relacionados.</p></details></section>`)
     .replace('</main>',(path.startsWith('juegos/')?'':creatorLinks)+'</main>')
     .replace('</head>',`<link rel="stylesheet" href="${creatorStyle}"></head>`);
   if (path.startsWith('juegos/')) updated = updated.replaceAll('<a href="/privacidad/">Privacidad</a>','');
@@ -506,7 +509,7 @@ async function installSharedUi(directory) {
   }
 }
 await installSharedUi(destination);
-const urls = ['/',...(externalGames.length?['/colaboradores/',...externalGames.map(x=>'/colaboradores/'+x.slug+'/')]:[]),...discoveryCategories.map(categoryPath),...games.map(game=>game.url),'/acerca/','/desafio/','/rankings/','/tienda/','/multiplayer/','/chat/','/privacidad/','/terminos/'];
+const urls = ['/','/roblox/',...robloxGames.map(game=>game.url),...(externalGames.length?['/colaboradores/',...externalGames.map(x=>'/colaboradores/'+x.slug+'/')]:[]),...discoveryCategories.map(categoryPath),...games.map(game=>game.url),'/acerca/','/desafio/','/rankings/','/tienda/','/multiplayer/','/chat/','/privacidad/','/terminos/'];
 const pilotNoIndex = process.env.PUBLIC_ROBOTS_NOINDEX==='1';
 async function writeCrawlFiles(directory, siteOrigin, paths) {
   const xml = '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
@@ -522,6 +525,7 @@ await writeCrawlFiles('',origin,urls);
 const ownGamePaths = games.map(game=>game.url);
 const partnerGamePaths = externalGames.map(item=>partnerPath(item));
 const segmented = [
+  ['sitemap-roblox.xml',['/roblox/',...robloxGames.map(game=>game.url)]],
   ['sitemap-juegos-propios.xml',ownGamePaths],
   ['sitemap-colaboradores.xml',partnerGamePaths],
   ['sitemap-categorias.xml',discoveryCategories.map(categoryPath)],
@@ -551,7 +555,7 @@ const districtStyle = await versionedAsset('/inicio/inicio.css');
 const districtInstall = await versionedAsset('/inicio/install.mjs');
 await writeFile(districtHome,(await readFile(districtHome,'utf8'))
   .replace('/inicio/inicio.css',districtStyle).replace('/inicio/install.mjs',districtInstall).replace('/sponsor-links.mjs',sponsorScript));
-const districtPaths = ['/',districtStyle,districtInstall,sponsorScript,'/inicio/manifest.webmanifest',
+const districtPaths = ['/','/roblox/style.css','/roblox/catalog.mjs','/roblox/promotions.mjs','/roblox/metrics.mjs',districtStyle,districtInstall,sponsorScript,'/inicio/manifest.webmanifest',
   '/art/icon-192.png','/art/icon-512.png','/inicio/anime.webp','/inicio/manga.webp',
   '/inicio/noticias.webp','/art/overdrive-hero.webp','/art/chess-pro.webp',commonPortalScript];
 const districtHash = createHash('sha256');
@@ -562,7 +566,7 @@ districtHash.update(districtTemplate);
 await writeFile(districtWorker,districtTemplate.replace('__VERSION__',districtHash.digest('hex').slice(0,16))
   .replace('__PUBLIC_PATHS__',JSON.stringify(districtPaths)));
 
-const offline = ['/',...(partnerStyle?[partnerStyle,...externalGames.map(partnerCover).filter(cover => cover?.startsWith('/'))]:[]),...discoveryCategories.map(categoryPath), '/offline.html','/rankings/',rankingPage,'/desafio/','/desafio/missions.mjs','/controls.css','/overdrive.html','/chess-pro/','/zombie-siege/',commonPortalScript,
+const offline = ['/','/roblox/','/roblox/style.css','/roblox/catalog.mjs','/roblox/metrics.mjs','/roblox/client.mjs',...robloxGames.map(game=>game.url),...(partnerStyle?[partnerStyle,...externalGames.map(partnerCover).filter(cover => cover?.startsWith('/'))]:[]),...discoveryCategories.map(categoryPath), '/offline.html','/rankings/',rankingPage,'/desafio/','/desafio/missions.mjs','/controls.css','/overdrive.html','/chess-pro/','/zombie-siege/',commonPortalScript,
   '/chess-classic.mjs',roomClient,...Object.values(lobbyAssets),'/multiplayer/grid.css','/multiplayer/grid-rules.mjs','/chess-pro/rules.mjs',...(await readdir(new URL('chess-pro/art/',root))).map(file=>'/chess-pro/art/'+file),
   siegeArt,'/arena3d.js','/vendor/three.module.js',
   catalog,catalogData,listPaginationScript,'/catalog-data.mjs','/classic.js','/game.js','/map.js','/manifest.webmanifest','/portal.css',
@@ -583,3 +587,4 @@ hash.update(template);
 for (const [path, contents] of resolved) hash.update(path).update(contents);
 await writeFile(new URL('sw.js',destination),template.replace('__VERSION__',hash.digest('hex').slice(0,16))
   .replace('__PUBLIC_PATHS__',JSON.stringify(resolved.map(([path])=>path))));
+

@@ -72,6 +72,11 @@ const navigation = [
   {label:'Publicidad e integraciones', icon:'ads', sections:[22,15,3,13,14,1,20]},
   {label:'Operación', icon:'operations', sections:[16,17,18,19]},
 ];
+const robloxSection=sections.push({title:'Roblox · juegos y promociones',path:'/admin/roblox',key:'slug',updateOnly:true,url:key=>'/admin/roblox/'+key,
+  fields:{slug:'Identificador',published:['Publicado','checkbox'],promoted:['Promocionar','checkbox'],position:['Orden de promoción','number']}})-1;
+const robloxMetrics=sections.push({title:'Roblox · impresiones, clics y CTR (30 días)',path:'/admin/roblox-metrics'})-1;
+navigation[1].sections.push(robloxSection);
+navigation[2].sections.push(robloxMetrics);
 const metrics = {
   active_7d:'Jugadores activos en 7 días',new_profiles_30d:'Perfiles inicializados en 30 días',
   starts_30d:'Sesiones iniciadas en 30 días',finishes_30d:'Sesiones finalizadas en 30 días',
@@ -788,3 +793,4 @@ async function init(){
   await load(21);
 }
 init().catch(()=>{$('admin-status').textContent='No se pudo verificar el acceso.';});
+

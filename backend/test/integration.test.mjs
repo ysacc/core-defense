@@ -43,6 +43,9 @@ before(async () => {
   await db.exec(await readFile(new URL('../../db/024-arcade-costumes.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/025-direct-selection-config.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../../db/026-game-traffic.sql',import.meta.url),'utf8'));
+  const robloxMigration=await readFile(new URL('../../db/027-roblox.sql',import.meta.url),'utf8');
+  await db.exec(robloxMigration);
+  await db.exec(robloxMigration);
   // PGlite has one underlying connection. Hold its transaction lock until release.
   const pool = {
     query: (...args) => db.query(...args),
@@ -113,6 +116,29 @@ async function request(method, path, user, payload) {
   });
   return { status: response.status, data: response.status === 204 ? undefined : await response.json() };
 }
+
+test('Roblox management is admin only and promotion metrics deduplicate with an impression prerequisite',async()=>{
+  assert.equal((await request('GET','/api/roblox/config')).data.length,5);
+  assert.equal((await request('GET','/api/admin/roblox')).status,401);
+  assert.equal((await request('GET','/api/admin/roblox',player)).status,403);
+  const update={published:true,promoted:true,position:1};
+  assert.equal((await request('PUT','/api/admin/roblox/roblox-rivals-arena',player,update)).status,403);
+  assert.equal((await request('PUT','/api/admin/roblox/roblox-rivals-arena',admin,{...update,position:-1})).status,400);
+  assert.equal((await request('PUT','/api/admin/roblox/roblox-rivals-arena',admin,update)).status,200);
+  const payload={viewId:'00112233-4455-4677-8899-aabbccddeeff',game:'roblox-rivals-arena',placement:'district-banner',event:'click'};
+  assert.equal((await request('POST','/api/roblox/events',null,payload)).status,204);
+  assert.deepEqual((await request('GET','/api/admin/roblox-metrics',admin)).data,[]);
+  for(let i=0;i<2;i++)await request('POST','/api/roblox/events',null,{...payload,event:'impression'});
+  for(let i=0;i<2;i++)await request('POST','/api/roblox/events',null,payload);
+  assert.equal((await request('GET','/api/admin/roblox-metrics',player)).status,403);
+  const metrics=(await request('GET','/api/admin/roblox-metrics',admin)).data[0];
+  assert.equal(metrics.impressions,1);assert.equal(metrics.clicks,1);assert.equal(Number(metrics.ctr_percent),100);
+  assert.equal((await request('POST','/api/roblox/events',null,{...payload,game:'untrusted'})).status,400);
+  await request('PUT','/api/admin/roblox/roblox-rivals-arena',admin,{...update,published:false});
+  await request('POST','/api/roblox/events',null,{...payload,viewId:'10112233-4455-4677-8899-aabbccddeeff',event:'impression'});
+  assert.equal((await request('GET','/api/admin/roblox-metrics',admin)).data[0].impressions,1);
+  await request('PUT','/api/admin/roblox/roblox-rivals-arena',admin,update);
+});
 
 test('serves catalog and health over HTTP and enforces admin access', async () => {
   assert.deepEqual(await request('GET','/health'), { status: 200, data: { status: 'ok' } });
@@ -685,3 +711,4 @@ test('anonymous game traffic deduplicates page and frame stages and protects adm
  assert.ok(actual.data.first_observed_at);
  assert.equal((await send({...body,provider:'nexo',game:'overdrive',stage:'frame-load'})).statusCode,400);
 });
+

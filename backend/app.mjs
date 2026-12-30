@@ -5,6 +5,7 @@ import Fastify from 'fastify';
 import { validDisplayPlacement } from './monetization.mjs';
 import { installChessRooms } from './chess-rooms.mjs';
 import { installExperience } from './experience.mjs';
+import { installRoblox } from './roblox.mjs';
 import { one, rows, transaction } from './db.mjs';
 
 const slug = { type: 'string', pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$', maxLength: 80 };
@@ -343,6 +344,7 @@ export function createApp(pool, verify, { origin, adsensePublisher = null, adste
     [req.params.rule, gameSlug, credits, dailyLimit, enabled]);
     return rule ?? fail(409, 'reserved_reward_rule');
   });
+  installRoblox({pool,route,admin,object,slug,boolean,fail});
   installChessRooms({pool,route,authenticate,object,fail});
   installAdsterraReports({route,admin,token:adsterraApiKey,fetcher:adsterraReportFetch});
   installShrinkMe({pool,route,admin,slug,object,text,boolean,fail,token:shrinkMeToken,fetcher:shrinkMeFetch});
@@ -350,3 +352,4 @@ export function createApp(pool, verify, { origin, adsensePublisher = null, adste
     slug,object,text,boolean,adsensePublisher,adsterra});
   return app;
 }
+

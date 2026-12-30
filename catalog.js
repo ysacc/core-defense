@@ -1,4 +1,6 @@
 import { showAvatar } from './avatars.mjs';
+import { catalogTiles } from './roblox/catalog.mjs';
+import { observePromotion, recordPromotion } from './roblox/metrics.mjs';
 import offlineCatalog, { catalogPageSize, featuredSlugs } from './catalog-data.mjs';
 
 const $ = id => document.getElementById(id);
@@ -13,9 +15,12 @@ const knownGames = new Set(offlineCatalog.map(game => game.id));
 const coverUrl = slug => Object.hasOwn(coverPaths,slug) ? coverPaths[slug] :
   knownGames.has(slug) ? '/art/'+slug+'.webp' : null;
 const genres = new Map(offlineCatalog.map(game => [normalize(game.category), game.category]));
+let robloxTiles = catalogTiles();
+for (const game of robloxTiles) genres.set(game.category,game.categoryName);
+let platform = '';
 for (const game of partnerGames) genres.set(game.category,game.categoryName);
 function combinedGames(nativeGames) {
-  return [...nativeGames,...partnerGames].sort((a,b)=>a.title.localeCompare(b.title,'es',{numeric:true}));
+  return [...nativeGames,...partnerGames,...robloxTiles].sort((a,b)=>a.title.localeCompare(b.title,'es',{numeric:true}));
 }
 const defaults = offlineCatalog.map(g => ({ slug: g.id, title: g.title, description: g.desc, category: normalize(g.category), url: g.url }));
 const label = { all: 'Explora el catálogo', favorites: 'Tus favoritos', history: 'Tu historial', popular: 'Juegos populares', recent: 'Añadidos recientemente' };
@@ -54,7 +59,7 @@ function card(game) {
   }else placeholder();
   const copy = node('div', '', 'tile-copy');
   const genre = genres.get(game.category) ?? 'Arcade';
-  copy.append(node('small',genre),node('h3',game.title));
+  copy.append(node('small',game.platform==='roblox' ? genre+' · Roblox · 16+' : genre),node('h3',game.title));
   link.append(figure, copy);
   const button = node('button', isFavorite(game) ? '♥' : '♡', 'favorite-toggle');
   button.type = 'button';
@@ -96,7 +101,7 @@ function selectGames(query) {
   const words = normalize(query).trim().split(/\s+/).filter(Boolean);
   let result = games.filter(game => {
     const terms = normalize([game.title, game.slug, game.description, game.provider, genres.get(game.category)].join(' '));
-    return (!category || game.category === category) && words.every(word => terms.includes(word));
+    return (!platform || (platform==='roblox' ? game.platform==='roblox' : game.platform!=='roblox')) && (!category || game.category === category) && words.every(word => terms.includes(word));
   });
   if (words.length) result.sort((a,b) => Number(normalize(b.title).startsWith(words[0])) - Number(normalize(a.title).startsWith(words[0])));
   if (filter === 'favorites') result = result.filter(isFavorite);
@@ -153,6 +158,8 @@ function showFeatured(index) {
   }
   featureImage.src = original ? firstCover.src : game.provider ? game.cover : coverUrl(game.slug);
   featureLink.href = game.url;
+  featureLink.dataset.robloxSlug = game.platform==='roblox' ? game.slug : '';
+  if(game.platform==='roblox')observePromotion(feature,game.slug,'games-carousel');
   $('feature-position').textContent = `${index + 1} / ${featuredGames.length}`;
 }
 
@@ -215,7 +222,7 @@ const popularShelf = $('popular-shelf');
 rotateWhileVisible(popularShelf, 5500, advancePopular);
 
 function renderDiscovery(visible) {
-  const spotlight = featuredSlugs.map(slug => games.find(game => game.slug === slug)).filter(Boolean);
+  const spotlight = [...robloxTiles.filter(game=>game.promoted).map(game=>game.slug),...featuredSlugs].map(slug => games.find(game => game.slug === slug)).filter(Boolean);
   const recent = history.map(slug => games.find(game => game.slug === slug)).filter(Boolean).slice(0, 6);
   const popular = games.filter(game => popularity.get(game.slug) > 0)
     .sort((a, b) => popularity.get(b.slug) - popularity.get(a.slug)).slice(0, 8);
@@ -240,7 +247,7 @@ function renderDiscovery(visible) {
 function render() {
   const query = $('search').value;
   const result = selectGames(query);
-  const discovery = !query && !category && filter === 'all';
+  const discovery = !query && !category && !platform && filter === 'all';
   renderDiscovery(discovery);
   $('list-title').textContent = query ? 'Resultados de búsqueda' : label[filter];
   $('count').textContent = result.length + (result.length === 1 ? ' juego' : ' juegos');
@@ -293,6 +300,9 @@ $('menu').onclick = () => menu(!$('sidebar').classList.contains('open'));
 document.querySelectorAll('[data-filter]').forEach(button => button.onclick = () => { category = ''; setFilter(button.dataset.filter); menu(false); });
 $('browse-popular').onclick = () => { setFilter('popular'); $('list-title').focus(); };
 $('search-form').onsubmit = event => { event.preventDefault(); if (filter !== 'all') setFilter('all'); $('list-title').focus(); };
+const platformSelect=$('platform');
+platformSelect.onchange=()=>{platform=platformSelect.value;catalogPage=1;render();};
+featureLink.addEventListener('click',()=>{if(featureLink.dataset.robloxSlug)recordPromotion(featureLink.dataset.robloxSlug,'games-carousel','click');});
 function turnCatalogPage(step) {
   catalogPage += step;
   render();
@@ -371,6 +381,14 @@ import('/nexus-auth.mjs').then(async client => {
 renderCategories();
 render();
 
+get('/api/roblox/config').then(items=>{
+  if(!Array.isArray(items))return;
+  const states=new Map(items.map(item=>[item.slug,item]));
+  robloxTiles=catalogTiles().filter(game=>states.get(game.slug)?.published!==false).map(game=>({...game,promoted:states.get(game.slug)?.promoted ?? true})).sort((a,b)=>(states.get(a.slug)?.position??0)-(states.get(b.slug)?.position??0));
+  games=games.filter(game=>game.platform!=='roblox').concat(robloxTiles).sort((a,b)=>a.title.localeCompare(b.title,'es',{numeric:true}));
+  render();
+}).catch(()=>{});
+
 get('/api/partners').then(items => {
   const list = $('partners').querySelector('ul');
   for (const item of items) {
@@ -383,3 +401,4 @@ get('/api/partners').then(items => {
   }
   $('partners').hidden=!list.children.length;
 }).catch(()=>{});
+
