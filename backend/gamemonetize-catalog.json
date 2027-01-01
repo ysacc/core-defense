@@ -198,5 +198,65 @@
     "url": "https://html5.gamemonetize.co/decu2j5cak71y64l817x6mcxakjqd2hw/",
     "cover": "https://img.gamemonetize.com/decu2j5cak71y64l817x6mcxakjqd2hw/512x384.jpg",
     "genre": "Lógica"
+  },
+  {
+    "provider": "gamemonetize",
+    "slug": "gm-wake-thief",
+    "title": "Wake Thief",
+    "description": "Compite en carreras de lanchas, aprovecha la estela de los rivales para acelerar y ajusta el rumbo antes de adelantar.",
+    "mode": "embed",
+    "url": "https://html5.gamemonetize.co/i0wl90ipmim9dygam7mk51jx63h9kxh8/",
+    "cover": "https://img.gamemonetize.com/i0wl90ipmim9dygam7mk51jx63h9kxh8/512x384.jpg",
+    "genre": "Carreras"
+  },
+  {
+    "provider": "gamemonetize",
+    "slug": "gm-nimbun-marble-run",
+    "title": "Nimbun Marble Run",
+    "description": "Controla una esfera, atraviesa aros y calcula los saltos para superar los obstáculos del recorrido.",
+    "mode": "embed",
+    "url": "https://html5.gamemonetize.co/furwq7f299nh80e36rdbizfylcz0zofk/",
+    "cover": "https://img.gamemonetize.com/furwq7f299nh80e36rdbizfylcz0zofk/512x384.jpg",
+    "genre": "Arcade"
+  },
+  {
+    "provider": "gamemonetize",
+    "slug": "gm-bubu-hop-splash-peaks",
+    "title": "Bubu Hop: Splash Peaks",
+    "description": "Salta entre plataformas de madera sobre el agua y supera los recorridos con Bubu o Lulu.",
+    "mode": "embed",
+    "url": "https://html5.gamemonetize.co/ovbhkz55mprqseq58i1rbu2o914quieu/",
+    "cover": "https://img.gamemonetize.com/ovbhkz55mprqseq58i1rbu2o914quieu/512x384.jpg",
+    "genre": "Arcade"
+  },
+  {
+    "provider": "gamemonetize",
+    "slug": "gm-bus-bay",
+    "title": "Bus Bay",
+    "description": "Organiza autobuses de colores para completar los grupos de pasajeros y liberar espacio en la estación.",
+    "mode": "embed",
+    "url": "https://html5.gamemonetize.co/f4d8ingfclr64a3v9sl5e2ekhb1n6wsf/",
+    "cover": "https://img.gamemonetize.com/f4d8ingfclr64a3v9sl5e2ekhb1n6wsf/512x384.jpg",
+    "genre": "Lógica"
+  },
+  {
+    "provider": "gamemonetize",
+    "slug": "gm-whisker-heights",
+    "title": "Whisker Heights",
+    "description": "Ayuda a un gato a subir por plataformas, gana velocidad y alcanza nuevas alturas con cada salto.",
+    "mode": "embed",
+    "url": "https://html5.gamemonetize.co/u4ax8rj0cf1jwb7z4p62v8pemnzazt72/",
+    "cover": "https://img.gamemonetize.com/u4ax8rj0cf1jwb7z4p62v8pemnzazt72/512x384.jpg",
+    "genre": "Arcade"
+  },
+  {
+    "provider": "gamemonetize",
+    "slug": "gm-lumora-block-kingdoms",
+    "title": "LUMORA: Block Kingdoms",
+    "description": "Coloca bloques para completar líneas y crea combinaciones para avanzar por los desafíos.",
+    "mode": "embed",
+    "url": "https://html5.gamemonetize.co/rxpog0b64ymhcz5gl2kafm21ob65gl0y/",
+    "cover": "https://img.gamemonetize.com/rxpog0b64ymhcz5gl2kafm21ob65gl0y/512x384.jpg",
+    "genre": "Lógica"
   }
 ]

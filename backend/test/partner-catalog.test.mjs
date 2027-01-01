@@ -48,3 +48,15 @@ test('GameMonetize only permits the exact official embed and matching official t
   assert.throws(()=>partnerCatalog(config('',[{...game,cover:'https://img.gamemonetize.com/wrong/512x384.jpg'}])),/portada/);
   assert.throws(()=>partnerCatalog(config('',[{...game,cover:'https://img.gamemonetize.com.attacker.invalid/'+hash+'/512x384.jpg'}])),/portada/);
 });
+
+test('curated production partner records have valid provider links and unique titles and targets', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const games = JSON.parse(await readFile(new URL('../gamemonetize-catalog.json', import.meta.url), 'utf8'));
+  const normalized = partnerCatalog(config('', []), games);
+  assert.equal(normalized.length, games.length);
+  assert.equal(new Set(games.map(x => x.title.toLowerCase())).size, games.length);
+  assert.equal(new Set(games.map(x => x.url)).size, games.length);
+  for (const slug of ['gm-wake-thief','gm-nimbun-marble-run','gm-bubu-hop-splash-peaks','gm-bus-bay','gm-whisker-heights','gm-lumora-block-kingdoms']) {
+    assert.ok(normalized.some(x => x.slug === slug));
+  }
+});
